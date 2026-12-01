@@ -15,8 +15,8 @@
 
 ### 验收、卡点与下一步
 
-- 本地 `check_speeches.py`、README 数据范围 `--check` 与 `git diff --check` 通过。下一步提交推送，运行 Site quality，重新触发自动更新，确认新增讲话发布、README 和邮件步骤，再同步机器人提交到本地。
-- 当前无代码卡点。
+- 修复提交 `01439bb` 已推送，Site quality 运行 `46555891863` 成功。重跑自动更新 [46555919611](https://github.com/haozic/paper/actions/runs/46555919611) 成功，抓到《求是》2026 年第 23 期 23 篇和讲话库 1 条，共 24 条新增，机器人提交 `9725e0a` 已推送。邮件摘要发送成功；README 更新到 2026-12-01、求是 3,467 篇/191 期、讲话库 1,541 条目录/1,537 篇正文/4 条暂不可读。
+- 本地已 `git pull --ff-only` 同步机器人提交；`check_speeches.py`、README `--check`、搜索索引 `--check` 通过。当前无代码卡点。
 
 ### 踩过的坑
 
