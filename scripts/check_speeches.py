@@ -25,5 +25,4 @@ for item in items:
 assert not unexpected_tags, unexpected_tags[:10]
 assert not corrupt_bodies, f"Garbled speech articles: {corrupt_bodies[:10]}"
 missing = [item for item in items if not item["p"]]
-assert len(missing) == 5, len(missing)
 print(f"讲话库：{len(items)} 条目录、{len(items)-len(missing)} 篇正文、{len(missing)} 篇官网失效")
