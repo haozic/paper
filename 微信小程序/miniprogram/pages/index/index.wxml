@@ -3,7 +3,7 @@
     <view class="home-header-inner">
       <text class="home-title">党内刊物</text>
     </view>
-    <view class="home-actions" style="top:{{navTop}}px; right:{{navRight}}px;">
+    <view class="home-actions">
       <view class="home-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
       <view class="home-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
     </view>

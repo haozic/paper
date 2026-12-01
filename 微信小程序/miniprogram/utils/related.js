@@ -109,14 +109,34 @@ function findRelated(meta, pos, limit) {
   if (pos < 0 || pos >= list.length) return [];
   const idx = buildTitleIndex(list);
   const scored = [];
+  const cur = list[pos];
+  const curSec = String(cur.s || '').replace(/\s+/g, '') || '未分栏目';
   for (let i = 0; i < list.length; i++) {
     if (i === pos) continue;
     if (isNoiseTitle(list[i].t)) continue;
-    const score = titleSimilarity(idx, pos, i);
-    if (score > 0.05 && score < 0.95) scored.push({ article: list[i], score: score });
+    const sim = titleSimilarity(idx, pos, i);
+    if (sim <= 0) continue;
+    const a = list[i];
+    let score = sim * 10;
+    if (curSec !== '未分栏目' && (String(a.s || '').replace(/\s+/g, '') || '未分栏目') === curSec) score += 0.3;
+    if (cur.a && a.a === cur.a) score += 0.25;
+    if (a.y === cur.y && a.i === cur.i) score += 0.2;
+    else if (a.y === cur.y) score += 0.1;
+    scored.push({ article: a, score: score });
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit || 5);
+  const picks = scored.slice(0, limit || 3);
+  if (picks.length < (limit || 3) && curSec !== '未分栏目') {
+    const used = new Set(picks.map((p) => p.article.u));
+    for (let i = 0; i < list.length && picks.length < (limit || 3); i++) {
+      const a = list[i];
+      if (i === pos || used.has(a.u)) continue;
+      if ((String(a.s || '').replace(/\s+/g, '') || '未分栏目') !== curSec) continue;
+      used.add(a.u);
+      picks.push({ article: a, score: 0 });
+    }
+  }
+  return picks;
 }
 
 module.exports = {

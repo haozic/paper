@@ -98,7 +98,8 @@ Page({
     const rootStyle = dark ? '' : '--paper-bg:' + preset.bg + ';--paper-text:' + preset.text +
       ';--paper-text-2:' + preset.text2 + ';--paper-border:' + preset.border +
       ';background:' + preset.bg + ';color:' + preset.text + ';';
-    const next = Object.assign({}, this.data, {
+    const indentChanged = this.data.indent !== s.indent;
+    const next = {
       fontSize: s.fontSize,
       lineHeight: s.lineHeight,
       width: s.width,
@@ -108,9 +109,10 @@ Page({
       themeClass: s.theme === 'dark' ? 'theme-dark' : '',
       rootStyle: rootStyle,
       bodyStyle: this.buildBodyStyle(s),
-    });
+    };
     this.setData(next);
-    if (this.data.html) this.renderBody(this.data.rawBody, this.data.article);
+    // 字号、行距、背景只更新容器样式；重建 rich-text 会使正文重新排版并扰动滚动位置。
+    if (indentChanged && this.data.html) this.renderBody(this.data.rawBody, this.data.article);
   },
 
   /**
@@ -161,10 +163,11 @@ Page({
         body = (shardRes.data && shardRes.data[this.data.url]) || '';
       }
 
-      const rel = related.findRelated(meta, pos, 5).map((r) => ({
+      const rel = related.findRelated(meta, pos, 3).map((r) => ({
         url: r.article.u,
         t: r.article.t,
         issueLabel: issueLabel(r.article.y, r.article.i),
+        section: r.article.s || '',
       }));
 
       this.setData({

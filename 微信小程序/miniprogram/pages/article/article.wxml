@@ -1,13 +1,5 @@
 <page-meta page-style="{{showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
-  <!-- 顶栏：返回。网页移动端没有这一行，是小程序必须给的出口 -->
-  <view class="reading-header" style="padding-top:{{navTop}}px;">
-    <view class="reading-back" bindtap="goBack" aria-label="返回">
-      <image src="/assets/icons/back-gray.png" mode="aspectFit"></image>
-      <text>返回</text>
-    </view>
-  </view>
-
   <view class="read-progress">
     <view class="read-progress-fill" style="width:{{progress}}%"></view>
   </view>
@@ -24,7 +16,7 @@
   </view>
 
   <block wx:else>
-    <view class="article-head">
+    <view class="article-head" style="padding-top:{{navTop}}px;">
       <text class="ap-title">{{article.t}}</text>
       <view class="ap-meta">
         <text>{{magName}} · {{issueLabel}}</text>
@@ -42,8 +34,7 @@
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
       <rich-text nodes="{{html}}"></rich-text>
-      <view class="ap-end" wx:if="{{html}}">—— 本文完 ——</view>
-      <view class="ap-no-body" wx:if="{{!html}}">这篇文章暂无可读取的正文，可在下方查看官网来源信息。</view>
+      <view class="ap-no-body" wx:if="{{!html}}">这篇文章暂无可读取的正文。</view>
     </view>
 
     <view class="ap-related" wx:if="{{related.length}}">
@@ -53,27 +44,10 @@
       </view>
       <view class="ap-related-list">
         <view class="ap-related-item" wx:for="{{related}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
-          <text class="ap-related-copy">{{item.t}}</text>
+          <view class="ap-related-copy"><text class="ap-related-name">{{item.t}}</text><text class="ap-related-meta">{{magName}} · {{item.issueLabel}}{{item.section ? ' · ' + item.section : ''}}</text></view>
           <text class="ap-related-arrow">↗</text>
         </view>
       </view>
-    </view>
-
-    <view class="ap-nav-row">
-      <view class="ap-nav-btn {{prevUrl ? '' : 'disabled'}}" bindtap="openPrev">
-        <text class="ap-nav-label">上一篇</text>
-        <text class="ap-nav-title">{{prevTitle}}</text>
-      </view>
-      <view class="ap-nav-btn {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
-        <text class="ap-nav-label">下一篇</text>
-        <text class="ap-nav-title">{{nextTitle}}</text>
-      </view>
-    </view>
-
-    <view class="ap-source">
-      <text class="ap-source-label">来源</text>
-      <text class="ap-source-url">{{sourceUrl}}</text>
-      <view class="btn btn-ghost btn-sm" bindtap="copySource">复制链接</view>
     </view>
 
     <view class="safe-bottom"></view>
