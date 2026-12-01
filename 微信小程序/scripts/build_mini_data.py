@@ -5,8 +5,8 @@
 小程序只收录《求是》《红旗文稿》《党建研究》三刊。本脚本从仓库的权威数据
 （data/*/meta.json 与 data/search_index.json）派生两份包内数据：
 
-  data/mini_index.json    三刊标题索引（跨刊检索用），列序 m,y,i,t,u
-  data/mini_catalog.json  三刊的年／期／篇数骨架与数据版本
+  data/mini_index.js    三刊标题索引（跨刊检索用），列序 m,y,i,t,u
+  data/mini_catalog.js  三刊的年／期／篇数骨架与数据版本
 
 生成物是「快照」：网站内容每天自动更新后，包内快照会落后。
 运行时由 utils/net.js 用 ETag 校验线上索引，线上有更新就自动重拉，
@@ -36,18 +36,24 @@ MAGAZINES = [
 ]
 MAG_ORDER = ['qs', 'hqwg', 'djyj']
 
-INDEX_NAME = 'mini_index.json'
-CATALOG_NAME = 'mini_catalog.json'
+INDEX_NAME = 'mini_index.js'
+CATALOG_NAME = 'mini_catalog.js'
+MODULE_PREFIX = 'module.exports = '
 
 
 def load_json(path):
     with open(path, encoding='utf-8') as f:
-        return json.load(f)
+        source = f.read()
+    if path.endswith('.js'):
+        if not source.startswith(MODULE_PREFIX) or not source.endswith(';'):
+            raise ValueError('小程序数据模块格式错误：%s' % path)
+        source = source[len(MODULE_PREFIX):-1]
+    return json.loads(source)
 
 
-def write_json(path, obj):
-    """写成单行紧凑 JSON，LF 行尾、无尾换行（与仓库其它 JSON 数据文件的约定一致）。"""
-    text = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+def write_module(path, obj):
+    """写成可被小程序 require 的紧凑 JS 模块。"""
+    text = MODULE_PREFIX + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';'
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
@@ -138,7 +144,7 @@ def main():
         return 0
 
     for path, obj in targets:
-        text = write_json(path, obj)
+        text = write_module(path, obj)
         digest = hashlib.sha256(text.encode('utf-8')).hexdigest()
         print('生成 %s（%d 字节，sha256 %s）' % (
             os.path.relpath(path, ROOT), len(text.encode('utf-8')), digest[:16]))

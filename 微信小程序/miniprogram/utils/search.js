@@ -24,7 +24,7 @@ let indexCache = null;
 function loadSnapshot() {
   try {
     // 字面量 require：编译器能静态看到依赖，不会报「动态依赖」警告
-    const snap = require('../data/mini_index.json');
+    const snap = require('../data/mini_index.js');
     if (snap && Array.isArray(snap.rows) && Array.isArray(snap.cols)) return snap;
   } catch (e) {
     // 包内没有快照也不影响，只是首次检索要多下一次

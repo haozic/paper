@@ -49,10 +49,10 @@
                   <text>{{sec.name}}</text>
                   <text class="sg-count">（{{sec.items.length}} 篇）</text>
                 </view>
-                <view class="art-item" wx:for="{{sec.items}}" wx:for-item="art" wx:key="url" data-url="{{art.url}}" bindtap="openArticle">
+                <view class="art-item" wx:for="{{sec.items}}" wx:for-item="art" wx:key="u" data-url="{{art.u}}" bindtap="openArticle">
                   <text class="art-title">{{art.t}}</text>
                   <text class="art-meta" wx:if="{{art.a}}">{{art.a}}</text>
-                  <text class="art-no-body" wx:else>暂无正文</text>
+                  <text class="art-no-body" wx:if="{{!art.h}}">暂无正文</text>
                 </view>
               </view>
             </view>

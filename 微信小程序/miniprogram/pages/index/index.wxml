@@ -2,12 +2,11 @@
   <view class="home-header">
     <view class="home-header-inner">
       <view class="home-head-left">
-        <text class="home-eyebrow">求是 · 红旗文稿 · 党建研究</text>
         <text class="home-title">党内刊物</text>
       </view>
       <view class="home-actions">
-        <view class="home-action" bindtap="goSearch">搜索</view>
-        <view class="home-action" bindtap="goAbout">关于</view>
+        <view class="home-action" bindtap="goSearch" aria-label="搜索文章"><text class="home-action-icon">⌕</text></view>
+        <view class="home-action" bindtap="goAbout" aria-label="关于本站"><text class="home-action-icon home-info-icon">ⓘ</text></view>
       </view>
     </view>
   </view>
@@ -30,30 +29,13 @@
         </view>
         <view class="mag-info">
           <text class="mag-name">{{item.name}}</text>
-          <text class="mag-desc">{{item.desc}}</text>
           <text class="mag-meta">{{item.articles}} 篇 · {{item.issues}} 期</text>
         </view>
       </view>
     </view>
 
-    <view class="section-title">最新一期</view>
-    <view class="card latest-card" wx:if="{{latest.length}}">
-      <view class="latest-item" wx:for="{{latest}}" wx:key="url" data-mag="{{item.mag}}" data-url="{{item.url}}" bindtap="openArticle">
-        <text class="latest-mag">{{item.magName}}</text>
-        <view class="latest-main">
-          <text class="latest-title">{{item.title}}</text>
-          <text class="latest-meta">{{item.issueLabel}}</text>
-        </view>
-      </view>
-    </view>
-    <view class="state" wx:else>
-      <text class="state-title">暂无最新一期</text>
-      <text>内容会在网站更新后自动同步</text>
-    </view>
-
     <view class="home-foot">
       <text>公益性学习研究项目 · 仅供内部参考</text>
-      <text class="home-foot-note">数据来自各刊官方网站，本程序只做目录与正文归档</text>
     </view>
   </view>
 </view>

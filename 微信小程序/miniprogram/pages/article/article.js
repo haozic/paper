@@ -169,7 +169,8 @@ Page({
       });
       this.setData({ rawBody: body });
       this.renderBody(body, article);
-      wx.setNavigationBarTitle({ title: article.t || MAGAZINES[this.data.mag].name });
+      wx.setNavigationBarTitle({ title: '阅读' });
+      wx.nextTick(() => this.measure());
 
       // 恢复上次的阅读位置
       const pos2 = store.getReadPosition(this.data.url);
@@ -190,6 +191,7 @@ Page({
     const s = store.getReadingSettings();
     const out = render.renderBody(body, { title: article.t, indent: s.indent });
     this.setData({ html: out.html, words: out.words || this.data.words });
+    wx.nextTick(() => this.measure());
   },
 
   /**
@@ -219,6 +221,17 @@ Page({
 
   /* ===== 底部操作 ===== */
 
+  goHome() {
+    wx.switchTab({ url: '/pages/index/index' });
+  },
+
+  goCatalog() {
+    const app = getApp();
+    app.globalData.mag = this.data.mag;
+    app.globalData.pendingMag = this.data.mag;
+    wx.switchTab({ url: '/pages/catalog/catalog' });
+  },
+
   toggleToc() {
     this.setData({ showToc: !this.data.showToc, showSettings: false });
   },
@@ -243,11 +256,6 @@ Page({
     });
     this.setData({ faved: now });
     wx.showToast({ title: now ? '已收藏' : '已取消', icon: 'none' });
-  },
-
-  shareArticle() {
-    wx.showShareMenu({ withShareTicket: true });
-    wx.showToast({ title: '点击右上角发送给朋友', icon: 'none' });
   },
 
   copySource() {

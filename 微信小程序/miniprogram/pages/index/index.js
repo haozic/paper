@@ -1,10 +1,9 @@
 const store = require('../../utils/store.js');
 const net = require('../../utils/net.js');
 const { MAGAZINES, MAGAZINE_ORDER, DATA_HOST } = require('../../utils/config.js');
-const { issueLabel } = require('../../utils/format.js');
 
 /** 包内的目录骨架，作为离线兜底。 */
-const CATALOG_SNAPSHOT = require('../../data/mini_catalog.json');
+const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 
 /** 封面图走网络，需要把域名加入 downloadFile 合法域名。 */
 const COVERS = {
@@ -17,7 +16,6 @@ Page({
   data: {
     themeClass: '',
     magazines: [],
-    latest: [],
     resume: null,
     online: true,
   },
@@ -42,8 +40,7 @@ Page({
   },
 
   /**
-   * 载入三刊计数与最新一期。
-   * 线上有 counts.json / latest.json 就用线上的，没有就用包内快照。
+   * 载入三刊计数；网络不可用时使用包内目录快照。
    */
   async loadData() {
     const magazines = MAGAZINE_ORDER.map((key) => {
@@ -77,20 +74,6 @@ Page({
       // 用包内快照的值
     }
 
-    // 最新一期
-    try {
-      const res = await net.getJSON('data/latest.json', { maxAgeMs: 10 * 60 * 1000 });
-      const latest = MAGAZINE_ORDER.filter((k) => res.data && res.data[k]).map((k) => ({
-        mag: k,
-        magName: MAGAZINES[k].name,
-        url: res.data[k].u,
-        title: res.data[k].t,
-        issueLabel: issueLabel(res.data[k].y, res.data[k].i),
-      }));
-      this.setData({ latest: latest });
-    } catch (e) {
-      // 没有最新一期就留空
-    }
   },
 
   /**
@@ -132,11 +115,6 @@ Page({
     // tabBar 页之间不能带参数，用全局态把刊物交给目录页
     app.globalData.pendingMag = mag;
     wx.switchTab({ url: '/pages/catalog/catalog' });
-  },
-
-  openArticle(e) {
-    const { mag, url } = e.currentTarget.dataset;
-    wx.navigateTo({ url: '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(url) });
   },
 
   openResume() {

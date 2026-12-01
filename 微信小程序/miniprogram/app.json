@@ -9,16 +9,15 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#96382f",
+    "navigationBarBackgroundColor": "#f5f4f1",
     "navigationBarTitleText": "党内刊物",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#f6f3ed",
-    "backgroundColorDark": "#201f1d"
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f4f1"
   },
   "tabBar": {
     "color": "#8d867d",
     "selectedColor": "#96382f",
-    "backgroundColor": "#fffefa",
+    "backgroundColor": "#f5f4f1",
     "borderStyle": "white",
     "list": [
       {

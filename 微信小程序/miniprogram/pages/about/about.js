@@ -2,7 +2,7 @@ const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES, MAGAZINE_ORDER, DATA_HOST } = require('../../utils/config.js');
 
-const CATALOG_SNAPSHOT = require('../../data/mini_catalog.json');
+const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 
 Page({
   data: {

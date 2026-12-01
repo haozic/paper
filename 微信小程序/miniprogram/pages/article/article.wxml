@@ -71,23 +71,20 @@
 
   <!-- 底部工具栏 -->
   <view class="reading-dock">
+    <view class="dock-btn" bindtap="goHome">
+      <text class="dock-icon">⌂</text><text class="dock-label">首页</text>
+    </view>
+    <view class="dock-btn" bindtap="goCatalog">
+      <text class="dock-icon">▤</text><text class="dock-label">杂志</text>
+    </view>
     <view class="dock-btn" bindtap="toggleToc">
-      <text class="dock-label">本期</text>
-    </view>
-    <view class="dock-btn" bindtap="openPrev">
-      <text class="dock-label">上一篇</text>
-    </view>
-    <view class="dock-btn" bindtap="openNext">
-      <text class="dock-label">下一篇</text>
-    </view>
-    <view class="dock-btn" bindtap="toggleFav">
-      <text class="dock-label {{faved ? 'on' : ''}}">{{faved ? '已收藏' : '收藏'}}</text>
-    </view>
-    <view class="dock-btn" bindtap="shareArticle">
-      <text class="dock-label">分享</text>
+      <text class="dock-icon">☷</text><text class="dock-label">目录</text>
     </view>
     <view class="dock-btn" bindtap="toggleSettings">
-      <text class="dock-label">设置</text>
+      <text class="dock-icon">⚙</text><text class="dock-label">设置</text>
+    </view>
+    <view class="dock-btn {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
+      <text class="dock-icon">→</text><text class="dock-label">下一篇</text>
     </view>
   </view>
 
@@ -116,6 +113,10 @@
         <text class="sheet-close" bindtap="closeSheets">关闭</text>
       </view>
       <scroll-view class="sheet-list" scroll-y="true">
+        <view class="set-actions">
+          <view class="set-action" bindtap="toggleFav">{{faved ? '取消收藏' : '收藏文章'}}</view>
+          <button class="set-action set-share" open-type="share">分享文章</button>
+        </view>
         <view class="set-group">
           <text class="set-label">字号</text>
           <view class="chips">

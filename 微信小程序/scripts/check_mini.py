@@ -77,7 +77,18 @@ class Checker(object):
 
 def load_json(path):
     with open(path, encoding='utf-8') as f:
-        return json.load(f)
+        source = f.read()
+    if path.endswith('.js'):
+        prefix = 'module.exports = '
+        if not source.startswith(prefix) or not source.endswith(';'):
+            raise ValueError('数据模块格式错误：%s' % path)
+        source = source[len(prefix):-1]
+    return json.loads(source)
+
+
+def write_data_module(path, data):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('module.exports = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';')
 
 
 def mini_files():
@@ -250,9 +261,9 @@ def check_package_size(ck):
 
 
 def check_index(ck):
-    index_path = os.path.join(MINI_ROOT, 'data', 'mini_index.json')
+    index_path = os.path.join(MINI_ROOT, 'data', 'mini_index.js')
     if not os.path.exists(index_path):
-        ck.check('S7', False, '缺少包内索引 data/mini_index.json')
+        ck.check('S7', False, '缺少包内索引 data/mini_index.js')
         return
     index = load_json(index_path)
     ck.check('S7a', index.get('cols') == ['m', 'y', 'i', 't', 'u'],
@@ -284,9 +295,9 @@ def check_index(ck):
 
 
 def check_catalog(ck):
-    path = os.path.join(MINI_ROOT, 'data', 'mini_catalog.json')
+    path = os.path.join(MINI_ROOT, 'data', 'mini_catalog.js')
     if not os.path.exists(path):
-        ck.check('S8', False, '缺少包内目录骨架 data/mini_catalog.json')
+        ck.check('S8', False, '缺少包内目录骨架 data/mini_catalog.js')
         return
     catalog = load_json(path)
     mags = {m['key']: m for m in catalog.get('mags', [])}
@@ -327,7 +338,7 @@ def check_only_three(ck):
     ck.check('S9', not bad, '只收录三刊，没有《旗帜》与讲话库' if not bad else '；'.join(bad))
 
     # 索引里也不能有第四本刊
-    index_path = os.path.join(MINI_ROOT, 'data', 'mini_index.json')
+    index_path = os.path.join(MINI_ROOT, 'data', 'mini_index.js')
     if os.path.exists(index_path):
         rows = load_json(index_path).get('rows', [])
         extra = sorted(set(r[0] for r in rows) - set(MAG_ORDER))
@@ -451,13 +462,12 @@ def self_test():
 
     # R5：索引里删掉一行，S7 必须报错
     def r5():
-        target = os.path.join(MINI_ROOT, 'data', 'mini_index.json')
+        target = os.path.join(MINI_ROOT, 'data', 'mini_index.js')
         with open(target, encoding='utf-8') as f:
             backup = f.read()
-        data = json.loads(backup)
+        data = load_json(target)
         data['rows'] = data['rows'][:-1]
-        with open(target, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        write_data_module(target, data)
         try:
             ck = Checker()
             check_index(ck)
@@ -468,13 +478,12 @@ def self_test():
 
     # R6：往索引里塞第四本刊，S9b 必须报错
     def r6():
-        target = os.path.join(MINI_ROOT, 'data', 'mini_index.json')
+        target = os.path.join(MINI_ROOT, 'data', 'mini_index.js')
         with open(target, encoding='utf-8') as f:
             backup = f.read()
-        data = json.loads(backup)
+        data = load_json(target)
         data['rows'].append(['qz', 2026, 6, '混入的一行', 'https://example.invalid/x.htm'])
-        with open(target, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        write_data_module(target, data)
         try:
             ck = Checker()
             check_only_three(ck)

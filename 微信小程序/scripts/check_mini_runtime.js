@@ -134,6 +134,7 @@ const wxMock = {
   onNetworkStatusChange() {},
   setBackgroundColor() {},
   setNavigationBarColor() {},
+  nextTick(callback) { callback(); },
   getSystemInfoSync() { return { theme: 'light', windowHeight: 667, windowWidth: 375 }; },
   createSelectorQuery() {
     return {
@@ -255,6 +256,8 @@ async function main() {
   /* ---------- 4. 目录页 ---------- */
   console.log('\n[D] 目录页');
   {
+    const catalogMarkup = fs.readFileSync(path.join(MINI, 'pages/catalog/catalog.wxml'), 'utf8');
+    ok('D0 目录文章绑定真实来源 URL', catalogMarkup.includes('data-url="{{art.u}}"'));
     const page = loadPage('pages/catalog/catalog.js');
     await page.loadCatalog('qs');
     eq('D1 求是篇数', page.data.totalArticles, 3467);

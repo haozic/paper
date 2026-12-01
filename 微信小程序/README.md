@@ -16,12 +16,11 @@
 | 某刊目录 | `data/qs/meta.json`、`data/hqwg/meta.json`、`data/meta.json` | 第一次进该刊目录页，之后走本地缓存 |
 | 某期正文 | `data/<刊>/issues/<年>-<期>.json` | 点开某篇文章时 |
 | 跨刊标题索引 | `data/search_index.json` | 进检索页时 |
-| 最新一期 | `data/latest.json` | 首页 |
 | 封面图 | `assets/img/cover_*.jpg` | 首页 |
 
 这样做的直接好处：**网站每天自动抓取更新，小程序随之同步，不需要每次内容更新都重新提交审核**。
 
-包内另存一份 `data/mini_index.json`（三刊标题索引快照，993 KB）作为首次启动与离线时的兜底；运行时用 HTTP `ETag` 校验线上索引有没有变，没变就只回一个 304，不传正文。
+包内另存一份 `data/mini_index.js`（三刊标题索引快照，993 KB）作为首次启动与离线时的兜底；运行时用 HTTP `ETag` 校验线上索引有没有变，没变就只回一个 304，不传正文。
 
 ### 缓存与离线
 
@@ -88,7 +87,7 @@ https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html ，装�
 │   ├── project.config.json             开发者工具工程配置
 │   ├── sitemap.json
 │   ├── pages/
-│   │   ├── index/                      首页：三刊入口、最新一期、继续阅读
+│   │   ├── index/                      首页：三刊入口、继续阅读
 │   │   ├── catalog/                    目录：年 → 期 → 栏目 → 文章
 │   │   ├── article/                    阅读：正文、阅读设置、本期目录、相关阅读
 │   │   ├── search/                     检索：跨刊标题 / 单刊标题 / 正文
@@ -103,8 +102,8 @@ https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html ，装�
 │   │   ├── related.js                  相关阅读：标题 TF-IDF 余弦相似度
 │   │   └── format.js                   期号、字节数、字数、时间
 │   └── data/
-│       ├── mini_index.json             包内三刊标题索引快照（构建脚本生成）
-│       └── mini_catalog.json           包内目录骨架（构建脚本生成）
+│       ├── mini_index.js               包内三刊标题索引快照（构建脚本生成）
+│       └── mini_catalog.js             包内目录骨架（构建脚本生成）
 ├── scripts/                         ← 工具脚本，不在源码根内
 │   ├── build_mini_data.py             从仓库 data/ 重新生成包内数据
 │   ├── check_mini.py                  工程体检（含反向自检）
@@ -161,7 +160,7 @@ node 微信小程序/scripts/check_mini_runtime.js
 
 ### 包内快照与内容更新的关系
 
-网站内容每天由 GitHub Actions 自动更新，**包内 `mini_index.json` 是快照，会落后**。两件事要分清：
+网站内容每天由 GitHub Actions 自动更新，**包内 `mini_index.js` 是快照，会落后**。两件事要分清：
 
 - **运行时**：小程序用 HTTP `ETag` 校验线上索引，线上变了就自动重拉并更新本机缓存。已发布的小程序版本不用重新提交审核也能拿到新内容。
 - **包内快照**：只在**首次启动**与**离线**时兜底。要让它跟上最新内容，需重跑 `build_mini_data.py` 并重新上传一个小程序版本。
@@ -196,7 +195,7 @@ node 微信小程序/scripts/check_mini_runtime.js
 
 1. **正文里的图片不显示**：正文中的 `![](url)` 会被渲染成 `<image>`，需要把图片所在域名（`www.qstheory.cn`、`djyj.12371.cn`）也加入 downloadFile 合法域名，否则图片位置是空白。
 2. **页宽在小屏上的含义变了**：小程序里正文栏宽度受屏幕限制，页宽档位实际体现为左右留白（窄 64rpx / 标准 40rpx / 宽 16rpx）。
-3. **包内索引是快照**：网站内容更新后，包内 `mini_index.json` 会落后。运行时会用 ETag 自动校验并更新本地缓存，但**包内快照**要重新跑 `build_mini_data.py` 并上传新版本才会变。
+3. **包内索引是快照**：网站内容更新后，包内 `mini_index.js` 会落后。运行时会用 ETag 自动校验并更新本地缓存，但**包内快照**要重新跑 `build_mini_data.py` 并上传新版本才会变。
 4. **正文里的 markdown 标记**：抓取源里部分文章保留了 `**` 等标记，小程序按网站同样的规则还原成粗体，不再是网站已知的「原样显示」问题。
 5. **没有做板块独立页、导出收藏为文件、离线打包**：按第一版范围收敛，需要再加。
 6. **个人主体不能公开上架时政内容**：本程序的内容是《求是》《红旗文稿》《党建研究》，属时政读物。个人主体小程序的可选类目不含资讯／时政类目，所以当前阶段只能做**预览**（自己手机上用）。要公开发布，需换成企业／媒体主体、做完微信认证，并按时政信息类目提交资质。个人主体另有一处限制是不能用 `web-view` 组件，本程序没有用到；若换成企业／媒体主体，可以再加「跳转官网原文」的兜底入口。
