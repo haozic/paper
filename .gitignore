@@ -38,6 +38,11 @@ venv/
 .windsurf/
 .cody/
 
+# ===== 微信开发者工具本地私有配置 =====
+# 开发者工具自动生成，里面是每个人的本地开关（如 urlCheck、libVersion），
+# 优先级高于 project.config.json，不应进仓库。
+微信小程序/miniprogram/project.private.config.json
+
 # ===== 项目内一次性大文件 / 历史遗留 =====
 # 旧的资源压缩包（现已拆分为 assets/ 目录）
 assets.zip

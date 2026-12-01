@@ -1,0 +1,5 @@
+# 微信开发者工具在 Windows 上会把 project.config.json 重写成 CRLF，
+# 而仓库其余文件统一是 LF。不做处理的话，工具每保存一次就会产生一次
+# 全文件改动。声明 text eol=lf 后，仓库里存 LF、工作区检出也是 LF，
+# 工具写出的 CRLF 在 git 眼里视为未改动。
+微信小程序/miniprogram/project.config.json text eol=lf
