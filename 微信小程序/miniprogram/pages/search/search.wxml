@@ -1,11 +1,14 @@
 <view class="app-root {{themeClass}}">
   <view class="search-nav" style="padding-top:{{navTop}}px;">
-    <view class="search-back" bindtap="goBack" aria-label="返回"><image src="/assets/icons/back-gray.png" mode="aspectFit"></image></view>
     <text class="search-title">搜索</text>
   </view>
   <view class="search-head">
     <view class="search-row">
-      <input class="search-input" value="{{query}}" placeholder="搜标题、作者、栏目或正文" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" />
+      <view class="search-input-shell">
+        <image class="search-icon" src="/assets/icons/search-gray.png" mode="aspectFit"></image>
+        <input class="search-input" value="{{query}}" placeholder="搜索文章、作者和栏目" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" adjust-position="true" cursor-spacing="20" />
+        <view class="search-clear" wx:if="{{query}}" bindtap="clearQuery" aria-label="清空搜索">×</view>
+      </view>
       <view class="search-btn {{query ? 'ready' : ''}}" bindtap="doSearch">搜索</view>
     </view>
 
@@ -42,6 +45,7 @@
             <text class="result-title">{{hit.t}}</text>
             <text class="result-meta">{{hit.y}} 年第 {{hit.i}} 期</text>
           </view>
+          <view class="group-more" wx:if="{{item.more}}" data-mag="{{item.mag}}" bindtap="openGroup">查看全部 {{item.count}} 篇 <text>›</text></view>
         </view>
       </view>
     </block>

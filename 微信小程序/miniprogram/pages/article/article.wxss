@@ -35,7 +35,7 @@
   background: var(--paper-bg);
 }
 .ap-title {
-  display: block; margin: 28px 0 18px; color: var(--paper-text);
+  display: block; margin: 52px 0 18px; color: var(--paper-text);
   font-size: 27px; font-weight: 680; line-height: 1.45; letter-spacing: -.018em;
 }
 .ap-meta { color: var(--paper-text-3); font-size: 12px; line-height: 21.6px; }
@@ -50,7 +50,7 @@
 
 /* 正文栏：网页 .article-page-body */
 .article-body-wrap {
-  padding: 34px 18px 108px;
+  padding: 34px 18px 48px;
   color: var(--paper-text);
   font-family: var(--font-serif);
 }

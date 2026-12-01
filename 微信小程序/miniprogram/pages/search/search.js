@@ -15,7 +15,7 @@ Page({
     match: 'title',
     scopes: [{ v: 'all', name: '全部刊物' }].concat(
       MAGAZINE_ORDER.map((k) => ({ v: k, name: MAGAZINES[k].name }))),
-    matches: [{ v: 'title', name: '只搜标题' }, { v: 'all', name: '标题+正文' }, { v: 'body', name: '只搜正文' }],
+    matches: [{ v: 'title', name: '标题' }, { v: 'all', name: '标题与正文' }, { v: 'body', name: '正文' }],
     groups: [],
     results: [],
     status: '',
@@ -32,7 +32,7 @@ Page({
 
   onLoad(query) {
     const settings = store.getReadingSettings();
-    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics()));
+    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '', focus: true }, nav.metrics()));
     if (query && query.mag && MAGAZINES[query.mag]) {
       this.setData({ scope: query.mag });
     }
@@ -45,11 +45,27 @@ Page({
   },
 
   onInput(e) {
-    this.setData({ query: e.detail.value });
+    const query = e.detail.value;
+    const changed = query !== this.data.query;
+    this.setData({ query: query });
+    if (changed) this.clearResults();
   },
 
-  goBack() {
-    wx.navigateBack({ delta: 1 });
+  clearResults() {
+    this.setData({ groups: [], results: [], searched: false, status: '', page: 1 });
+    this.resetBody();
+  },
+
+  clearQuery() {
+    this.setData({ query: '', focus: true });
+    this.clearResults();
+  },
+
+  openGroup(e) {
+    const mag = e.currentTarget.dataset.mag;
+    if (!MAGAZINES[mag]) return;
+    this.setData({ scope: mag, match: 'title', groups: [], results: [], page: 1 });
+    return this.doSearch();
   },
 
   setScope(e) {
@@ -84,10 +100,11 @@ Page({
   async doSearch() {
     const query = (this.data.query || '').trim();
     if (!query) {
-      this.setData({ groups: [], results: [], searched: false, status: '', page: 1 });
-      this.resetBody();
+      this.clearResults();
       return;
     }
+    if (wx.hideKeyboard) wx.hideKeyboard();
+    this.setData({ focus: false });
     this.token++;
     const token = this.token;
     this.setData({ loading: true, searched: false, groups: [], results: [], status: '' });
@@ -98,7 +115,13 @@ Page({
         const index = await search.loadIndex();
         if (token !== this.token) return;
         const hits = search.searchTitles(index, query);
-        const groups = search.groupCrossMagResults(hits);
+        const groups = search.groupCrossMagResults(hits).map((group) => ({
+          mag: group.mag,
+          name: group.name,
+          count: group.count,
+          items: group.items.slice(0, 6),
+          more: group.count > 6,
+        }));
         this.setData({
           groups: groups,
           results: [],
@@ -106,7 +129,7 @@ Page({
           searched: true,
           page: 1,
           pageCount: 1,
-          status: '共 ' + hits.length + ' 篇（关键词「' + query + '」｜范围：全部刊物标题）',
+          status: '找到 ' + hits.length + ' 篇 · 全部刊物',
         });
         this.resetBody();
         return;
@@ -121,6 +144,7 @@ Page({
       const q = query.toLowerCase();
       let hits = search.searchMeta(meta, q);
       if (this.data.match === 'body') hits = [];
+      hits.sort((a, b) => (b.y - a.y) || (b.i - a.i));
 
       this.setData({ loading: false, searched: true, groups: [], page: 1 });
       // 正文搜索要先备好期次表，状态行里的「已加载 X/Y 期」才不是 0/0
@@ -162,6 +186,8 @@ Page({
       title: a.t,
       author: a.a || '',
       section: a.s || '',
+      year: a.y,
+      issue: a.i,
       issueLabel: a.y + ' 年第 ' + cnIssue(a.i) + ' 期',
       hasBody: !!a.h,
     }));
@@ -188,8 +214,7 @@ Page({
    * @returns {string}
    */
   buildStatus(count) {
-    const base = '共 ' + count + ' 篇（关键词「' + this.data.query + '」｜范围：' +
-      MAGAZINES[this.data.scope].name + '）';
+    const base = '找到 ' + count + ' 篇 · ' + MAGAZINES[this.data.scope].name;
     if (this.data.match === 'title') return base;
     return base + ' · 正文已加载 ' + this.data.bodyDone + '/' + this.bodyIssues.length + ' 期';
   },
@@ -318,6 +343,7 @@ Page({
       }
       if (hit) hits.push(a);
     }
+    hits.sort((a, b) => (b.y - a.y) || (b.i - a.i));
     this.applyHits(hits, false);
   },
 

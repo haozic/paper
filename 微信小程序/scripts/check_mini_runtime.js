@@ -137,10 +137,15 @@ const wxMock = {
   nextTick(callback) { callback(); },
   getSystemInfoSync() { return { theme: 'light', windowHeight: 667, windowWidth: 375 }; },
   createSelectorQuery() {
-    return {
-      select() { return { boundingClientRect() { return { exec() {} }; } }; },
-      exec() {},
+    const results = [];
+    const query = {
+      select() { return query; },
+      boundingClientRect() { results.push({ bottom: 1400, height: 1400 }); return query; },
+      selectViewport() { return query; },
+      scrollOffset() { results.push({ scrollTop: 0 }); return query; },
+      exec(callback) { if (callback) callback(results); },
     };
+    return query;
   },
 };
 
@@ -359,14 +364,16 @@ async function main() {
     page.setData({ query: '中国' });
     await page.doSearch();
     ok('F1 跨刊检索出分组', page.data.groups.length === 3, page.data.groups.length + ' 组');
-    ok('F2 状态行有命中数', page.data.status.indexOf('共') >= 0, page.data.status);
+    ok('F1b 每刊先显示至多 6 条', page.data.groups.every((g) => g.items.length <= 6 && g.count >= g.items.length));
+    ok('F2 状态行有命中数', page.data.status.indexOf('找到 ') === 0, page.data.status);
     ok('F3 跨刊模式不显示正文按钮', page.data.bodyAction === '');
 
-    // 切到单刊
-    page.setData({ scope: 'qs' });
-    await page.doSearch();
+    // 从跨刊分组进入单刊完整结果
+    await page.openGroup({ currentTarget: { dataset: { mag: 'qs' } } });
+    eq('F3b 查看全部进入对应刊物', page.data.scope, 'qs');
     ok('F4 单刊出列表', page.data.results.length > 0, page.data.results.length + ' 条');
     ok('F5 单刊结果带期号', page.data.results[0].issueLabel.indexOf('年') >= 0, page.data.results[0].issueLabel);
+    ok('F5b 单刊结果从新到旧', page.data.results.every((r, i, rows) => i === 0 || r.year < rows[i - 1].year || (r.year === rows[i - 1].year && r.issue <= rows[i - 1].issue)));
     eq('F6 单刊清掉分组', page.data.groups.length, 0);
 
     // 分页
@@ -440,6 +447,13 @@ async function main() {
     page.applySettings();
     ok('G15c 页宽宽档留白 6px', page.data.bodyStyle.indexOf('padding-left:6px') >= 0 && page.data.bodyStyle.indexOf('padding-right:6px') >= 0, page.data.bodyStyle);
     ok('G16 缩进变化会重渲染正文', page.data.html.indexOf('text-indent') < 0);
+    page.contentHeight = 1400;
+    page.updateProgress(366);
+    eq('G17 正文中段进度', page.data.progress, 49);
+    page.updateProgress(732);
+    eq('G18 正文未到终点不显示 100%', page.data.progress, 99);
+    page.updateProgress(733);
+    eq('G19 正文到终点显示 100%', page.data.progress, 100);
   }
 
   /* ---------- 8. 相关阅读 ---------- */

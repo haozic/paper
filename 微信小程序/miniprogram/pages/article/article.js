@@ -113,6 +113,7 @@ Page({
     this.setData(next);
     // 字号、行距、背景只更新容器样式；重建 rich-text 会使正文重新排版并扰动滚动位置。
     if (indentChanged && this.data.html) this.renderBody(this.data.rawBody, this.data.article);
+    else wx.nextTick(() => this.measure());
   },
 
   /**
@@ -212,23 +213,45 @@ Page({
     wx.nextTick(() => this.measure());
   },
 
-  /**
-   * 量一次正文总高度，供阅读进度换算。
-   */
+  /** 以正文末尾为阅读终点；相关阅读不计入文章进度。 */
   measure() {
+    if (this._measuring) return;
+    this._measuring = true;
     const that = this;
-    wx.createSelectorQuery().select('.article-root').boundingClientRect(function (rect) {
-      if (rect && rect.height) that.contentHeight = rect.height;
-    }).exec();
+    wx.createSelectorQuery()
+      .select('.reading-end-marker').boundingClientRect()
+      .selectViewport().scrollOffset()
+      .exec(function (result) {
+        that._measuring = false;
+        const marker = result && result[0];
+        const viewport = result && result[1];
+        if (!marker || !viewport) return;
+        that.contentHeight = marker.bottom + viewport.scrollTop;
+        that.updateProgress(viewport.scrollTop);
+      });
   },
 
   onPageScroll(e) {
-    if (!this.contentHeight) return;
+    this.currentScrollTop = e.scrollTop;
+    if (!this.contentHeight) {
+      this.measure();
+      return;
+    }
+    this.updateProgress(e.scrollTop);
+    if (this.data.progress >= 99) this.measure();
+  },
+
+  updateProgress(scrollTop) {
     const win = wx.getSystemInfoSync().windowHeight;
     const total = this.contentHeight - win;
     if (total <= 0) return;
-    const ratio = Math.max(0, Math.min(1, e.scrollTop / total));
-    this.setData({ progress: Math.round(ratio * 100), showBackTop: e.scrollTop > 360 });
+    const ratio = Math.max(0, Math.min(1, scrollTop / total));
+    // 正文尚有内容时不提前显示 100%。
+    const progress = ratio >= 1 ? 100 : Math.floor(ratio * 100);
+    const showBackTop = scrollTop > 360;
+    if (progress !== this.data.progress || showBackTop !== this.data.showBackTop) {
+      this.setData({ progress: progress, showBackTop: showBackTop });
+    }
     store.saveReadPosition(this.data.url, ratio);
   },
 

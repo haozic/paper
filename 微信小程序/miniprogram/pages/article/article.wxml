@@ -36,6 +36,7 @@
       <rich-text nodes="{{html}}"></rich-text>
       <view class="ap-no-body" wx:if="{{!html}}">这篇文章暂无可读取的正文。</view>
     </view>
+    <view class="reading-end-marker"></view>
 
     <view class="ap-related" wx:if="{{related.length}}">
       <view class="ap-related-heading">
