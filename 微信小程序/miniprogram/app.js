@@ -57,13 +57,13 @@ App({
       }
     }
     wx.setBackgroundColor({
-      backgroundColor: dark ? '#201f1d' : '#f5f4f1',
-      backgroundColorTop: dark ? '#201f1d' : '#f5f4f1',
-      backgroundColorBottom: dark ? '#201f1d' : '#f5f4f1',
+      backgroundColor: dark ? '#191c22' : '#f3f4f7',
+      backgroundColorTop: dark ? '#191c22' : '#f3f4f7',
+      backgroundColorBottom: dark ? '#191c22' : '#f3f4f7',
     });
     wx.setNavigationBarColor({
       frontColor: dark ? '#ffffff' : '#000000',
-      backgroundColor: dark ? '#201f1d' : '#f5f4f1',
+      backgroundColor: dark ? '#191c22' : '#f3f4f7',
     });
     this.globalData.dark = dark;
   },

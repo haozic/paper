@@ -1,6 +1,7 @@
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES, MAGAZINE_ORDER, DATA_HOST } = require('../../utils/config.js');
+const tabbar = require('../../utils/tabbar.js');
 
 const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 
@@ -12,6 +13,7 @@ Page({
   },
 
   onShow() {
+    tabbar.sync(this, 3, false);
     const settings = store.getReadingSettings();
     const app = getApp();
     const mags = MAGAZINE_ORDER.map((key) => {

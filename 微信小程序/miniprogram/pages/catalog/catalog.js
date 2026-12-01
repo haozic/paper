@@ -2,10 +2,14 @@ const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
 const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
+const nav = require('../../utils/nav.js');
+const tabbar = require('../../utils/tabbar.js');
 
 Page({
   data: {
     themeClass: '',
+    navTop: 24,
+    navRight: 105,
     mag: 'qs',
     magName: '求是',
     magList: MAGAZINE_ORDER.map((k) => ({ key: k, name: MAGAZINES[k].name })),
@@ -19,7 +23,7 @@ Page({
 
   onLoad(query) {
     const settings = store.getReadingSettings();
-    this.setData({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' });
+    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics()));
     const app = getApp();
     const mag = (query && query.mag) || app.globalData.pendingMag || app.globalData.mag || 'qs';
     this.setData({ mag: mag, magName: MAGAZINES[mag].name });
@@ -28,6 +32,7 @@ Page({
   },
 
   onShow() {
+    tabbar.sync(this, 1, false);
     const app = getApp();
     const mag = app.globalData.pendingMag;
     if (mag && mag !== this.data.mag) {
@@ -130,6 +135,10 @@ Page({
 
   goSearch() {
     wx.navigateTo({ url: '/pages/search/search?mag=' + this.data.mag });
+  },
+
+  goAbout() {
+    wx.switchTab({ url: '/pages/about/about' });
   },
 
   reload() {

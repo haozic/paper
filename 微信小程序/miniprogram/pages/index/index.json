@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "党内刊物",
+  "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "light"
 }

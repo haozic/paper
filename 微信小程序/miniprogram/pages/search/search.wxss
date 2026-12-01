@@ -1,9 +1,13 @@
-/* 检索页 */
+/* 与首页、目录一致的搜索入口。 */
+
+.search-nav { height: 88rpx; padding-left: 24rpx; display: flex; align-items: center; gap: 20rpx; }
+.search-back { width: 76rpx; height: 76rpx; border-radius: 26rpx; display: flex; align-items: center; justify-content: center; background: var(--glass); border: 1rpx solid var(--glass-border); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.search-back image { width: 38rpx; height: 38rpx; }
+.search-title { color: var(--text); font-size: 20px; font-weight: 650; }
 
 .search-head {
-  background: var(--card);
-  border-bottom: 1rpx solid var(--border);
-  padding: 20rpx 24rpx 4rpx;
+  background: var(--bg);
+  padding: 20rpx 32rpx 16rpx;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -19,9 +23,9 @@
   min-width: 0;
   height: 72rpx;
   padding: 0 24rpx;
-  border-radius: 36rpx;
-  background: var(--bg-2);
-  border: 1rpx solid var(--border);
+  border-radius: 26rpx;
+  background: var(--glass);
+  border: 1rpx solid var(--glass-border);
   font-size: 15px;
   color: var(--text);
 }
@@ -36,8 +40,8 @@
   height: 72rpx;
   line-height: 72rpx;
   padding: 0 32rpx;
-  border-radius: 36rpx;
-  background: var(--bg-2);
+  border-radius: 24rpx;
+  background: var(--glass);
   color: var(--text-3);
   font-size: 15px;
 }
@@ -50,6 +54,12 @@
 .scope-chips {
   margin-top: 18rpx;
 }
+
+.search-head .chips { gap: 8rpx; padding: 4rpx; border-radius: 24rpx; background: var(--bg-2); }
+.search-head .chip { flex: 1; border: 0; border-radius: 20rpx; font-size: 11px; text-align: center; white-space: nowrap; }
+.search-head .chip.active { background: var(--card); color: var(--primary); box-shadow: 0 2rpx 8rpx rgba(30,39,60,.07); }
+.search-head .chips + .chips { margin-top: 10rpx; }
+.search-head + .page { padding: 20rpx 32rpx 80rpx; }
 
 .search-status {
   font-size: 13px;
@@ -90,6 +100,8 @@
   padding: 22rpx 24rpx;
   border-bottom: 1rpx solid var(--border);
 }
+
+.group .card, .search-head + .page > .card { border-color: var(--glass-border); border-radius: 28rpx; background: var(--glass); box-shadow: var(--glass-shadow); }
 
 .result-item:last-child {
   border-bottom: none;

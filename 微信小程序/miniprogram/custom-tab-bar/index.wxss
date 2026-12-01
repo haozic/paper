@@ -1,0 +1,32 @@
+.mini-tabbar {
+  position: fixed;
+  z-index: 80;
+  left: 28rpx;
+  right: 28rpx;
+  bottom: calc(env(safe-area-inset-bottom) - 12rpx);
+  display: flex;
+  height: 112rpx;
+  padding: 8rpx;
+  border: 1rpx solid rgba(255, 255, 255, .88);
+  border-radius: 38rpx;
+  background: rgba(255, 255, 255, .78);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: 0 8rpx 30rpx rgba(30, 39, 60, .09);
+}
+.mini-tabbar-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 30rpx;
+  color: #777e8a;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.mini-tabbar-item.active { background: rgba(255, 255, 255, .82); color: #20232a; font-weight: 600; }
+.mini-tabbar-icon { width: 40rpx; height: 40rpx; margin-bottom: 4rpx; }
+.mini-tabbar.dark { background: rgba(43,48,57,.84); border-color: rgba(255,255,255,.16); }
+.mini-tabbar.dark .mini-tabbar-item { color: #aeb3bc; }
+.mini-tabbar.dark .mini-tabbar-item.active { background: rgba(255,255,255,.12); color: #f3f4f7; }

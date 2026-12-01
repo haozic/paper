@@ -1,5 +1,6 @@
 const store = require('../../utils/store.js');
 const { MAGAZINES } = require('../../utils/config.js');
+const tabbar = require('../../utils/tabbar.js');
 
 Page({
   data: {
@@ -8,6 +9,7 @@ Page({
   },
 
   onShow() {
+    tabbar.sync(this, 2, false);
     const settings = store.getReadingSettings();
     const list = store.getFavorites().map((f) => ({
       url: f.url,

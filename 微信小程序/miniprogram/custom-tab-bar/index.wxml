@@ -1,0 +1,6 @@
+<view class="mini-tabbar {{dark ? 'dark' : ''}}" wx:if="{{!hidden}}">
+  <view class="mini-tabbar-item {{selected === index ? 'active' : ''}}" wx:for="{{items}}" wx:for-item="item" wx:for-index="index" wx:key="url" data-index="{{index}}" bindtap="onSelect">
+    <image class="mini-tabbar-icon" src="/assets/icons/{{item.icon}}-{{selected === index ? 'red' : 'gray'}}.png" mode="aspectFit"></image>
+    <text>{{item.label}}</text>
+  </view>
+</view>

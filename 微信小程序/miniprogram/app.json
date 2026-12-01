@@ -9,32 +9,41 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#f5f4f1",
+    "navigationBarBackgroundColor": "#f3f4f7",
     "navigationBarTitleText": "党内刊物",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f5f4f1"
+    "backgroundColor": "#f3f4f7"
   },
   "tabBar": {
+    "custom": true,
     "color": "#8d867d",
-    "selectedColor": "#96382f",
-    "backgroundColor": "#f5f4f1",
+    "selectedColor": "#a43a38",
+    "backgroundColor": "#f3f4f7",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页"
+        "text": "首页",
+        "iconPath": "assets/icons/home-gray.png",
+        "selectedIconPath": "assets/icons/home-red.png"
       },
       {
         "pagePath": "pages/catalog/catalog",
-        "text": "目录"
+        "text": "目录",
+        "iconPath": "assets/icons/list-gray.png",
+        "selectedIconPath": "assets/icons/list-red.png"
       },
       {
         "pagePath": "pages/favorites/favorites",
-        "text": "收藏"
+        "text": "收藏",
+        "iconPath": "assets/icons/bookmark-gray.png",
+        "selectedIconPath": "assets/icons/bookmark-red.png"
       },
       {
         "pagePath": "pages/about/about",
-        "text": "关于"
+        "text": "关于",
+        "iconPath": "assets/icons/info-gray.png",
+        "selectedIconPath": "assets/icons/info-red.png"
       }
     ]
   },

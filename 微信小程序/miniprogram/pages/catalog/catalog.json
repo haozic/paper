@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "目录",
+  "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "light"
 }

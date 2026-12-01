@@ -5,8 +5,8 @@
    ========================================================================== */
 
 page {
-  background: #f6f3ed;
-  color: #282521;
+  background: #f3f4f7;
+  color: #20232a;
   font-size: 15px;
   line-height: 1.6;
   font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -14,24 +14,27 @@ page {
 }
 
 .app-root {
-  --primary: #9e2922;
-  --primary-light: #bd5146;
-  --primary-dark: #71231f;
-  --bg: #f6f3ed;
-  --bg-2: #eeebe4;
-  --card: #fffefa;
-  --text: #282521;
-  --text-2: #686158;
-  --text-3: #8d867d;
-  --border: #e5dfd5;
-  --border-2: #d6cfc4;
+  --primary: #a43a38;
+  --primary-light: #bd6460;
+  --primary-dark: #812e2d;
+  --bg: #f3f4f7;
+  --bg-2: #e9ebf0;
+  --card: #ffffff;
+  --text: #20232a;
+  --text-2: #515764;
+  --text-3: #777e8a;
+  --border: #dfe2e9;
+  --border-2: #cfd4df;
+  --glass: rgba(255,255,255,.78);
+  --glass-border: rgba(255,255,255,.85);
+  --glass-shadow: 0 8rpx 28rpx rgba(30,39,60,.08);
   --highlight: #fbe89c;
   --highlight-text: #5f1313;
   --fav: #e69529;
-  --radius: 24rpx;
-  --radius-sm: 12rpx;
-  --shadow: 0 2rpx 8rpx rgba(49, 37, 23, .06);
-  --shadow-md: 0 10rpx 32rpx rgba(49, 37, 23, .09);
+  --radius: 32rpx;
+  --radius-sm: 22rpx;
+  --shadow: 0 3rpx 12rpx rgba(30,39,60,.05);
+  --shadow-md: 0 12rpx 30rpx rgba(30,39,60,.08);
   --font-serif: "Songti SC", "STSong", "SimSun", serif;
 
   min-height: 100vh;
@@ -40,17 +43,20 @@ page {
 }
 
 .app-root.theme-dark {
-  --primary: #c64545;
-  --primary-light: #d26262;
-  --primary-dark: #a83838;
-  --bg: #201f1d;
-  --bg-2: #292724;
-  --card: #302e2a;
-  --text: #eee9df;
-  --text-2: #c3bbae;
-  --text-3: #9d958a;
-  --border: #45413b;
-  --border-2: #575148;
+  --primary: #e39b95;
+  --primary-light: #edb4af;
+  --primary-dark: #f0b2ac;
+  --bg: #191c22;
+  --bg-2: #252a33;
+  --card: #2b3039;
+  --text: #f2f3f5;
+  --text-2: #c6cad3;
+  --text-3: #a4aab5;
+  --border: #404650;
+  --border-2: #565c67;
+  --glass: rgba(43,48,57,.83);
+  --glass-border: rgba(94,100,110,.6);
+  --glass-shadow: 0 8rpx 30rpx rgba(0,0,0,.22);
   --highlight: #7a6824;
   --highlight-text: #e6b3b3;
   --fav: #e09529;

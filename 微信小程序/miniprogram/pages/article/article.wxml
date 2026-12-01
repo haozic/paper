@@ -1,4 +1,7 @@
 <view class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
+  <view class="reading-header" style="padding-top:{{navTop}}px;">
+    <view class="reading-back" bindtap="goBack" aria-label="返回"><image src="/assets/icons/back-gray.png" mode="aspectFit"></image></view>
+  </view>
   <view class="read-progress">
     <view class="read-progress-fill" style="width:{{progress}}%"></view>
   </view>
@@ -41,7 +44,7 @@
 
     <view class="ap-related" wx:if="{{related.length}}">
       <view class="section-title">相关阅读</view>
-      <view class="card rel-card">
+      <view class="rel-list">
         <view class="rel-item" wx:for="{{related}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
           <text class="rel-title">{{item.t}}</text>
           <text class="rel-meta">{{item.issueLabel}}</text>
@@ -69,29 +72,34 @@
     <view class="safe-bottom"></view>
   </block>
 
+  <view class="back-to-top" wx:if="{{showBackTop}}" bindtap="scrollToTop" aria-label="返回顶部">
+    <image src="/assets/icons/up-gray.png" mode="aspectFit"></image>
+    <text>{{progress}}%</text>
+  </view>
+
   <!-- 底部工具栏 -->
   <view class="reading-dock">
     <view class="dock-btn" bindtap="goHome">
-      <text class="dock-icon">⌂</text><text class="dock-label">首页</text>
+      <image class="dock-icon" src="/assets/icons/home-gray.png" mode="aspectFit"></image><text class="dock-label">首页</text>
     </view>
     <view class="dock-btn" bindtap="goCatalog">
-      <text class="dock-icon">▤</text><text class="dock-label">杂志</text>
+      <image class="dock-icon" src="/assets/icons/book-gray.png" mode="aspectFit"></image><text class="dock-label">杂志</text>
     </view>
     <view class="dock-btn" bindtap="toggleToc">
-      <text class="dock-icon">☷</text><text class="dock-label">目录</text>
+      <image class="dock-icon" src="/assets/icons/list-gray.png" mode="aspectFit"></image><text class="dock-label">目录</text>
     </view>
     <view class="dock-btn" bindtap="toggleSettings">
-      <text class="dock-icon">⚙</text><text class="dock-label">设置</text>
+      <image class="dock-icon" src="/assets/icons/settings-gray.png" mode="aspectFit"></image><text class="dock-label">设置</text>
     </view>
     <view class="dock-btn {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
-      <text class="dock-icon">→</text><text class="dock-label">下一篇</text>
+      <image class="dock-icon" src="/assets/icons/next-gray.png" mode="aspectFit"></image><text class="dock-label">下一篇</text>
     </view>
   </view>
 
   <!-- 本期目录 -->
   <view class="sheet" wx:if="{{showToc}}">
     <view class="sheet-mask" bindtap="closeSheets"></view>
-    <view class="sheet-body">
+    <view class="sheet-body toc-sheet">
       <view class="sheet-head">
         <text class="sheet-title">{{magName}} · {{issueLabel}} · {{issueArticles.length}} 篇</text>
         <text class="sheet-close" bindtap="closeSheets">关闭</text>
@@ -107,16 +115,13 @@
   <!-- 阅读设置 -->
   <view class="sheet" wx:if="{{showSettings}}">
     <view class="sheet-mask" bindtap="closeSheets"></view>
-    <view class="sheet-body">
+    <view class="sheet-body settings-sheet">
       <view class="sheet-head">
         <text class="sheet-title">阅读设置</text>
         <text class="sheet-close" bindtap="closeSheets">关闭</text>
       </view>
       <scroll-view class="sheet-list" scroll-y="true">
-        <view class="set-actions">
-          <view class="set-action" bindtap="toggleFav">{{faved ? '取消收藏' : '收藏文章'}}</view>
-          <button class="set-action set-share" open-type="share">分享文章</button>
-        </view>
+        <view class="set-grid">
         <view class="set-group">
           <text class="set-label">字号</text>
           <view class="chips">
@@ -152,6 +157,11 @@
           <view class="chips">
             <view class="chip {{theme === item ? 'active' : ''}}" wx:for="{{themes}}" wx:key="*this" data-v="{{item}}" bindtap="setTheme">{{item.name}}</view>
           </view>
+        </view>
+        </view>
+        <view class="set-actions">
+          <view class="set-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
+          <button class="set-action set-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
         </view>
       </scroll-view>
     </view>

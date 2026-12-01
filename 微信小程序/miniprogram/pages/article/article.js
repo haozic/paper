@@ -4,6 +4,7 @@ const render = require('../../utils/render.js');
 const related = require('../../utils/related.js');
 const { MAGAZINES } = require('../../utils/config.js');
 const { issueLabel, countWords } = require('../../utils/format.js');
+const nav = require('../../utils/nav.js');
 
 /** 纸张配色，与网站 assets/js/app.js 的 PAPER_PRESETS 一致。深色模式下不生效。 */
 const PAPER_PRESETS = {
@@ -22,6 +23,7 @@ const WIDTHS = [
 Page({
   data: {
     themeClass: '',
+    navTop: 24,
     mag: 'qs',
     magName: '求是',
     url: '',
@@ -36,6 +38,7 @@ Page({
     error: '',
     stale: false,
     progress: 0,
+    showBackTop: false,
     resume: null,
     faved: false,
     prevUrl: '',
@@ -64,7 +67,7 @@ Page({
   onLoad(query) {
     const mag = (query && query.mag) || 'qs';
     const url = decodeURIComponent((query && query.url) || '');
-    this.setData({ mag: mag, magName: MAGAZINES[mag] ? MAGAZINES[mag].name : mag, url: url, sourceUrl: url });
+    this.setData(Object.assign({ mag: mag, magName: MAGAZINES[mag] ? MAGAZINES[mag].name : mag, url: url, sourceUrl: url }, nav.metrics()));
     this.applySettings();
     this.loadArticle();
     wx.showShareMenu({ withShareTicket: true });
@@ -210,7 +213,7 @@ Page({
     const total = this.contentHeight - win;
     if (total <= 0) return;
     const ratio = Math.max(0, Math.min(1, e.scrollTop / total));
-    this.setData({ progress: Math.round(ratio * 100) });
+    this.setData({ progress: Math.round(ratio * 100), showBackTop: e.scrollTop > 360 });
     store.saveReadPosition(this.data.url, ratio);
   },
 
@@ -223,6 +226,15 @@ Page({
 
   goHome() {
     wx.switchTab({ url: '/pages/index/index' });
+  },
+
+  goBack() {
+    if (getCurrentPages().length > 1) wx.navigateBack();
+    else this.goCatalog();
+  },
+
+  scrollToTop() {
+    wx.pageScrollTo({ scrollTop: 0, duration: 280 });
   },
 
   goCatalog() {

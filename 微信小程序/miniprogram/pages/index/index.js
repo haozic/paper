@@ -1,20 +1,24 @@
 const store = require('../../utils/store.js');
 const net = require('../../utils/net.js');
-const { MAGAZINES, MAGAZINE_ORDER, DATA_HOST } = require('../../utils/config.js');
+const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
+const nav = require('../../utils/nav.js');
+const tabbar = require('../../utils/tabbar.js');
 
 /** 包内的目录骨架，作为离线兜底。 */
 const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 
-/** 封面图走网络，需要把域名加入 downloadFile 合法域名。 */
+/** 封面与网页版共用图片，放进包内以保证首页首次打开就能显示。 */
 const COVERS = {
-  qs: DATA_HOST + '/assets/img/cover_qs.jpg',
-  hqwg: DATA_HOST + '/assets/img/cover_hqwg.jpg',
-  djyj: DATA_HOST + '/assets/img/cover_djyj.jpg',
+  qs: '/assets/covers/qs.jpg',
+  hqwg: '/assets/covers/hqwg.jpg',
+  djyj: '/assets/covers/djyj.jpg',
 };
 
 Page({
   data: {
     themeClass: '',
+    navTop: 24,
+    navRight: 105,
     magazines: [],
     resume: null,
     online: true,
@@ -22,12 +26,13 @@ Page({
 
   onLoad() {
     const settings = store.getReadingSettings();
-    this.setData({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' });
+    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics()));
     this.loadData();
     this.loadResume();
   },
 
   onShow() {
+    tabbar.sync(this, 0, true);
     this.loadResume();
     const app = getApp();
     if (app && app.globalData && app.globalData.indexUpdated) {

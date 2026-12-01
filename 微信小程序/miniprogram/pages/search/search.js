@@ -3,10 +3,12 @@ const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
 const { MAGAZINES, MAGAZINE_ORDER, PAGE_SIZE, BODY_YEAR_SPAN } = require('../../utils/config.js');
 const { issueLabel, formatBytes, cnIssue } = require('../../utils/format.js');
+const nav = require('../../utils/nav.js');
 
 Page({
   data: {
     themeClass: '',
+    navTop: 24,
     query: '',
     focus: false,
     scope: 'all',
@@ -30,7 +32,7 @@ Page({
 
   onLoad(query) {
     const settings = store.getReadingSettings();
-    this.setData({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' });
+    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics()));
     if (query && query.mag && MAGAZINES[query.mag]) {
       this.setData({ scope: query.mag });
     }
@@ -44,6 +46,10 @@ Page({
 
   onInput(e) {
     this.setData({ query: e.detail.value });
+  },
+
+  goBack() {
+    wx.navigateBack({ delta: 1 });
   },
 
   setScope(e) {
