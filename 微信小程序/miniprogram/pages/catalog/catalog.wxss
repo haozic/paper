@@ -1,39 +1,94 @@
-/* 杂志目录：与网页版一致的安静顶栏、分组期次与玻璃底栏。 */
-.cat-header { padding-left: 32rpx; padding-right: 32rpx; }
-.cat-top { position: relative; display: flex; align-items: center; height: 88rpx; }
-.cat-title { color: var(--text); font-size: 19px; font-weight: 650; white-space: nowrap; }
-.cat-actions { position: absolute; top: 4rpx; display: flex; gap: 10rpx; }
-.cat-action {
-  display: flex; align-items: center; justify-content: center; width: 76rpx; height: 76rpx;
-  border: 1rpx solid var(--glass-border); border-radius: 26rpx; background: var(--glass);
-  -webkit-backdrop-filter: saturate(170%) blur(16px); backdrop-filter: saturate(170%) blur(16px);
+/* 杂志目录：对齐网页版杂志页。
+   基准取自 assets/css/site.css 最后一层 max-width:767px 规则
+   （.sidebar-header / .sidebar-brand h1 / .header-search-btn / .content /
+     .year-block / .yb-header / .ir-header / .sec-group / .sg-title / .art-item）。 */
+
+/* 顶栏：网页 .sidebar-header 的 16px 左右内边距 */
+.cat-header { position: relative; padding: 0 16px; }
+.cat-top { display: flex; align-items: center; height: 44px; }
+.cat-title {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; margin: 0;
+  color: var(--text); font-size: 19px; font-weight: 650; line-height: 1.4;
+  text-overflow: ellipsis; white-space: nowrap;
 }
-.cat-action image { width: 38rpx; height: 38rpx; }
-.cat-mags { display: flex; gap: 6rpx; width: max-content; max-width: 100%; padding: 6rpx; margin: 18rpx 0 0; border-radius: 24rpx; background: var(--bg-2); }
-.cat-mag { padding: 14rpx 20rpx; border-radius: 18rpx; color: var(--text-2); font-size: 12px; white-space: nowrap; }
-.cat-mag.active { background: var(--card); color: var(--text); font-weight: 650; box-shadow: 0 2rpx 9rpx rgba(25,30,45,.07); }
-.page { padding: 30rpx 32rpx calc(150rpx + env(safe-area-inset-bottom)); }
-.cat-summary { padding: 0 8rpx 24rpx; color: var(--text-3); font-size: 12px; }
+
+/* 右上角动作：网页 .header-search-btn / .header-about-btn 同款玻璃圆钮 */
+.cat-actions { position: absolute; display: flex; align-items: center; gap: 6px; height: 44px; }
+.cat-action {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border: 1px solid var(--glass-border); border-radius: 14px;
+  background: rgba(255, 255, 255, .58); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
+}
+.cat-action image { width: 20px; height: 20px; }
+.cat-action:active { background: rgba(255, 255, 255, .85); }
+
+/* 刊物切换：网页 .mag-scope-group / .scope-option 同款胶囊 */
+.cat-scope {
+  display: flex; gap: 2px; width: max-content; max-width: 100%;
+  margin: 10px 0 2px; padding: 3px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-2);
+}
+.cat-mag {
+  padding: 4px 8px; border-radius: 9px; color: var(--text-2);
+  font-size: 12px; line-height: 21px; white-space: nowrap;
+}
+.cat-mag.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(25, 30, 45, .06); }
+
+/* 网页 .content 的 18px 16px 96px；底部另留出小程序标签栏的高度 */
+.page { padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); }
+.cat-summary { padding: 0 0 10px; color: var(--text-3); font-size: 11px; line-height: 19.25px; opacity: .75; }
 .cat-summary-off { color: var(--primary); }
-.state-retry { margin-top: 24rpx; }
-.year-block { margin-bottom: 28rpx; padding: 0 28rpx 20rpx; border: 1rpx solid var(--glass-border); border-radius: 34rpx; background: var(--card); }
-.yb-header { display: flex; align-items: center; justify-content: space-between; padding: 30rpx 2rpx 18rpx; }
-.yb-title { color: var(--text); font-size: 19px; font-weight: 650; }
+.state-retry { margin-top: 24px; }
+
+/* 年份卡片：网页 .year-block */
+.year-block {
+  margin-bottom: 14px; padding: 0 15px; overflow: hidden;
+  border: 1px solid rgba(223, 226, 233, .55); border-radius: 17px;
+  background: rgba(255, 255, 255, .91);
+}
+
+/* 网页 .yb-header / .yb-header h3 / .yb-info */
+.yb-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 11px; }
+.yb-title { color: var(--text); font-size: 19px; font-weight: 650; line-height: 1.35; }
 .yb-right, .ir-right { display: flex; align-items: center; }
-.yb-info, .ir-count { margin-right: 10rpx; color: var(--text-3); font-size: 11px; }
-.yb-chevron, .ir-chevron { display: inline-block; color: var(--text-3); font-size: 20px; line-height: 1; transform: rotate(90deg); }
-.yb-chevron.open, .ir-chevron.open { transform: rotate(-90deg); }
-.yb-body { padding-top: 2rpx; }
-.issue-row { margin-top: 7rpx; }
-.ir-header { display: flex; align-items: center; justify-content: space-between; min-height: 80rpx; padding: 0 20rpx; border-radius: 24rpx; background: var(--bg-2); }
-.ir-title { color: var(--text); font-size: 14px; font-weight: 600; }
-.ir-body { padding: 8rpx 4rpx 10rpx; }
-.sec-group { padding: 8rpx 0; }
-.sg-title { margin: 14rpx 14rpx 5rpx; color: var(--text-2); font-size: 12px; font-weight: 600; }
-.sg-count { color: var(--text-3); font-weight: 400; }
-.art-item { display: flex; flex-direction: column; padding: 19rpx 18rpx; border-radius: 20rpx; }
+.yb-info { margin-right: 6px; color: var(--text-3); font-size: 12px; line-height: 21px; opacity: .8; }
+.yb-chevron, .ir-chevron {
+  display: inline-block; color: var(--text-3); font-size: 16px; line-height: 1;
+  transform: rotate(-90deg);
+}
+.yb-chevron.open, .ir-chevron.open { transform: rotate(90deg); }
+.yb-body { padding-top: 2px; }
+
+/* 期次：网页 .ir-header / .ir-title / .ir-count */
+.issue-row { margin: 0; }
+.ir-header {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 58px; padding: 13px 12px; border-radius: 12px;
+}
+.issue-row.open > .ir-header { background: var(--bg); }
+.ir-title { color: var(--text); font-size: 16px; font-weight: 600; line-height: 28px; }
+.ir-count { margin-right: 6px; color: var(--text-3); font-size: 12px; font-weight: 500; line-height: 21px; }
+.ir-body { padding: 2px 0 22px; }
+
+/* 网页 .sec-group / .sg-title */
+.sec-group { margin: 9px 0; padding-left: 8px; }
+.sg-title { margin: 9px 0 5px; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 22.75px; }
+
+/* 网页 .art-item：标题与作者同段，中间一个全角分隔号 */
+.art-item {
+  display: block; width: 100%; padding: 9px 12px; border-radius: 12px;
+  color: var(--text-2); font-size: 15px; line-height: 1.6; text-align: left;
+}
 .art-item:active { background: var(--bg-2); }
-.art-title { color: var(--text); font-size: 14px; line-height: 1.58; }
-.art-meta, .art-no-body { margin-top: 5rpx; color: var(--text-3); font-size: 11px; }
-.art-no-body { color: var(--primary); }
-.app-root.theme-dark .cat-action { background: rgba(43,48,57,.8); }
+.art-title { color: var(--text-2); font-size: 15px; }
+.art-sep { color: var(--text-3); }
+.art-meta { color: var(--text-3); font-size: 13px; }
+.art-no-body {
+  margin-left: 4px; padding: 0 4px; border-radius: 3px;
+  background: var(--bg-2); color: var(--text-2); font-size: 12px;
+}
+
+.app-root.theme-dark .cat-action { background: rgba(43, 48, 57, .74); border-color: var(--border); }
+.app-root.theme-dark .year-block { background: var(--card); border-color: var(--border); }
+.app-root.theme-dark .issue-row.open > .ir-header { background: var(--bg-2); }

@@ -13,7 +13,7 @@
 }
 
 .fav-count {
-  margin-left: 16rpx;
+  margin-left: 0;
   font-size: 13px;
   color: var(--text-3);
 }

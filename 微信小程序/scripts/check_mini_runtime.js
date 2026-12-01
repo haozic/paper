@@ -426,7 +426,16 @@ async function main() {
     page.applySettings();
     ok('G13 字号写进正文样式', page.data.bodyStyle.indexOf('font-size:26px') >= 0, page.data.bodyStyle);
     ok('G14 行距写进正文样式', page.data.bodyStyle.indexOf('line-height:1.6') >= 0);
-    ok('G15 页宽写进左右留白', page.data.bodyStyle.indexOf('padding-left:16rpx') >= 0, page.data.bodyStyle);
+    // 页宽三档留白，与网页 assets/css/site.css 的 --article-gutter 一致：窄 40px / 标准 18px / 宽 6px
+    store.saveReadingSettings({ width: -1 });
+    page.applySettings();
+    ok('G15 页宽窄档留白 40px', page.data.bodyStyle.indexOf('padding-left:40px') >= 0 && page.data.bodyStyle.indexOf('padding-right:40px') >= 0, page.data.bodyStyle);
+    store.saveReadingSettings({ width: 0 });
+    page.applySettings();
+    ok('G15b 页宽标准档留白 18px', page.data.bodyStyle.indexOf('padding-left:18px') >= 0 && page.data.bodyStyle.indexOf('padding-right:18px') >= 0, page.data.bodyStyle);
+    store.saveReadingSettings({ width: 1 });
+    page.applySettings();
+    ok('G15c 页宽宽档留白 6px', page.data.bodyStyle.indexOf('padding-left:6px') >= 0 && page.data.bodyStyle.indexOf('padding-right:6px') >= 0, page.data.bodyStyle);
     ok('G16 缩进变化会重渲染正文', page.data.html.indexOf('text-indent') < 0);
   }
 
@@ -491,6 +500,28 @@ async function main() {
     eq('J5 再次进入不重复下载', downloads, 3);
     covers.clear();
     eq('J6 清除缓存后封面记录为空', Object.keys(covers.getCached()).length, 0);
+  }
+
+  /* ---------- 11. 首页刊期计数 ---------- */
+  console.log('\n[K] 首页刊期计数');
+  {
+    const page = loadPage('pages/index/index.js');
+    page.covers = {};
+    page.loadData();
+    for (let i = 0; i < 5; i++) await tick();
+    const mags = page.data.magazines;
+    eq('K1 首页列出三刊', mags.length, 3);
+    const metaOf = { qs: 'data/qs/meta.json', hqwg: 'data/hqwg/meta.json', djyj: 'data/meta.json' };
+    for (const key of Object.keys(metaOf)) {
+      const m = mags.filter((x) => x.key === key)[0];
+      const meta = require(path.join(REPO, metaOf[key]));
+      const years = new Set(meta.map((a) => a.y));
+      const issueTotal = new Set(meta.map((a) => a.y + '-' + a.i)).size;
+      // 期数必须是全部年份的期次总数，不能是年份数
+      eq('K2 ' + key + ' 期数等于期次总数', m && m.issues, issueTotal);
+      ok('K3 ' + key + ' 期数不是年份数', m && m.issues !== years.size, '期数 ' + (m && m.issues) + '，年份数 ' + years.size);
+      eq('K4 ' + key + ' 篇数', m && m.articles, meta.length);
+    }
   }
 
   /* ===== 汇总 ===== */

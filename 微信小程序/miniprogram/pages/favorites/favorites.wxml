@@ -1,7 +1,6 @@
 <view class="app-root {{themeClass}}">
   <view class="page">
     <view class="fav-head">
-      <text class="fav-title">收藏</text>
       <text class="fav-count" wx:if="{{favorites.length}}">共 {{favorites.length}} 篇</text>
     </view>
 

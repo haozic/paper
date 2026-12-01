@@ -2,10 +2,10 @@
   <view class="home-header" style="padding-top:{{navTop}}px;">
     <view class="home-header-inner">
       <text class="home-title">党内刊物</text>
-      <view class="home-actions" style="right:{{navRight}}px;">
-        <view class="home-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
-        <view class="home-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
-      </view>
+    </view>
+    <view class="home-actions" style="top:{{navTop}}px; right:{{navRight}}px;">
+      <view class="home-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
+      <view class="home-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
     </view>
   </view>
 
@@ -13,10 +13,7 @@
     <view class="home-resume" wx:if="{{resume}}" bindtap="openResume">
       <text class="home-resume-label">继续阅读</text>
       <text class="home-resume-title">{{resume.title}}</text>
-      <view class="home-resume-bar">
-        <view class="home-resume-fill" style="width:{{resume.percent}}%"></view>
-      </view>
-      <text class="home-resume-percent">{{resume.percent}}%</text>
+      <text class="home-resume-progress">{{resume.percent}}%</text>
     </view>
 
     <view class="magazine-grid">

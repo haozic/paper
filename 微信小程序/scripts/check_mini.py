@@ -321,8 +321,10 @@ def check_catalog(ck):
             continue
         if m['articles'] != len(meta):
             bad.append('%s 篇数 %d ≠ %d' % (key, m['articles'], len(meta)))
-        if m['issues'] != len(years):
-            bad.append('%s 期数 %d ≠ %d' % (key, m['issues'], len(years)))
+        # 期数是全部年份的期次总数，不是年份数
+        issue_total = sum(len(v) for v in years.values())
+        if m['issues'] != issue_total:
+            bad.append('%s 期数 %d ≠ %d' % (key, m['issues'], issue_total))
         for y in m.get('years', []):
             if y['y'] not in years or len(y['issues']) != len(years[y['y']]):
                 bad.append('%s %d 年的期数对不上' % (key, y['y']))

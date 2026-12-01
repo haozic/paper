@@ -2,12 +2,12 @@
   <view class="cat-header" style="padding-top:{{navTop}}px;">
     <view class="cat-top">
       <text class="cat-title">{{magName}}</text>
-      <view class="cat-actions" style="right:{{navRight}}px;">
-        <view class="cat-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
-        <view class="cat-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
-      </view>
     </view>
-    <view class="cat-mags">
+    <view class="cat-actions" style="top:{{navTop}}px; right:{{navRight}}px;">
+      <view class="cat-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
+      <view class="cat-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
+    </view>
+    <view class="cat-scope">
       <view class="cat-mag {{item.key === mag ? 'active' : ''}}" wx:for="{{magList}}" wx:key="key" data-mag="{{item.key}}" bindtap="switchMag">{{item.name}}</view>
     </view>
   </view>
@@ -34,13 +34,13 @@
         <view class="yb-header" data-year="{{item.year}}" bindtap="toggleYear">
           <text class="yb-title">{{item.year}} 年</text>
           <view class="yb-right">
-            <text class="yb-info">{{item.issueCount}} 期 · {{item.total}} 篇</text>
+            <text class="yb-info">{{item.issueCount}} 期 ｜ {{item.total}} 篇</text>
             <text class="yb-chevron {{item.open ? 'open' : ''}}">›</text>
           </view>
         </view>
 
         <view class="yb-body" wx:if="{{item.open}}">
-          <view class="issue-row" wx:for="{{item.issues}}" wx:for-item="issue" wx:key="issue">
+          <view class="issue-row {{issue.open ? 'open' : ''}}" wx:for="{{item.issues}}" wx:for-item="issue" wx:key="issue">
             <view class="ir-header" data-year="{{item.year}}" data-issue="{{issue.issue}}" bindtap="toggleIssue">
               <text class="ir-title">第 {{issue.issue}} 期</text>
               <view class="ir-right">
@@ -53,10 +53,10 @@
               <view class="sec-group" wx:for="{{issue.sections}}" wx:for-item="sec" wx:key="name">
                 <view class="sg-title" wx:if="{{sec.name !== '未分栏目'}}">
                   <text>{{sec.name}}</text>
-                  <text class="sg-count">（{{sec.items.length}} 篇）</text>
                 </view>
                 <view class="art-item" wx:for="{{sec.items}}" wx:for-item="art" wx:key="u" data-url="{{art.u}}" bindtap="openArticle">
                   <text class="art-title">{{art.t}}</text>
+                  <text class="art-sep" wx:if="{{art.a}}"> ｜ </text>
                   <text class="art-meta" wx:if="{{art.a}}">{{art.a}}</text>
                   <text class="art-no-body" wx:if="{{!art.h}}">暂无正文</text>
                 </view>

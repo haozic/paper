@@ -1,7 +1,12 @@
 <view class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
+  <!-- 顶栏：返回。网页移动端没有这一行，是小程序必须给的出口 -->
   <view class="reading-header" style="padding-top:{{navTop}}px;">
-    <view class="reading-back" bindtap="goBack" aria-label="返回"><image src="/assets/icons/back-gray.png" mode="aspectFit"></image></view>
+    <view class="reading-back" bindtap="goBack" aria-label="返回">
+      <image src="/assets/icons/back-gray.png" mode="aspectFit"></image>
+      <text>返回</text>
+    </view>
   </view>
+
   <view class="read-progress">
     <view class="read-progress-fill" style="width:{{progress}}%"></view>
   </view>
@@ -23,12 +28,10 @@
       <view class="ap-meta">
         <text>{{magName}} · {{issueLabel}}</text>
         <text wx:if="{{article.s}}"> · {{article.s}}</text>
-      </view>
-      <view class="ap-meta">
-        <text wx:if="{{article.a}}">{{article.a}}</text>
         <text wx:if="{{words}}"> · 约 {{words}} 字</text>
         <text wx:if="{{stale}}" class="ap-offline"> · 离线缓存</text>
       </view>
+      <view class="ap-meta" wx:if="{{article.a}}">{{article.a}}</view>
     </view>
 
     <view class="ap-continue" wx:if="{{resume}}">
@@ -43,11 +46,14 @@
     </view>
 
     <view class="ap-related" wx:if="{{related.length}}">
-      <view class="section-title">相关阅读</view>
-      <view class="rel-list">
-        <view class="rel-item" wx:for="{{related}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
-          <text class="rel-title">{{item.t}}</text>
-          <text class="rel-meta">{{item.issueLabel}}</text>
+      <view class="ap-related-heading">
+        <text class="ap-related-kicker">KEEP READING</text>
+        <text class="ap-related-title">相关阅读</text>
+      </view>
+      <view class="ap-related-list">
+        <view class="ap-related-item" wx:for="{{related}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
+          <text class="ap-related-copy">{{item.t}}</text>
+          <text class="ap-related-arrow">↗</text>
         </view>
       </view>
     </view>
@@ -77,93 +83,91 @@
     <text>{{progress}}%</text>
   </view>
 
-  <!-- 底部工具栏 -->
+  <!-- 底部工具栏：与网页 .reading-dock 同款 -->
   <view class="reading-dock">
-    <view class="dock-btn" bindtap="goHome">
-      <image class="dock-icon" src="/assets/icons/home-gray.png" mode="aspectFit"></image><text class="dock-label">首页</text>
-    </view>
-    <view class="dock-btn" bindtap="goCatalog">
-      <image class="dock-icon" src="/assets/icons/book-gray.png" mode="aspectFit"></image><text class="dock-label">杂志</text>
-    </view>
-    <view class="dock-btn" bindtap="toggleToc">
-      <image class="dock-icon" src="/assets/icons/list-gray.png" mode="aspectFit"></image><text class="dock-label">目录</text>
-    </view>
-    <view class="dock-btn" bindtap="toggleSettings">
-      <image class="dock-icon" src="/assets/icons/settings-gray.png" mode="aspectFit"></image><text class="dock-label">设置</text>
-    </view>
-    <view class="dock-btn {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
-      <image class="dock-icon" src="/assets/icons/next-gray.png" mode="aspectFit"></image><text class="dock-label">下一篇</text>
-    </view>
-  </view>
-
-  <!-- 本期目录 -->
-  <view class="sheet" wx:if="{{showToc}}">
-    <view class="sheet-mask" bindtap="closeSheets"></view>
-    <view class="sheet-body toc-sheet">
-      <view class="sheet-head">
-        <text class="sheet-title">{{magName}} · {{issueLabel}} · {{issueArticles.length}} 篇</text>
-        <text class="sheet-close" bindtap="closeSheets">关闭</text>
+    <view class="ap-nav">
+      <view class="dock-item" bindtap="goHome">
+        <image class="dock-icon" src="/assets/icons/home-gray.png" mode="aspectFit"></image>
+        <text class="dock-text">首页</text>
       </view>
-      <scroll-view class="sheet-list" scroll-y="true">
-        <view class="toc-item {{item.url === url ? 'current' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
-          <text class="toc-title">{{item.t}}</text>
+      <view class="dock-item" bindtap="goCatalog">
+        <image class="dock-icon" src="/assets/icons/book-gray.png" mode="aspectFit"></image>
+        <text class="dock-text">杂志</text>
+      </view>
+      <view class="dock-item" bindtap="toggleToc">
+        <image class="dock-icon" src="/assets/icons/list-gray.png" mode="aspectFit"></image>
+        <text class="dock-text">目录</text>
+      </view>
+      <view class="dock-item" bindtap="toggleSettings">
+        <image class="dock-icon" src="/assets/icons/settings-gray.png" mode="aspectFit"></image>
+        <text class="dock-text">设置</text>
+      </view>
+      <view class="dock-item {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
+        <image class="dock-icon" src="/assets/icons/next-gray.png" mode="aspectFit"></image>
+        <text class="dock-text">下一篇</text>
+      </view>
+    </view>
+
+    <!-- 本期目录：从工具栏上方向上弹出 -->
+    <view class="reading-issue-menu" wx:if="{{showToc}}">
+      <view class="reading-issue-heading">
+        <text class="reading-issue-mag">{{magName}} · {{issueLabel}}</text>
+        <text class="reading-issue-count">{{issueArticles.length}} 篇</text>
+      </view>
+      <scroll-view class="reading-issue-list" scroll-y="true">
+        <view class="reading-issue-item {{item.url === url ? 'active' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
+          <text class="reading-issue-number">{{item.n}}</text>
+          <text class="reading-issue-title">{{item.t}}</text>
         </view>
       </scroll-view>
     </view>
-  </view>
 
-  <!-- 阅读设置 -->
-  <view class="sheet" wx:if="{{showSettings}}">
-    <view class="sheet-mask" bindtap="closeSheets"></view>
-    <view class="sheet-body settings-sheet">
-      <view class="sheet-head">
-        <text class="sheet-title">阅读设置</text>
-        <text class="sheet-close" bindtap="closeSheets">关闭</text>
+    <!-- 阅读设置：从工具栏上方向上弹出 -->
+    <view class="reading-operation-menu" wx:if="{{showSettings}}">
+      <view class="ap-settings-panel">
+        <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
+        <text class="asp-title">阅读设置</text>
+        <view class="asp-section asp-full">
+          <text class="asp-label">字号</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{fontSize === item.v ? 'active' : ''}}" wx:for="{{fontSizes}}" wx:key="v" data-v="{{item.v}}" bindtap="setFontSize">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-section asp-full">
+          <text class="asp-label">背景</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{theme === item.v ? 'active' : ''}}" wx:for="{{themes}}" wx:key="v" data-v="{{item.v}}" bindtap="setTheme">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-section">
+          <text class="asp-label">行距</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{lineHeight === item.v ? 'active' : ''}}" wx:for="{{lineHeights}}" wx:key="v" data-v="{{item.v}}" bindtap="setLineHeight">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-section">
+          <text class="asp-label">页宽</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{width === item.v ? 'active' : ''}}" wx:for="{{widths}}" wx:key="v" data-v="{{item.v}}" bindtap="setWidth">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-section">
+          <text class="asp-label">首行缩进</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{indent === item.v ? 'active' : ''}}" wx:for="{{indents}}" wx:key="v" data-v="{{item.v}}" bindtap="setIndent">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-section" wx:if="{{theme !== 'dark'}}">
+          <text class="asp-label">纸张</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{paper === item.v ? 'active' : ''}}" wx:for="{{papers}}" wx:key="v" data-v="{{item.v}}" bindtap="setPaper">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-actions">
+          <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
+          <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
+        </view>
       </view>
-      <scroll-view class="sheet-list" scroll-y="true">
-        <view class="set-grid">
-        <view class="set-group">
-          <text class="set-label">字号</text>
-          <view class="chips">
-            <view class="chip {{fontSize === item ? 'active' : ''}}" wx:for="{{fontSizes}}" wx:key="*this" data-v="{{item}}" bindtap="setFontSize">{{item}}</view>
-          </view>
-        </view>
-        <view class="set-group">
-          <text class="set-label">行距</text>
-          <view class="chips">
-            <view class="chip {{lineHeight === item ? 'active' : ''}}" wx:for="{{lineHeights}}" wx:key="*this" data-v="{{item}}" bindtap="setLineHeight">{{item}}</view>
-          </view>
-        </view>
-        <view class="set-group">
-          <text class="set-label">页宽</text>
-          <view class="chips">
-            <view class="chip {{width === item ? 'active' : ''}}" wx:for="{{widths}}" wx:key="*this" data-v="{{item}}" bindtap="setWidth">{{item.name}}</view>
-          </view>
-        </view>
-        <view class="set-group">
-          <text class="set-label">首行缩进</text>
-          <view class="chips">
-            <view class="chip {{indent === item ? 'active' : ''}}" wx:for="{{indents}}" wx:key="*this" data-v="{{item}}" bindtap="setIndent">{{item.name}}</view>
-          </view>
-        </view>
-        <view class="set-group">
-          <text class="set-label">纸张</text>
-          <view class="chips">
-            <view class="chip {{paper === item ? 'active' : ''}}" wx:for="{{papers}}" wx:key="*this" data-v="{{item}}" bindtap="setPaper">{{item.name}}</view>
-          </view>
-        </view>
-        <view class="set-group">
-          <text class="set-label">主题</text>
-          <view class="chips">
-            <view class="chip {{theme === item ? 'active' : ''}}" wx:for="{{themes}}" wx:key="*this" data-v="{{item}}" bindtap="setTheme">{{item.name}}</view>
-          </view>
-        </view>
-        </view>
-        <view class="set-actions">
-          <view class="set-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
-          <button class="set-action set-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
-        </view>
-      </scroll-view>
     </view>
   </view>
 </view>

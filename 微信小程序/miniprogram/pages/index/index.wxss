@@ -1,38 +1,63 @@
-/* 与网页版手机首页一致：封面是主角，纵向逐本阅读。 */
-.home-header { padding: 0 40rpx 0; }
-.home-header-inner { height: 88rpx; display: flex; align-items: center; position: relative; }
-.home-title { color: var(--text); font-size: 20px; font-weight: 650; letter-spacing: .04em; }
-.home-actions { position: absolute; top: 4rpx; display: flex; gap: 12rpx; }
+/* 首页：对齐网页版手机首页。
+   基准取自 assets/css/site.css 最后一层 max-width:767px 规则
+   （.home-header / .home-header-inner / .home-search-icon / .magazine-grid /
+     .magazine-card / .mag-cover / .mag-info / .home-resume / .home-footer）。
+   尺寸一律用 px，与网页端一一对应。 */
+
+.home-header { position: relative; padding: 0 20px; }
+.home-header-inner { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+.home-title { color: var(--text); font-size: 20px; font-weight: 650; line-height: 1.4; letter-spacing: .045em; }
+
+/* 右上角动作：网页 .home-search-icon / .home-about-btn 同款玻璃圆钮 */
+.home-actions { position: absolute; display: flex; align-items: center; gap: 7px; height: 44px; }
 .home-action {
-  width: 76rpx; height: 76rpx; display: flex; align-items: center; justify-content: center;
-  border: 1rpx solid rgba(255,255,255,.8); border-radius: 26rpx;
-  background: rgba(255,255,255,.68); box-shadow: inset 0 1rpx rgba(255,255,255,.7);
-  -webkit-backdrop-filter: saturate(170%) blur(16px); backdrop-filter: saturate(170%) blur(16px);
+  display: flex; align-items: center; justify-content: center; width: 42px; height: 42px;
+  border: 1px solid var(--glass-border); border-radius: 14px;
+  background: rgba(255, 255, 255, .58); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
 }
-.home-action image { width: 38rpx; height: 38rpx; }
-.home-action:active { background: rgba(255,255,255,.92); }
-.home-body { padding: 54rpx 40rpx 60rpx; }
+.home-action image { width: 20px; height: 20px; }
+.home-action:active { background: rgba(255, 255, 255, .85); }
+
+/* 网页 .home-body 的 34px 20px 18px */
+.home-body { padding: 34px 20px 18px; }
+
+/* 继续阅读：网页 .home-resume */
 .home-resume {
-  display: flex; align-items: center; gap: 14rpx; padding: 22rpx 26rpx; margin: 0 auto 34rpx;
-  max-width: 660rpx; border: 1rpx solid var(--glass-border); border-radius: 30rpx;
-  background: var(--glass); box-shadow: var(--glass-shadow);
+  display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px;
+  margin: 0 auto 30px; padding: 11px 15px;
+  border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass);
 }
 .home-resume-label { flex: none; color: var(--primary); font-size: 12px; font-weight: 650; }
-.home-resume-title { flex: 1; min-width: 0; color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-resume-bar { display: none; }
-.home-resume-percent { flex: none; color: var(--text-3); font-size: 11px; }
-.magazine-grid { display: flex; flex-direction: column; align-items: center; gap: 84rpx; }
-.magazine-card { width: 100%; max-width: 660rpx; display: flex; flex-direction: column; align-items: center; }
+.home-resume-title { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.home-resume-progress { flex: none; margin-left: auto; color: var(--text-3); font-size: 11px; }
+
+/* 小程序首页的阅读视口更窄，封面控制在 260px 内，保留完整比例。 */
+.magazine-grid { display: flex; flex-direction: column; align-items: center; gap: 42px; }
+.magazine-card { width: 100%; max-width: 260px; display: flex; flex-direction: column; align-items: center; }
+
+/* 封面：网页 .mag-cover */
 .mag-cover {
   box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 3 / 4;
-  overflow: hidden; border: 1rpx solid rgba(20,30,50,.09); border-radius: 14rpx;
-  background: #fff; box-shadow: 0 22rpx 56rpx rgba(35,40,55,.11), 0 4rpx 10rpx rgba(35,40,55,.05);
+  overflow: hidden; border: 1px solid rgba(20, 30, 50, .08); border-radius: 7px;
+  background: #fff; box-shadow: 0 11px 28px rgba(35, 40, 55, .11), 0 2px 5px rgba(35, 40, 55, .05);
 }
 .mag-cover-img { display: block; width: 100%; height: 100%; }
-.mag-cover-fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--primary); font-size: 32px; font-family: var(--font-serif); }
-.mag-info { padding-top: 28rpx; text-align: center; }
-.mag-name { display: block; color: var(--text); font-size: 19px; font-weight: 650; line-height: 1.4; }
-.mag-meta { display: block; margin-top: 6rpx; color: var(--text-3); font-size: 13px; line-height: 1.5; }
-.home-foot { padding: 92rpx 0 30rpx; text-align: center; color: var(--text-3); font-size: 11px; }
-.app-root.theme-dark .home-action { background: rgba(43,48,57,.74); border-color: var(--border); }
+.mag-cover-fallback {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+  color: var(--primary); font-size: 28px; font-family: var(--font-serif);
+}
+
+/* 刊名与篇期：网页 .mag-info / .mag-info h2 / .mag-meta */
+.mag-info { padding-top: 14px; text-align: center; align-items: center; }
+.mag-name {
+  display: block; margin: 0 0 4px; color: var(--text);
+  font-size: 19px; font-weight: 650; line-height: 1.4;
+}
+.mag-meta { display: block; margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.5; }
+
+/* 网页 .home-footer */
+.home-foot { padding: 28px 20px 32px; text-align: center; color: var(--text-3); font-size: 11px; line-height: 19.25px; }
+
+.app-root.theme-dark .home-action { background: rgba(43, 48, 57, .74); border-color: var(--border); }
 .app-root.theme-dark .mag-cover { background: #fff; }

@@ -81,17 +81,20 @@ def build_catalog(metas):
             issues.setdefault(yk, {})
             issues[yk][ik] = issues[yk].get(ik, 0) + 1
         years = []
+        issue_total = 0
         for y in sorted(issues.keys(), key=lambda v: -int(v)):
             issue_list = []
             for i in sorted(issues[y].keys(), key=lambda v: -int(v)):
                 issue_list.append({'i': int(i), 'n': issues[y][i]})
+            issue_total += len(issue_list)
             years.append({'y': int(y), 'issues': issue_list, 'n': sum(
                 it['n'] for it in issue_list)})
         mags.append({
             'key': key,
             'name': name,
             'articles': len(meta),
-            'issues': len(years),
+            # 期数是全部年份的期次总数，不是年份数
+            'issues': issue_total,
             'years': years,
         })
     return {'mags': mags}

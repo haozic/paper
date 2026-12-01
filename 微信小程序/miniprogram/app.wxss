@@ -13,6 +13,14 @@ page {
   -webkit-font-smoothing: antialiased;
 }
 
+/* 网页 assets/css/site.css 第 119 行的全局 reset：所有元素 border-box。
+   小程序默认是 content-box，工具栏按钮、期次卡片、文章条目会比网页高出一截，
+   这里对齐网页口径。 */
+view, text, image, scroll-view, rich-text, swiper, swiper-item,
+button, input, textarea {
+  box-sizing: border-box;
+}
+
 .app-root {
   --primary: #a43a38;
   --primary-light: #bd6460;
@@ -36,6 +44,13 @@ page {
   --shadow: 0 3rpx 12rpx rgba(30,39,60,.05);
   --shadow-md: 0 12rpx 30rpx rgba(30,39,60,.08);
   --font-serif: "Songti SC", "STSong", "SimSun", serif;
+
+  /* 纸张配色：与网页 assets/js/app.js 的 PAPER_PRESETS 一致，可在阅读设置里切换 */
+  --paper-bg: #f2f0e9;
+  --paper-text: #2b2b28;
+  --paper-text-2: #5c5d59;
+  --paper-text-3: #858680;
+  --paper-border: #deddd5;
 
   min-height: 100vh;
   background: var(--bg);
@@ -62,6 +77,12 @@ page {
   --fav: #e09529;
   --shadow: 0 2rpx 8rpx rgba(0, 0, 0, .3);
   --shadow-md: 0 10rpx 32rpx rgba(0, 0, 0, .4);
+
+  --paper-bg: #191c22;
+  --paper-text: #f2f3f5;
+  --paper-text-2: #c6cad3;
+  --paper-text-3: #a4aab5;
+  --paper-border: #404650;
 }
 
 /* ===== 通用容器 ===== */

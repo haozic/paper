@@ -13,12 +13,22 @@ const PAPER_PRESETS = {
   white: { bg: '#ffffff', text: '#2b2726', text2: '#66605e', border: '#e9e9e9' },
 };
 
-/** 页宽档位：小程序里正文栏宽度受屏幕限制，页宽实际体现为左右留白。 */
+/** 页宽档位：小程序里正文栏宽度受屏幕限制，页宽实际体现为左右留白。
+ *  留白取网页 assets/css/site.css 的 --article-gutter：窄 40px / 标准 18px / 宽 6px。 */
 const WIDTHS = [
-  { name: '窄', v: -1, pad: '64rpx' },
-  { name: '标准', v: 0, pad: '40rpx' },
-  { name: '宽', v: 1, pad: '16rpx' },
+  { name: '窄', v: -1, pad: '40px' },
+  { name: '标准', v: 0, pad: '18px' },
+  { name: '宽', v: 1, pad: '6px' },
 ];
+
+/**
+ * 两位序号，与网页本期目录里的「01、02…」一致。
+ * @param {number} n 序号
+ * @returns {string}
+ */
+function twoDigits(n) {
+  return n < 10 ? '0' + n : String(n);
+}
 
 Page({
   data: {
@@ -49,19 +59,19 @@ Page({
     issueArticles: [],
     showToc: false,
     showSettings: false,
-    // 阅读设置
+    // 阅读设置：选项与取值对齐网页 index.html 的阅读设置面板
     fontSize: 20,
-    fontSizes: [18, 20, 23, 26],
+    fontSizes: [{ name: '小', v: 16 }, { name: '标准', v: 20 }, { name: '大', v: 24 }, { name: '特大', v: 28 }],
     lineHeight: 2.05,
-    lineHeights: [1.6, 1.85, 2.05, 2.3],
+    lineHeights: [{ name: '紧凑', v: 1.75 }, { name: '标准', v: 2.05 }, { name: '宽松', v: 2.35 }],
     width: 0,
     widths: WIDTHS,
     indent: 2,
-    indents: [{ name: '不缩进', v: 0 }, { name: '缩进两字', v: 2 }],
+    indents: [{ name: '缩进', v: 2 }, { name: '不缩进', v: 0 }],
     paper: 'default',
-    papers: [{ name: '默认', v: 'default' }, { name: '暖色', v: 'warm' }, { name: '纯白', v: 'white' }],
+    papers: [{ name: '默认', v: 'default' }, { name: '米黄', v: 'warm' }, { name: '纯白', v: 'white' }],
     theme: 'auto',
-    themes: [{ name: '跟随系统', v: 'auto' }, { name: '浅色', v: 'light' }, { name: '深色', v: 'dark' }],
+    themes: [{ name: '白天', v: 'light' }, { name: '夜晚', v: 'dark' }, { name: '跟随系统', v: 'auto' }],
   },
 
   onLoad(query) {
@@ -86,7 +96,7 @@ Page({
     const preset = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
     // 纸张配色只在浅色模式下生效，深色模式由主题统一接管
     const rootStyle = (!dark && s.paper !== 'default')
-      ? 'background:' + preset.bg + ';color:' + preset.text + ';--text-2:' + preset.text2 + ';--border:' + preset.border + ';'
+      ? '--paper-bg:' + preset.bg + ';--paper-text:' + preset.text + ';--paper-text-2:' + preset.text2 + ';--paper-border:' + preset.border + ';'
       : '';
     const next = Object.assign({}, this.data, {
       fontSize: s.fontSize,
@@ -165,7 +175,7 @@ Page({
         nextUrl: next ? next.u : '',
         nextTitle: next ? next.t : '没有了',
         related: rel,
-        issueArticles: issueList.map((a) => ({ url: a.u, t: a.t })),
+        issueArticles: issueList.map((a, i) => ({ url: a.u, t: a.t, n: twoDigits(i + 1) })),
         faved: store.isFavorite(this.data.url),
         loading: false,
         stale: stale,
