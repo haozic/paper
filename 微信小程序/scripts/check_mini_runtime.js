@@ -464,6 +464,35 @@ async function main() {
     ok('I5 条件请求带了 ETag', conditionalRequests.length > 0, conditionalRequests.length + ' 次');
   }
 
+  /* ---------- 10. 封面首次下载与永久缓存 ---------- */
+  console.log('\n[J] 封面远程缓存');
+  {
+    const covers = require(path.join(MINI, 'utils', 'covers.js'));
+    storage.delete('magazine_covers_v1');
+    let downloads = 0;
+    const urls = [];
+    wxMock.downloadFile = (opts) => {
+      downloads++;
+      urls.push(opts.url);
+      setImmediate(() => opts.success({ statusCode: 200, tempFilePath: '/mock/tmp/' + path.basename(opts.url) }));
+    };
+    wxMock.saveFile = (opts) => {
+      const savedFilePath = '/mock/saved/' + path.basename(opts.tempFilePath);
+      files.set(savedFilePath, { content: 'cover', mtime: Date.now() });
+      setImmediate(() => opts.success({ savedFilePath: savedFilePath }));
+    };
+    const ready = {};
+    await covers.ensure((key, file) => { ready[key] = file; });
+    eq('J1 首次只下载三张封面', downloads, 3);
+    ok('J2 下载地址来自网站', urls.every((u) => u.indexOf(HOST + 'assets/img/cover_') === 0));
+    eq('J3 三张封面均有本地缓存', Object.keys(covers.getCached()).length, 3);
+    eq('J4 首页可使用下载后的路径', Object.keys(ready).length, 3);
+    await covers.ensure();
+    eq('J5 再次进入不重复下载', downloads, 3);
+    covers.clear();
+    eq('J6 清除缓存后封面记录为空', Object.keys(covers.getCached()).length, 0);
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');

@@ -3,16 +3,10 @@ const net = require('../../utils/net.js');
 const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
 const nav = require('../../utils/nav.js');
 const tabbar = require('../../utils/tabbar.js');
+const covers = require('../../utils/covers.js');
 
 /** 包内的目录骨架，作为离线兜底。 */
 const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
-
-/** 封面与网页版共用图片，放进包内以保证首页首次打开就能显示。 */
-const COVERS = {
-  qs: '/assets/covers/qs.jpg',
-  hqwg: '/assets/covers/hqwg.jpg',
-  djyj: '/assets/covers/djyj.jpg',
-};
 
 Page({
   data: {
@@ -25,6 +19,7 @@ Page({
   },
 
   onLoad() {
+    this.covers = covers.getCached();
     const settings = store.getReadingSettings();
     this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics()));
     this.loadData();
@@ -34,6 +29,7 @@ Page({
   onShow() {
     tabbar.sync(this, 0, true);
     this.loadResume();
+    this.loadCovers();
     const app = getApp();
     if (app && app.globalData && app.globalData.indexUpdated) {
       this.loadData();
@@ -42,6 +38,16 @@ Page({
 
   onNetworkChange(online) {
     this.setData({ online: online });
+    if (online) this.loadCovers();
+  },
+
+  loadCovers() {
+    if (this.coverPromise) return;
+    this.coverPromise = covers.ensure((key, path) => {
+      this.covers[key] = path;
+      this.setData({ magazines: this.data.magazines.map((m) =>
+        m.key === key ? Object.assign({}, m, { cover: path }) : m) });
+    }).then(() => { this.coverPromise = null; }, () => { this.coverPromise = null; });
   },
 
   /**
@@ -55,7 +61,7 @@ Page({
         key: key,
         name: conf.name,
         desc: conf.desc,
-        cover: COVERS[key] || '',
+        cover: this.covers[key] || '',
         articles: snap.articles || 0,
         issues: snap.issues || 0,
       };
@@ -70,7 +76,7 @@ Page({
         key: m.key,
         name: m.name,
         desc: m.desc,
-        cover: m.cover,
+        cover: this.covers[m.key] || '',
         articles: counts[m.key] ? counts[m.key].articles : m.articles,
         issues: counts[m.key] ? counts[m.key].issues : m.issues,
       }));
@@ -105,10 +111,12 @@ Page({
   },
 
   /**
-   * 封面图加载失败（域名没配 downloadFile 合法域名）时退回文字占位。
+   * 缓存文件失效时退回文字占位，下次进首页会重新下载。
    */
   onCoverError(e) {
     const key = e.currentTarget.dataset.mag;
+    covers.invalidate(key);
+    delete this.covers[key];
     const list = this.data.magazines.map((m) => (m.key === key ? Object.assign({}, m, { cover: '' }) : m));
     this.setData({ magazines: list });
   },

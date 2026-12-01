@@ -9,6 +9,7 @@
   S4  所有 .wxml 良构（去掉小程序指令前缀后按 XML 解析）
   S5  不使用 ?. 与 ??（老基础库不支持）
   S6  包体（除 project.config.json 外全部文件）不超过 2 MB
+  S6b 图片和音频资源总量不超过 200 KB
   S7  包内检索索引与仓库三刊目录逐条对得上
   S8  包内目录骨架的篇数、期数与仓库目录一致
   S9  程序里只出现《求是》《红旗文稿》《党建研究》，没有《旗帜》与讲话库
@@ -46,6 +47,8 @@ FORBIDDEN = ['qz', 'speeches']
 # 计入包体的后缀
 PACKAGE_SUFFIX = ('.js', '.json', '.wxml', '.wxss', '.png', '.jpg', '.jpeg', '.webp')
 PACKAGE_LIMIT = 2 * 1024 * 1024
+MEDIA_SUFFIX = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp3', '.wav', '.m4a', '.aac')
+MEDIA_LIMIT = 200 * 1024
 
 
 class Checker(object):
@@ -246,17 +249,22 @@ def check_wxss(ck):
 def check_package_size(ck):
     total = 0
     biggest = []
+    media_total = 0
     for rel in mini_files():
         if rel == 'project.config.json':
             continue
+        size = os.path.getsize(os.path.join(MINI_ROOT, rel))
+        if rel.lower().endswith(MEDIA_SUFFIX):
+            media_total += size
         if not rel.endswith(PACKAGE_SUFFIX):
             continue
-        size = os.path.getsize(os.path.join(MINI_ROOT, rel))
         total += size
         biggest.append((size, rel))
     biggest.sort(reverse=True)
     detail = '包体 %.2f MB（上限 2 MB）' % (total / 1024 / 1024)
     ck.check('S6', total <= PACKAGE_LIMIT, detail)
+    ck.check('S6b', media_total <= MEDIA_LIMIT,
+             '图片和音频 %.1f KB（质量检查上限 200 KB）' % (media_total / 1024))
     print('       最大文件：' + '、'.join('%s %.0fKB' % (r, s / 1024) for s, r in biggest[:3]))
 
 
