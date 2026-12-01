@@ -14,9 +14,6 @@ const net = require('./net.js');
 /** 线上跨刊标题索引的路径。 */
 const INDEX_PATH = 'data/search_index.json';
 
-/** 包内索引快照的路径（构建脚本生成，首次启动即可用）。 */
-const SNAPSHOT_PATH = '../data/mini_index.json';
-
 /** 已加载的索引。 */
 let indexCache = null;
 
@@ -26,7 +23,8 @@ let indexCache = null;
  */
 function loadSnapshot() {
   try {
-    const snap = require(SNAPSHOT_PATH);
+    // 字面量 require：编译器能静态看到依赖，不会报「动态依赖」警告
+    const snap = require('../data/mini_index.json');
     if (snap && Array.isArray(snap.rows) && Array.isArray(snap.cols)) return snap;
   } catch (e) {
     // 包内没有快照也不影响，只是首次检索要多下一次
@@ -150,7 +148,7 @@ function searchMeta(meta, query) {
 /**
  * 把目录按年、期、板块整理成目录树。
  * @param {Array} meta 该刊目录
- * @returns {Array} [{year, issues: [{issue, total, sections: [{name, items}]}]}]
+ * @returns {Array} [{year, issueCount, total, issues: [{issue, total, sections: [{name, items}]}]}]
  */
 function buildCatalog(meta) {
   const byYear = {};
@@ -187,7 +185,7 @@ function buildCatalog(meta) {
     });
     let total = 0;
     issues.forEach((it) => { total += it.total; });
-    years.push({ year: y, issues: issues, total: total });
+    years.push({ year: y, issues: issues, total: total, issueCount: issues.length });
   });
   return years;
 }

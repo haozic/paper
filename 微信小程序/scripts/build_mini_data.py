@@ -23,8 +23,9 @@ import os
 import sys
 
 MINI_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 微信小程序/
+APP_ROOT = os.path.join(MINI_ROOT, 'miniprogram')                        # 小程序工程根
 REPO_ROOT = os.path.dirname(MINI_ROOT)                                  # 仓库根目录
-OUT_DIR = os.path.join(MINI_ROOT, 'data')
+OUT_DIR = os.path.join(APP_ROOT, 'data')
 ROOT = REPO_ROOT                                                       # 权威数据在仓库根的 data/ 下
 
 # 三刊：代号、目录文件、目录里的小节名

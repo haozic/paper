@@ -28,8 +28,9 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-MINI_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO_ROOT = os.path.dirname(MINI_ROOT)
+SCRIPTS_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 微信小程序/
+MINI_ROOT = os.path.join(SCRIPTS_ROOT, 'miniprogram')                      # 小程序工程根
+REPO_ROOT = os.path.dirname(SCRIPTS_ROOT)                                 # 仓库根目录
 
 # 三刊：代号、目录文件
 MAGAZINES = [

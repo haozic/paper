@@ -35,7 +35,9 @@
 
 ### 1. 导入工程
 
-微信开发者工具 → 导入项目 → 目录选本文件夹（`微信小程序/`）→ AppID 先用「测试号」即可（`project.config.json` 里是 `touristappid`）。
+微信开发者工具 → 导入项目 → 目录选 `微信小程序/miniprogram/` → AppID 先用「测试号」即可（`project.config.json` 里是 `touristappid`）。
+
+> 为什么不是选 `微信小程序/`：小程序预览编译器会扫描**源码根目录下的所有 `.js` 文件**，且不支持 `packOptions.ignore`、也不看 `miniprogramRoot`。Python / Node 工具脚本放在源码根里会被当成小程序代码一起编译，直接报错。所以工程根下沉到 `miniprogram/`，工具脚本留在同级的 `scripts/`。
 
 ### 2. 配置服务器域名（必做，否则所有数据都拉不到）
 
@@ -63,30 +65,33 @@
 
 ```text
 微信小程序/
-├── app.js / app.json / app.wxss    小程序入口、页面注册、全局样式（设计令牌）
-├── project.config.json             开发者工具工程配置
-├── sitemap.json
-├── pages/
-│   ├── index/                      首页：三刊入口、最新一期、继续阅读
-│   ├── catalog/                    目录：年 → 期 → 栏目 → 文章
-│   ├── article/                    阅读：正文、阅读设置、本期目录、相关阅读
-│   ├── search/                     检索：跨刊标题 / 单刊标题 / 正文
-│   ├── favorites/                  收藏
-│   └── about/                      关于：数据范围、检索口径、离线说明
-├── utils/
-│   ├── config.js                   数据源地址、三刊配置、页大小等常量
-│   ├── net.js                      wx.request 封装：ETag 校验 + 文件缓存 + 离线回落
-│   ├── store.js                    本地存储：收藏、阅读设置、阅读进度
-│   ├── render.js                   正文 → rich-text HTML（标签消毒 + markdown 还原）
-│   ├── search.js                   检索内核：标题索引、目录树、正文窗口
-│   ├── related.js                  相关阅读：标题 TF-IDF 余弦相似度
-│   └── format.js                   期号、字节数、字数、时间
-├── data/
-│   ├── mini_index.json             包内三刊标题索引快照（构建脚本生成）
-│   └── mini_catalog.json           包内目录骨架（构建脚本生成）
-└── scripts/
-    ├── build_mini_data.py          从仓库 data/ 重新生成包内数据
-    └── check_mini.py               工程体检（含反向自检）
+├── miniprogram/                    ← 小程序工程根（开发者工具导入这一层）
+│   ├── app.js / app.json / app.wxss    小程序入口、页面注册、全局样式（设计令牌）
+│   ├── project.config.json             开发者工具工程配置
+│   ├── sitemap.json
+│   ├── pages/
+│   │   ├── index/                      首页：三刊入口、最新一期、继续阅读
+│   │   ├── catalog/                    目录：年 → 期 → 栏目 → 文章
+│   │   ├── article/                    阅读：正文、阅读设置、本期目录、相关阅读
+│   │   ├── search/                     检索：跨刊标题 / 单刊标题 / 正文
+│   │   ├── favorites/                  收藏
+│   │   └── about/                      关于：数据范围、检索口径、离线说明
+│   ├── utils/
+│   │   ├── config.js                   数据源地址、三刊配置、页大小等常量
+│   │   ├── net.js                      wx.request 封装：ETag 校验 + 文件缓存 + 离线回落
+│   │   ├── store.js                    本地存储：收藏、阅读设置、阅读进度
+│   │   ├── render.js                   正文 → rich-text HTML（标签消毒 + markdown 还原）
+│   │   ├── search.js                   检索内核：标题索引、目录树、正文窗口
+│   │   ├── related.js                  相关阅读：标题 TF-IDF 余弦相似度
+│   │   └── format.js                   期号、字节数、字数、时间
+│   └── data/
+│       ├── mini_index.json             包内三刊标题索引快照（构建脚本生成）
+│       └── mini_catalog.json           包内目录骨架（构建脚本生成）
+├── scripts/                         ← 工具脚本，不在源码根内
+│   ├── build_mini_data.py             从仓库 data/ 重新生成包内数据
+│   ├── check_mini.py                  工程体检（含反向自检）
+│   └── check_mini_runtime.js          运行时体检（wx 桩驱动真实页面逻辑）
+└── README.md
 ```
 
 ---
@@ -95,19 +100,19 @@
 
 ```bash
 # 重新生成包内数据（网站内容更新后跑，再上传新版本）
-python scripts/build_mini_data.py
+python 微信小程序/scripts/build_mini_data.py
 
 # 校验包内数据与仓库当前数据一致
-python scripts/build_mini_data.py --check
+python 微信小程序/scripts/build_mini_data.py --check
 
 # 工程体检：结构、语法、WXML/WXSS、包体、索引一致性、跳转路由（16 条规则）
-python scripts/check_mini.py
+python 微信小程序/scripts/check_mini.py
 
 # 反向自检：注入 7 类问题，确认校验都能抓到
-python scripts/check_mini.py --self-test
+python 微信小程序/scripts/check_mini.py --self-test
 
-# 运行时体检：用 wx 桩驱动真实页面逻辑跑真实数据（92 条用例）
-node scripts/check_mini_runtime.js
+# 运行时体检：用 wx 桩驱动真实页面逻辑跑真实数据（97 条用例）
+node 微信小程序/scripts/check_mini_runtime.js
 ```
 
 ### 三套体检的分工
@@ -180,16 +185,26 @@ node scripts/check_mini_runtime.js
 
 ---
 
-## 七、界面目检清单
+## 七、界面目检
 
-写这份小程序时，**开发环境里没有装微信开发者工具**，会话内置的小程序预览插件其 Agent 接口被宿主鉴权挡住（`/mcp/preview` 返回 401），所以**像素级目检没能在这里做**。三套体检（结构 / 反向自检 / 运行时行为）能覆盖逻辑与结构，但排版、配色、点击热区这类只能靠眼睛看的，仍需在开发者工具里过一遍。
+界面用会话内置的小程序预览插件（H5 模拟器，设备尺寸 390×844）逐页渲染成图目检过一轮，六个页面都截图看过：首页、目录、阅读、检索、收藏、关于。目检里抓出并修掉了两个真实缺陷：目录页头部的「共 N 篇 · M 期」里 **M 原本取的是年份数**（求是显示成「2 期」），以及年份标题上的「X 期」**只给第一年赋值**、其余年份会渲染成「undefined 期」。两处已修，并给运行时体检补了 5 条断言（D11–D15）锁住。
 
-导入工程后按这份清单走一遍：
+但 **H5 模拟器不是微信运行环境**，下面这些只能靠开发者工具或真机验证：
+
+| 验证不了的部分 | 原因 | 在哪儿验 |
+| --- | --- | --- |
+| 真实网络取数 | `sim-runtime.js` 里 `wx.request` 是 `unsupported` 桩 | 开发者工具（勾「不校验合法域名」可先跑通交互） |
+| 文件缓存与 ETag 回落 | `wx.getFileSystemManager` 在 H5 预览直接抛错 | 开发者工具 / 真机 |
+| 正文图片显示 | 需 downloadFile 合法域名 | 真机 |
+| 合法域名是否配对 | 属于微信后台配置 | 微信公众平台 |
+| 字体、滚动惯性、原生导航栏细节 | H5 近似 | 真机 |
+
+导入工程后按这份清单再过一遍：
 
 | 页面 | 看什么 |
 | --- | --- |
 | 首页 | 三刊卡片排列是否两列、封面图是否出得来（没配 downloadFile 合法域名会退化成文字占位）、篇数期数是否填上、「最新一期」三条是否正常 |
-| 目录 | 展开年份 → 展开期次 → 板块标题与文章条目；文章条目之间是否有分隔线；「第 N 期」是否只写期号 |
+| 目录 | 展开年份 → 展开期次 → 板块标题与文章条目；头部「共 N 篇 · M 期」的 M 是否等于全部期数；每个年份标题上的「X 期」是否正确 |
 | 阅读 | 正文首行是否缩进两字、字号/行距/页宽/缩进/纸张/主题六个设置是否都即时生效、底部工具栏六个按钮是否在窄屏上挤得开、进度条是否随滚动前进 |
 | 检索 | 跨刊结果是否按《求是》→《红旗文稿》→《党建研究》分组、组内是否新→旧、正文按钮四种文案是否互不相同 |
 | 收藏 | 收藏后回到收藏页是否出现、导出文本是否成段 |

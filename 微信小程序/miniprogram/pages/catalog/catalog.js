@@ -59,13 +59,15 @@ Page({
       // 默认展开第一年的第一期
       if (years.length) {
         years[0].open = true;
-        years[0].issueCount = years[0].issues.length;
         if (years[0].issues.length) years[0].issues[0].open = true;
       }
+      // 期数是全部年份的期次总数，不是年份数
+      let totalIssues = 0;
+      years.forEach((y) => { totalIssues += y.issues.length; });
       this.setData({
         years: years,
         totalArticles: meta.length,
-        totalIssues: years.length,
+        totalIssues: totalIssues,
         loading: false,
         stale: !!res.stale,
       });

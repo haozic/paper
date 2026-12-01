@@ -15,8 +15,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const MINI = path.resolve(__dirname, '..');
-const REPO = path.resolve(MINI, '..');
+const MINI = path.resolve(__dirname, '..', 'miniprogram');   // 小程序工程根
+const REPO = path.resolve(MINI, '..', '..');                 // 仓库根目录
 const HOST = 'https://paper.zhouhao.cn/';
 
 /* ===== 断言 ===== */
@@ -275,6 +275,18 @@ async function main() {
     eq('D9 党建研究篇数（目录文件在 data 根）', page.data.totalArticles, 1773);
     await page.loadCatalog('hqwg');
     eq('D10 红旗文稿篇数', page.data.totalArticles, 2289);
+
+    // 目录头部「共 N 篇 · M 期」的 M 必须是全部期次总数，不是年份数；
+    // 每个年份标题上的「X 期」也必须来自该年自己的期数。
+    await page.loadCatalog('qs');
+    eq('D11 求是期数', page.data.totalIssues, 191);
+    eq('D12 期数不是年份数', page.data.totalIssues === page.data.years.length, false);
+    const yearCountsOk = page.data.years.every((y) => y.issueCount === y.issues.length);
+    eq('D13 每个年份都带正确的期数', yearCountsOk, true);
+    await page.loadCatalog('hqwg');
+    eq('D14 红旗文稿期数', page.data.totalIssues, 166);
+    await page.loadCatalog('djyj');
+    eq('D15 党建研究期数', page.data.totalIssues, 72);
   }
 
   /* ---------- 5. 检索 ---------- */
