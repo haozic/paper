@@ -1,0 +1,205 @@
+/**
+ * 正文渲染：把抓取下来的正文文本转成 rich-text 能吃的 HTML 片段。
+ *
+ * 数据里的正文以纯文本为主（段落用空行分隔），少量段落带 <div style="text-align:center">
+ * 之类的块级标签，还混着 markdown 的 **粗体**、*斜体*、[链接](url)、![图](url)。
+ * 这里做两件事：
+ *
+ *   1. 消毒：只保留白名单标签与白名单属性，其余一律转义，防止正文里的脚本被渲染；
+ *   2. 排版：按段拆开，识别小标题与编号标题，套上网站同款样式。
+ *
+ * 规则与网站 assets/js/app.js 的 sanitizeHtmlTag / processInlineMarkdown / renderMarkdown 保持一致。
+ */
+
+const { escapeHtml } = require('./format.js');
+
+/** 允许保留的标签。 */
+const SAFE_TAG_NAMES = /^(div|span|p|br|strong|em|b|i|img|a|blockquote|ul|ol|li|table|tr|td|th|tbody|thead|hr|sub|sup|center|h[1-6]|figure|figcaption|font|u|s|del|ins|mark|small|big)$/i;
+
+/** 允许保留的属性。 */
+const SAFE_ATTRS = /^(style|class|src|alt|href|title|align|width|height|colspan|rowspan|target|rel|color|size|face|id)$/i;
+
+/**
+ * 过滤单个标签：不在白名单就整体转义。
+ * @param {string} tag 原始标签文本
+ * @returns {string}
+ */
+function sanitizeTag(tag) {
+  const m = tag.match(/^<\/?([a-zA-Z0-9]+)/);
+  if (!m) return escapeHtml(tag);
+  const name = m[1].toLowerCase();
+  if (!SAFE_TAG_NAMES.test(name)) return escapeHtml(tag);
+  if (tag.startsWith('</')) return '</' + name + '>';
+  let attrs = '';
+  const attrRe = /\s([a-zA-Z-]+)\s*=\s*"([^"]*)"/g;
+  let am;
+  while ((am = attrRe.exec(tag)) !== null) {
+    if (SAFE_ATTRS.test(am[1])) attrs += ' ' + am[1].toLowerCase() + '="' + am[2] + '"';
+  }
+  const selfClose = tag.endsWith('/>') ? ' /' : '';
+  return '<' + name + attrs + selfClose + '>';
+}
+
+/**
+ * 处理行内 markdown：标签原样（过滤后）保留，文本先转义再还原 markdown 标记。
+ * @param {string} text 一段文本
+ * @returns {string} HTML 片段
+ */
+function processInline(text) {
+  const parts = String(text == null ? '' : text).split(/(<[^>]+>)/g);
+  let out = '';
+  parts.forEach((part) => {
+    if (part.startsWith('<') && part.endsWith('>')) {
+      out += sanitizeTag(part);
+      return;
+    }
+    let s = escapeHtml(part);
+    // 图片要在链接之前处理
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => {
+      return '<img src="' + url + '" alt="' + alt + '" />';
+    });
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, url) => {
+      return '<a href="' + url + '">' + txt + '</a>';
+    });
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    out += s;
+  });
+  return out;
+}
+
+/**
+ * 是否是中文编号标题（一、二、…… /（一）/ 第一章 / 第一部分）。
+ * @param {string} text 段落文本
+ * @returns {boolean}
+ */
+function isChineseHeading(text) {
+  return /^[一二三四五六七八九十]{1,3}、/.test(text) ||
+    /^[（(][一二三四五六七八九十]{1,3}[）)]/.test(text) ||
+    /^第[一二三四五六七八九十百]{1,4}[章节部分条]/.test(text);
+}
+
+/**
+ * 把正文渲染成 rich-text 的 HTML。
+ *
+ * @param {string} body 正文文本
+ * @param {object} opts {title, indent}
+ *   title：文章标题。来源页会把标题重复放进正文首段，这里按标题去掉重复的那段。
+ *   indent：首行缩进（em），0 表示不缩进。
+ * @returns {object} {html, plain, words}
+ */
+function renderBody(body, opts) {
+  const o = opts || {};
+  const indent = o.indent === undefined ? 2 : o.indent;
+  const title = o.title || '';
+  // 缩进为 0 时不写 text-indent，输出更干净
+  const indentStyle = indent ? 'text-indent:' + indent + 'em;' : '';
+  if (!body) return { html: '', plain: '', words: 0 };
+
+  let md = String(body).replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n{3,}/g, '\n\n');
+  const paras = md.split('\n\n');
+  let html = '';
+
+  paras.forEach((p, index) => {
+    const raw = p.trim();
+    if (!raw) return;
+
+    // 首段与文章标题重复时跳过
+    if (index === 0 && title) {
+      const plain = raw.replace(/<[^>]*>/g, '').replace(/\*\*/g, '').replace(/[#※\s　]/g, '');
+      if (plain === title.replace(/[#※\s　]/g, '')) return;
+    }
+
+    // markdown 图片段落是块级元素，不包 <p>
+    if (raw.startsWith('![') || raw.startsWith('**![')) {
+      html += processInline(raw);
+      return;
+    }
+
+    if (raw.startsWith('### ')) {
+      html += '<p class="md-subheading" style="font-weight:700;text-align:left;margin:0.9em 0 0.5em;' + indentStyle + '">' +
+        processInline(raw.substring(4)) + '</p>';
+      return;
+    }
+    if (raw.startsWith('## ')) {
+      html += '<p class="md-heading" style="font-weight:700;text-align:left;margin:1.2em 0 0.5em;font-size:1.08em;' + indentStyle + '">' +
+        processInline(raw.substring(3)) + '</p>';
+      return;
+    }
+    if (raw.startsWith('# ')) {
+      html += '<p class="md-heading" style="font-weight:700;text-align:left;margin:1.2em 0 0.5em;font-size:1.15em;' + indentStyle + '">' +
+        processInline(raw.substring(2)) + '</p>';
+      return;
+    }
+
+    // 块级 HTML 段落直接输出
+    if (raw.startsWith('<div') || raw.startsWith('<img') || raw.startsWith('<table') ||
+        raw.startsWith('<figure') || raw.startsWith('<a ')) {
+      html += processInline(raw);
+      return;
+    }
+
+    const processed = processInline(raw);
+    const strongOnly = processed.startsWith('<strong>') && processed.endsWith('</strong>') &&
+      processed.indexOf('<strong>') === processed.lastIndexOf('<strong>');
+
+    if (strongOnly) {
+      const label = raw.slice(2, -2).trim();
+      const heading = label.length <= 70 && !/[。！？]$/.test(label);
+      if (heading) {
+        html += '<p class="md-heading" style="font-weight:700;text-align:left;margin:1.2em 0 0.5em;font-size:1.15em;' + indentStyle + '">' + processed + '</p>';
+      } else if (label.length <= 70 || /^【\s*(摘\s*要|关键词)/.test(label)) {
+        html += '<p class="md-subheading" style="font-weight:700;text-align:left;margin:0.9em 0 0.5em;' + indentStyle + '">' + processed + '</p>';
+      } else {
+        // 旧网页有时把小标题和整段正文塞进同一个 <strong>，只保留开头短句的强调
+        const lead = label.match(/^(.{2,45}?[。！？：:])(.{20,})$/);
+        html += '<p style="margin:0 0 1.1em;' + indentStyle + '">' + (lead
+          ? '<strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2])
+          : processInline(label)) + '</p>';
+      }
+      return;
+    }
+
+    if (isChineseHeading(raw)) {
+      const lead = raw.length > 90 && raw.match(/^(.{2,60}?[。！？：:])(.{20,})$/);
+      if (lead) {
+        html += '<p style="margin:0 0 1.1em;' + indentStyle + '"><strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2]) + '</p>';
+      } else {
+        html += '<p style="margin:0 0 1.1em;' + indentStyle + '">' + processed + '</p>';
+      }
+      return;
+    }
+
+    html += '<p style="margin:0 0 1.1em;' + indentStyle + '">' + processed + '</p>';
+  });
+
+  const plain = String(body).replace(/<[^>]*>/g, '');
+  return { html: html, plain: plain, words: plain.replace(/\s+/g, '').length };
+}
+
+/**
+ * 取正文摘要：去掉标记后的前若干字。
+ * @param {string} body 正文文本
+ * @param {number} max 字数
+ * @returns {string}
+ */
+function snippet(body, max) {
+  if (!body) return '';
+  const plain = String(body)
+    .replace(/<[^>]*>/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const n = max || 90;
+  return plain.length > n ? plain.slice(0, n) + '…' : plain;
+}
+
+module.exports = {
+  SAFE_TAG_NAMES,
+  SAFE_ATTRS,
+  sanitizeTag,
+  processInline,
+  isChineseHeading,
+  renderBody,
+  snippet,
+};

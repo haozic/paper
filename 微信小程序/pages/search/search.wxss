@@ -1,0 +1,152 @@
+/* 检索页 */
+
+.search-head {
+  background: var(--card);
+  border-bottom: 1rpx solid var(--border);
+  padding: 20rpx 24rpx 4rpx;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  padding: 0 24rpx;
+  border-radius: 36rpx;
+  background: var(--bg-2);
+  border: 1rpx solid var(--border);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.search-ph {
+  color: var(--text-3);
+}
+
+.search-btn {
+  flex: none;
+  margin-left: 16rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  padding: 0 32rpx;
+  border-radius: 36rpx;
+  background: var(--bg-2);
+  color: var(--text-3);
+  font-size: 15px;
+}
+
+.search-btn.ready {
+  background: var(--primary);
+  color: #fff;
+}
+
+.scope-chips {
+  margin-top: 18rpx;
+}
+
+.search-status {
+  font-size: 13px;
+  color: var(--text-3);
+  padding: 4rpx 4rpx 18rpx;
+  line-height: 1.7;
+}
+
+/* ===== 分组（跨刊）===== */
+
+.group {
+  margin-bottom: 26rpx;
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  padding: 0 4rpx 12rpx;
+}
+
+.group-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.group-count {
+  margin-left: 12rpx;
+  font-size: 12px;
+  color: var(--primary);
+}
+
+/* ===== 结果条目 ===== */
+
+.result-item {
+  display: flex;
+  flex-direction: column;
+  padding: 22rpx 24rpx;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.result-item:last-child {
+  border-bottom: none;
+}
+
+.result-title {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.result-meta {
+  margin-top: 8rpx;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.result-nobody {
+  color: var(--fav);
+}
+
+/* ===== 正文搜索操作区 ===== */
+
+.body-actions {
+  margin-top: 26rpx;
+  padding: 22rpx 24rpx;
+  background: var(--bg-2);
+  border-radius: var(--radius);
+}
+
+.body-hint {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.7;
+}
+
+.body-btns {
+  margin-top: 16rpx;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* ===== 分页 ===== */
+
+.pager {
+  margin-top: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pager-info {
+  margin: 0 24rpx;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.disabled {
+  opacity: .4;
+}

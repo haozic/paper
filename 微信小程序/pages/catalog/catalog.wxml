@@ -1,0 +1,64 @@
+<view class="app-root {{themeClass}}">
+  <view class="cat-bar">
+    <view class="cat-mags">
+      <view class="cat-mag {{item.key === mag ? 'active' : ''}}" wx:for="{{magList}}" wx:key="key" data-mag="{{item.key}}" bindtap="switchMag">{{item.name}}</view>
+    </view>
+    <view class="cat-search" bindtap="goSearch">检索</view>
+  </view>
+
+  <view class="page">
+    <view class="state" wx:if="{{loading}}">
+      <text class="state-title">目录加载中…</text>
+      <text>首次进入需要下载一次该刊目录，之后离线可用</text>
+    </view>
+
+    <view class="state state-error" wx:elif="{{error}}">
+      <text class="state-title">目录加载失败</text>
+      <text>{{error}}</text>
+      <view class="btn btn-ghost btn-sm state-retry" bindtap="reload">重试</view>
+    </view>
+
+    <view wx:else>
+      <view class="cat-summary">
+        <text>{{magName}} · 共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>
+        <text class="cat-summary-off" wx:if="{{stale}}">（当前显示的是离线缓存）</text>
+      </view>
+
+      <view class="year-block" wx:for="{{years}}" wx:key="year">
+        <view class="yb-header" data-year="{{item.year}}" bindtap="toggleYear">
+          <text class="yb-title">{{item.year}} 年</text>
+          <view class="yb-right">
+            <text class="yb-info">{{item.issueCount}} 期 · {{item.total}} 篇</text>
+            <text class="yb-chevron {{item.open ? 'open' : ''}}">›</text>
+          </view>
+        </view>
+
+        <view class="yb-body" wx:if="{{item.open}}">
+          <view class="issue-row" wx:for="{{item.issues}}" wx:for-item="issue" wx:key="issue">
+            <view class="ir-header" data-year="{{item.year}}" data-issue="{{issue.issue}}" bindtap="toggleIssue">
+              <text class="ir-title">第 {{issue.issue}} 期</text>
+              <view class="ir-right">
+                <text class="ir-count">{{issue.total}} 篇</text>
+                <text class="ir-chevron {{issue.open ? 'open' : ''}}">›</text>
+              </view>
+            </view>
+
+            <view class="ir-body" wx:if="{{issue.open}}">
+              <view class="sec-group" wx:for="{{issue.sections}}" wx:for-item="sec" wx:key="name">
+                <view class="sg-title" wx:if="{{sec.name !== '未分栏目'}}">
+                  <text>{{sec.name}}</text>
+                  <text class="sg-count">（{{sec.items.length}} 篇）</text>
+                </view>
+                <view class="art-item" wx:for="{{sec.items}}" wx:for-item="art" wx:key="url" data-url="{{art.url}}" bindtap="openArticle">
+                  <text class="art-title">{{art.t}}</text>
+                  <text class="art-meta" wx:if="{{art.a}}">{{art.a}}</text>
+                  <text class="art-no-body" wx:else>暂无正文</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

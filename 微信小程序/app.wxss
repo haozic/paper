@@ -1,0 +1,205 @@
+/* ==========================================================================
+   全局样式：设计令牌 + 通用组件类
+   令牌取自网站 assets/css/site.css 的 :root，视觉与网站保持一致。
+   单位用 rpx（750rpx = 屏幕宽度），字号用 px 以便与阅读设置对齐。
+   ========================================================================== */
+
+page {
+  background: #f6f3ed;
+  color: #282521;
+  font-size: 15px;
+  line-height: 1.6;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-root {
+  --primary: #9e2922;
+  --primary-light: #bd5146;
+  --primary-dark: #71231f;
+  --bg: #f6f3ed;
+  --bg-2: #eeebe4;
+  --card: #fffefa;
+  --text: #282521;
+  --text-2: #686158;
+  --text-3: #8d867d;
+  --border: #e5dfd5;
+  --border-2: #d6cfc4;
+  --highlight: #fbe89c;
+  --highlight-text: #5f1313;
+  --fav: #e69529;
+  --radius: 24rpx;
+  --radius-sm: 12rpx;
+  --shadow: 0 2rpx 8rpx rgba(49, 37, 23, .06);
+  --shadow-md: 0 10rpx 32rpx rgba(49, 37, 23, .09);
+  --font-serif: "Songti SC", "STSong", "SimSun", serif;
+
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-root.theme-dark {
+  --primary: #c64545;
+  --primary-light: #d26262;
+  --primary-dark: #a83838;
+  --bg: #201f1d;
+  --bg-2: #292724;
+  --card: #302e2a;
+  --text: #eee9df;
+  --text-2: #c3bbae;
+  --text-3: #9d958a;
+  --border: #45413b;
+  --border-2: #575148;
+  --highlight: #7a6824;
+  --highlight-text: #e6b3b3;
+  --fav: #e09529;
+  --shadow: 0 2rpx 8rpx rgba(0, 0, 0, .3);
+  --shadow-md: 0 10rpx 32rpx rgba(0, 0, 0, .4);
+}
+
+/* ===== 通用容器 ===== */
+
+.page {
+  padding: 24rpx 24rpx 48rpx;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 32rpx 0 16rpx;
+  display: flex;
+  align-items: center;
+}
+
+.section-title::before {
+  content: "";
+  width: 6rpx;
+  height: 26rpx;
+  background: var(--primary);
+  border-radius: 3rpx;
+  margin-right: 14rpx;
+}
+
+.card {
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ===== 按钮 ===== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28rpx;
+  height: 72rpx;
+  border-radius: 36rpx;
+  font-size: 15px;
+  line-height: 1;
+  border: 1rpx solid var(--border-2);
+  background: var(--card);
+  color: var(--text-2);
+}
+
+.btn::after {
+  border: none;
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-2);
+  color: var(--text-2);
+}
+
+.btn-sm {
+  height: 56rpx;
+  padding: 0 22rpx;
+  font-size: 13px;
+  border-radius: 28rpx;
+}
+
+/* ===== 选项胶囊（范围 / 匹配方式）===== */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.chip {
+  margin: 0 16rpx 16rpx 0;
+  padding: 0 24rpx;
+  height: 60rpx;
+  line-height: 58rpx;
+  border-radius: 30rpx;
+  border: 1rpx solid var(--border-2);
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* ===== 状态 ===== */
+
+.state {
+  padding: 120rpx 40rpx;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.state-title {
+  display: block;
+  font-size: 16px;
+  color: var(--text-2);
+  margin-bottom: 12rpx;
+}
+
+.state-error {
+  color: var(--primary);
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-3);
+  line-height: 1.7;
+}
+
+/* ===== 文本标记 ===== */
+
+.tag {
+  display: inline-block;
+  padding: 0 12rpx;
+  height: 34rpx;
+  line-height: 34rpx;
+  border-radius: 6rpx;
+  background: var(--bg-2);
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.mark {
+  background: var(--highlight);
+  color: var(--highlight-text);
+  border-radius: 3rpx;
+}
+
+/* ===== 底部安全区 ===== */
+
+.safe-bottom {
+  height: calc(env(safe-area-inset-bottom) + 24rpx);
+}

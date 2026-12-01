@@ -1,0 +1,202 @@
+/* 目录页 */
+
+.cat-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  background: var(--card);
+  border-bottom: 1rpx solid var(--border);
+  padding: 16rpx 24rpx;
+}
+
+.cat-mags {
+  flex: 1;
+  display: flex;
+}
+
+.cat-mag {
+  margin-right: 12rpx;
+  height: 60rpx;
+  line-height: 58rpx;
+  padding: 0 26rpx;
+  border-radius: 30rpx;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.cat-mag.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.cat-search {
+  flex: none;
+  height: 60rpx;
+  line-height: 58rpx;
+  padding: 0 24rpx;
+  border-radius: 30rpx;
+  border: 1rpx solid var(--border-2);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.cat-summary {
+  font-size: 13px;
+  color: var(--text-3);
+  padding: 4rpx 4rpx 20rpx;
+}
+
+.cat-summary-off {
+  color: var(--fav);
+}
+
+.state-retry {
+  margin-top: 24rpx;
+}
+
+/* ===== 年份 ===== */
+
+.year-block {
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 18rpx;
+  overflow: hidden;
+}
+
+.yb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx 24rpx;
+}
+
+.yb-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.yb-right {
+  display: flex;
+  align-items: center;
+}
+
+.yb-info {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-right: 14rpx;
+}
+
+.yb-chevron {
+  font-size: 30rpx;
+  color: var(--text-3);
+  transition: transform .2s;
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+.yb-chevron.open {
+  transform: rotate(-90deg);
+}
+
+.yb-body {
+  border-top: 1rpx solid var(--border);
+  padding: 4rpx 24rpx 16rpx;
+}
+
+/* ===== 期次 ===== */
+
+.issue-row {
+  border-bottom: 1rpx solid var(--border);
+}
+
+.issue-row:last-child {
+  border-bottom: none;
+}
+
+.ir-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 4rpx;
+}
+
+.ir-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.ir-right {
+  display: flex;
+  align-items: center;
+}
+
+.ir-count {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-right: 14rpx;
+}
+
+.ir-chevron {
+  font-size: 26rpx;
+  color: var(--text-3);
+  transition: transform .2s;
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+.ir-chevron.open {
+  transform: rotate(-90deg);
+}
+
+.ir-body {
+  padding: 0 4rpx 16rpx;
+}
+
+/* ===== 板块与文章 ===== */
+
+.sg-title {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 600;
+  margin: 12rpx 0 8rpx;
+}
+
+.sg-count {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.art-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.art-item:last-child {
+  border-bottom: none;
+}
+
+.art-title {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.art-meta {
+  margin-top: 6rpx;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.art-no-body {
+  margin-top: 6rpx;
+  font-size: 12px;
+  color: var(--fav);
+}

@@ -1,0 +1,63 @@
+{
+  "description": "党内刊物阅读小程序（求是 / 红旗文稿 / 党建研究）",
+  "miniprogramRoot": "./",
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "djyj-mini",
+  "libVersion": "3.5.5",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "showShadowRootInWxmlPanel": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "condition": {
+    "miniprogram": {
+      "list": [
+        {
+          "name": "首页",
+          "pathName": "pages/index/index",
+          "query": "",
+          "scene": null
+        },
+        {
+          "name": "求是目录",
+          "pathName": "pages/catalog/catalog",
+          "query": "mag=qs",
+          "scene": null
+        },
+        {
+          "name": "红旗文稿目录",
+          "pathName": "pages/catalog/catalog",
+          "query": "mag=hqwg",
+          "scene": null
+        },
+        {
+          "name": "党建研究目录",
+          "pathName": "pages/catalog/catalog",
+          "query": "mag=djyj",
+          "scene": null
+        },
+        {
+          "name": "检索",
+          "pathName": "pages/search/search",
+          "query": "",
+          "scene": null
+        },
+        {
+          "name": "收藏",
+          "pathName": "pages/favorites/favorites",
+          "query": "",
+          "scene": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,466 @@
+'use strict';
+/**
+ * 微信小程序运行时体检。
+ *
+ * 用一套 wx 桩（request 指向仓库里的真实数据文件、storage 与文件系统走内存）
+ * 驱动小程序真正的页面与工具代码，验证行为而不是只看结构。
+ *
+ * 数据优先从仓库的 data/ 目录读（离线可跑、结果确定），
+ * 本地没有的路径再回落到线上 https://paper.zhouhao.cn。
+ *
+ * 用法：node scripts/check_mini_runtime.js
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const MINI = path.resolve(__dirname, '..');
+const REPO = path.resolve(MINI, '..');
+const HOST = 'https://paper.zhouhao.cn/';
+
+/* ===== 断言 ===== */
+
+let passed = 0;
+const failures = [];
+
+function ok(name, cond, detail) {
+  if (cond) {
+    passed++;
+    console.log('  OK   ' + name + (detail ? '（' + detail + '）' : ''));
+  } else {
+    failures.push(name + (detail ? '（' + detail + '）' : ''));
+    console.log('  FAIL ' + name + (detail ? '（' + detail + '）' : ''));
+  }
+}
+
+function eq(name, actual, expected) {
+  ok(name, actual === expected, '实际 ' + JSON.stringify(actual) + '，期望 ' + JSON.stringify(expected));
+}
+
+/* ===== wx 桩 ===== */
+
+const storage = new Map();
+const files = new Map();
+const requestLog = [];
+const conditionalRequests = [];
+
+function localFile(rel) {
+  const full = path.join(REPO, rel);
+  try {
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) return full;
+  } catch (e) { /* 忽略 */ }
+  return null;
+}
+
+function etagOf(buf) {
+  return '"' + crypto.createHash('sha1').update(buf).digest('hex') + '"';
+}
+
+function serveLocal(rel, opts) {
+  const full = localFile(rel);
+  if (!full) return false;
+  const buf = fs.readFileSync(full);
+  const etag = etagOf(buf);
+  const header = { ETag: etag };
+  if (opts.method === 'HEAD') {
+    opts.success({ statusCode: 200, header: header, data: '' });
+    return true;
+  }
+  if (opts.header && opts.header['If-None-Match'] === etag) {
+    opts.success({ statusCode: 304, header: header, data: '' });
+    return true;
+  }
+  opts.success({ statusCode: 200, header: header, data: buf.toString('utf8') });
+  return true;
+}
+
+const wxMock = {
+  env: { USER_DATA_PATH: '/mock/user_data' },
+  getStorageSync(key) { return storage.has(key) ? storage.get(key) : ''; },
+  setStorageSync(key, value) { storage.set(key, value); },
+  removeStorageSync(key) { storage.delete(key); },
+  getFileSystemManager() {
+    return {
+      mkdirSync() {},
+      writeFileSync(p, data) { files.set(p, { content: String(data), mtime: Date.now() }); },
+      readFileSync(p) {
+        const f = files.get(p);
+        if (!f) throw new Error('ENOENT: ' + p);
+        return f.content;
+      },
+      accessSync(p) { if (!files.has(p)) throw new Error('ENOENT: ' + p); },
+      statSync(p) {
+        const f = files.get(p);
+        if (!f) throw new Error('ENOENT: ' + p);
+        return { mtimeMs: f.mtime, lastModifiedTime: f.mtime };
+      },
+      readdirSync(p) {
+        return Array.from(files.keys())
+          .filter((k) => k.indexOf(p + '/') === 0)
+          .map((k) => k.slice(p.length + 1));
+      },
+      unlinkSync(p) { files.delete(p); },
+    };
+  },
+  request(opts) {
+    requestLog.push(opts.url);
+    if (opts.header && opts.header['If-None-Match']) conditionalRequests.push(opts.header['If-None-Match']);
+    const rel = String(opts.url).replace(HOST, '');
+    setImmediate(() => {
+      if (serveLocal(rel, opts)) return;
+      // 本地没有就回落到线上
+      fetch(opts.url, { method: opts.method || 'GET', headers: opts.header || {} })
+        .then(async (res) => {
+          const text = (opts.method === 'HEAD') ? '' : await res.text();
+          opts.success({
+            statusCode: res.status,
+            header: Object.fromEntries(res.headers.entries()),
+            data: text,
+          });
+        })
+        .catch((err) => {
+          if (opts.fail) opts.fail({ errMsg: String(err) });
+        });
+    });
+  },
+  setNavigationBarTitle() {},
+  showToast() {},
+  showModal() {},
+  setClipboardData() {},
+  stopPullDownRefresh() {},
+  pageScrollTo() {},
+  showShareMenu() {},
+  onNetworkStatusChange() {},
+  setBackgroundColor() {},
+  setNavigationBarColor() {},
+  getSystemInfoSync() { return { theme: 'light', windowHeight: 667, windowWidth: 375 }; },
+  createSelectorQuery() {
+    return {
+      select() { return { boundingClientRect() { return { exec() {} }; } }; },
+      exec() {},
+    };
+  },
+};
+
+/* ===== 全局 ===== */
+
+global.wx = wxMock;
+
+const appInstance = {};
+global.App = function (cfg) {
+  Object.assign(appInstance, cfg);
+  if (cfg.onLaunch) cfg.onLaunch.call(appInstance);
+};
+global.getApp = function () { return appInstance; };
+global.getCurrentPages = function () { return []; };
+
+let pageConfig = null;
+global.Page = function (cfg) { pageConfig = cfg; };
+
+/* ===== 加载模块 ===== */
+
+function loadPage(rel) {
+  pageConfig = null;
+  const full = path.join(MINI, rel);
+  delete require.cache[require.resolve(full)];
+  require(full);
+  if (!pageConfig) throw new Error('页面没有调用 Page()：' + rel);
+  const cfg = pageConfig;
+  const page = Object.assign({}, cfg);
+  page.data = JSON.parse(JSON.stringify(cfg.data || {}));
+  page.setData = function (patch) { Object.assign(page.data, patch); };
+  return page;
+}
+
+const render = require(path.join(MINI, 'utils', 'render.js'));
+const store = require(path.join(MINI, 'utils', 'store.js'));
+const search = require(path.join(MINI, 'utils', 'search.js'));
+const related = require(path.join(MINI, 'utils', 'related.js'));
+const format = require(path.join(MINI, 'utils', 'format.js'));
+
+const tick = () => new Promise((r) => setImmediate(r));
+
+/* ===== 用例 ===== */
+
+async function main() {
+  console.log('========================================================================');
+  console.log('微信小程序运行时体检');
+  console.log('========================================================================');
+
+  /* ---------- 1. 正文渲染 ---------- */
+  console.log('\n[A] 正文渲染与消毒');
+  {
+    const out = render.renderBody('第一段**粗体**内容\n\n第二段有[链接](https://example.invalid/a)', { title: '', indent: 2 });
+    ok('A1 段落拆成 <p>', (out.html.match(/<p/g) || []).length === 2);
+    ok('A2 markdown 粗体还原', out.html.indexOf('<strong>粗体</strong>') >= 0);
+    ok('A3 markdown 链接还原', out.html.indexOf('<a href="https://example.invalid/a">链接</a>') >= 0);
+    ok('A4 首行缩进写进样式', out.html.indexOf('text-indent:2em') >= 0);
+
+    const noIndent = render.renderBody('正文', { title: '', indent: 0 });
+    ok('A5 缩进 0 时不写 text-indent', noIndent.html.indexOf('text-indent') < 0);
+
+    const dup = render.renderBody('这是标题\n\n正文段落', { title: '这是标题', indent: 2 });
+    ok('A6 首段与标题重复时跳过', (dup.html.match(/<p/g) || []).length === 1, dup.html);
+
+    const evil = render.renderBody('<script>alert(1)</script>\n\n正常段落', { title: '', indent: 2 });
+    ok('A7 script 标签被转义', evil.html.indexOf('<script>') < 0 && evil.html.indexOf('&lt;script&gt;') >= 0);
+
+    const centered = render.renderBody('<div style="text-align:center">署名</div>', { title: '', indent: 2 });
+    ok('A8 div 的 style 属性保留', centered.html.indexOf('text-align:center') >= 0);
+
+    const js = render.processInline('文字 [x](javascript:alert(1))');
+    ok('A9 危险协议不特殊处理但标签不泄漏', js.indexOf('<script') < 0);
+
+    const img = render.processInline('![说明](https://example.invalid/a.jpg)');
+    ok('A10 markdown 图片还原成 img', img.indexOf('<img src="https://example.invalid/a.jpg"') >= 0);
+  }
+
+  /* ---------- 2. 工具函数 ---------- */
+  console.log('\n[B] 工具函数');
+  {
+    eq('B1 一期', format.cnIssue(1), '一');
+    eq('B2 二十四期', format.cnIssue(24), '二十四');
+    eq('B3 超过 24 期原样', format.cnIssue(30), '30');
+    eq('B4 期次标签', format.issueLabel(2026, 23), '2026年第二十三期');
+    eq('B5 字节数', format.formatBytes(1024 * 1024 * 1.5), '1.5 MB');
+    ok('B6 板块名归一化', search.normalizeSection('目 录') === search.normalizeSection('目　录'));
+    eq('B7 空板块归入未分栏目', search.normalizeSection(''), '未分栏目');
+  }
+
+  /* ---------- 3. 本地存储 ---------- */
+  console.log('\n[C] 收藏、阅读设置与阅读进度');
+  {
+    const art = { url: 'https://example.invalid/x.htm', t: '测试标题', a: '作者', s: '栏目', y: 2026, i: 3, mag: 'qs' };
+    ok('C1 初始未收藏', store.isFavorite(art.url) === false);
+    eq('C2 收藏后为真', store.toggleFavorite(art), true);
+    ok('C3 收藏列表有 1 条', store.getFavorites().length === 1);
+    eq('C4 再次切换取消', store.toggleFavorite(art), false);
+
+    store.saveReadingSettings({ fontSize: 23, lineHeight: 1.85, indent: 0, paper: 'warm', theme: 'dark' });
+    const s = store.getReadingSettings();
+    eq('C5 字号写入', s.fontSize, 23);
+    eq('C6 行距写入', s.lineHeight, 1.85);
+    eq('C7 缩进写入', s.indent, 0);
+    eq('C8 纸张写入', s.paper, 'warm');
+    eq('C9 主题写入', s.theme, 'dark');
+
+    store.saveReadPosition('https://example.invalid/x.htm', 0.42);
+    const pos = store.getReadPosition('https://example.invalid/x.htm');
+    ok('C10 阅读进度写入', pos && Math.abs(pos.ratio - 0.42) < 1e-6);
+    store.saveReadPosition('https://example.invalid/x.htm', 2);
+    ok('C11 进度被夹在 0~1', store.getReadPosition('https://example.invalid/x.htm').ratio === 1);
+  }
+
+  /* ---------- 4. 目录页 ---------- */
+  console.log('\n[D] 目录页');
+  {
+    const page = loadPage('pages/catalog/catalog.js');
+    await page.loadCatalog('qs');
+    eq('D1 求是篇数', page.data.totalArticles, 3467);
+    ok('D2 目录树有年份', page.data.years.length >= 8, page.data.years.length + ' 个年份');
+    eq('D3 默认展开第一年', page.data.years[0].open, true);
+    eq('D4 默认展开最新一期', page.data.years[0].issues[0].open, true);
+    ok('D5 最新期有条目', page.data.years[0].issues[0].total > 0, page.data.years[0].issues[0].total + ' 篇');
+    eq('D6 年份从新到旧', page.data.years[0].year > page.data.years[page.data.years.length - 1].year, true);
+
+    // 折叠交互
+    const y0 = page.data.years[0].year;
+    page.toggleYear({ currentTarget: { dataset: { year: y0 } } });
+    eq('D7 再点收起年份', page.data.years[0].open, false);
+    page.toggleYear({ currentTarget: { dataset: { year: y0 } } });
+    eq('D8 再点展开年份', page.data.years[0].open, true);
+
+    await page.loadCatalog('djyj');
+    eq('D9 党建研究篇数（目录文件在 data 根）', page.data.totalArticles, 1773);
+    await page.loadCatalog('hqwg');
+    eq('D10 红旗文稿篇数', page.data.totalArticles, 2289);
+  }
+
+  /* ---------- 5. 检索 ---------- */
+  console.log('\n[E] 检索内核');
+  {
+    const index = await search.loadIndex();
+    eq('E1 索引行数（三刊）', index.rows.length, 7529);
+    const magSet = Array.from(new Set(index.rows.map((r) => r[0])));
+    eq('E2 索引只含三刊', magSet.join(','), 'qs,hqwg,djyj');
+
+    const hits = search.searchTitles(index, '中国');
+    ok('E3 标题检索有命中', hits.length > 0, hits.length + ' 篇');
+    const groups = search.groupCrossMagResults(hits);
+    eq('E4 分组数', groups.length, 3);
+    eq('E5 分组顺序是展示顺序', groups.map((g) => g.mag).join(','), 'qs,hqwg,djyj');
+    const sum = groups.reduce((n, g) => n + g.count, 0);
+    eq('E6 分组计数之和等于命中数', sum, hits.length);
+    let ordered = true;
+    groups.forEach((g) => {
+      for (let i = 1; i < g.items.length; i++) {
+        const a = g.items[i - 1];
+        const b = g.items[i];
+        if (a.y < b.y || (a.y === b.y && a.i < b.i)) ordered = false;
+      }
+    });
+    ok('E7 组内按年降期降', ordered);
+
+    // 子集性质：跨刊命中项必然出现在单刊同词结果里
+    let subsetOk = true;
+    let subsetChecked = 0;
+    for (const word of ['中国', '新质生产力', '党建', '改革', '现代化']) {
+      const cross = search.searchTitles(index, word);
+      for (const g of search.groupCrossMagResults(cross)) {
+        const meta = require(path.join(REPO, g.mag === 'qs' ? 'data/qs/meta.json' : g.mag === 'hqwg' ? 'data/hqwg/meta.json' : 'data/meta.json'));
+        const single = new Set(search.searchMeta(meta, word.toLowerCase()).map((a) => a.u));
+        for (const it of g.items) {
+          subsetChecked++;
+          if (!single.has(it.u)) subsetOk = false;
+        }
+      }
+    }
+    ok('E8 跨刊命中是单刊结果的子集', subsetOk, '抽样 ' + subsetChecked + ' 条');
+
+    // 正文搜索窗口
+    const qsMeta = require(path.join(REPO, 'data/qs/meta.json'));
+    const issues = search.listBodyIssues(qsMeta);
+    ok('E9 期次表按年降期降', issues[0].y >= issues[issues.length - 1].y);
+    const win = search.pickBodyWindow(issues, 3);
+    ok('E10 近 3 年窗口不超过 3 个年份', new Set(win.map((i) => i.y)).size <= 3, Array.from(new Set(win.map((i) => i.y))).join(','));
+    ok('E11 窗口从最新年份起', win[0].y === issues[0].y);
+    // 续跑窗口：从第一个窗口覆盖不到的年份重新起算
+    const winMinYear = Math.min.apply(null, win.map((i) => i.y));
+    const cut = issues.findIndex((i) => i.y < winMinYear);
+    const win2 = search.pickBodyWindow(issues.slice(cut), 3);
+    ok('E12 续跑窗口严格更早', win2[0].y < winMinYear, win2[0].y + ' < ' + winMinYear);
+    ok('E13 下载量估算为正', search.estimateBodyBytes('qs', win) > 0);
+  }
+
+  /* ---------- 6. 检索页 ---------- */
+  console.log('\n[F] 检索页');
+  {
+    const page = loadPage('pages/search/search.js');
+    page.onLoad({});
+    page.setData({ query: '中国' });
+    await page.doSearch();
+    ok('F1 跨刊检索出分组', page.data.groups.length === 3, page.data.groups.length + ' 组');
+    ok('F2 状态行有命中数', page.data.status.indexOf('共') >= 0, page.data.status);
+    ok('F3 跨刊模式不显示正文按钮', page.data.bodyAction === '');
+
+    // 切到单刊
+    page.setData({ scope: 'qs' });
+    await page.doSearch();
+    ok('F4 单刊出列表', page.data.results.length > 0, page.data.results.length + ' 条');
+    ok('F5 单刊结果带期号', page.data.results[0].issueLabel.indexOf('年') >= 0, page.data.results[0].issueLabel);
+    eq('F6 单刊清掉分组', page.data.groups.length, 0);
+
+    // 分页
+    const total = page.data.pageCount;
+    page.nextPage();
+    eq('F7 翻页生效', page.data.page, 2);
+    page.prevPage();
+    eq('F8 翻回生效', page.data.page, 1);
+    ok('F9 多页时页数大于 1', total > 1, total + ' 页');
+
+    // 正文搜索
+    page.setData({ scope: 'qs', match: 'all' });
+    await page.doSearch();
+    ok('F10 正文模式出现按钮', page.data.bodyAction.indexOf('开始搜正文') === 0, page.data.bodyAction);
+    ok('F11 按钮带期数与流量', /期 · 约 .+/.test(page.data.bodyAction), page.data.bodyAction);
+    const titleOnly = page.data.results.length;
+    await page.startBodySearch();
+    ok('F12 正文搜索推进了期数', page.data.bodyDone > 0, page.data.bodyDone + '/' + page.data.bodyTotal + ' 期');
+    ok('F13 正文命中不少于标题命中', page.data.results.length >= titleOnly, page.data.results.length + ' ≥ ' + titleOnly);
+    ok('F14 跑完出现续跑按钮', page.data.bodyAction.indexOf('继续搜索更早年份') === 0, page.data.bodyAction);
+    const done = page.data.bodyDone;
+    await page.startBodySearch();
+    ok('F15 续跑从断点继续', page.data.bodyDone > done, done + ' → ' + page.data.bodyDone);
+
+    // 停止
+    page.setData({ bodyRunning: true });
+    page.stopBodySearch();
+    eq('F16 停止后不再运行', page.data.bodyRunning, false);
+  }
+
+  /* ---------- 7. 文章页 ---------- */
+  console.log('\n[G] 文章页');
+  {
+    const qsMeta = require(path.join(REPO, 'data/qs/meta.json'));
+    const withBody = qsMeta.filter((a) => a.h === 1);
+    // 选一篇标题有检索价值的正文（「本期导读」这类噪声标题本来就没有相关阅读）
+    const target = withBody.filter((a) => !related.isNoiseTitle(a.t))[0];
+    const page = loadPage('pages/article/article.js');
+    page.onLoad({ mag: 'qs', url: encodeURIComponent(target.u) });
+    await page.loadArticle();
+    eq('G1 标题', page.data.article.t, target.t);
+    ok('G2 正文渲染出段落', page.data.html.indexOf('<p') >= 0);
+    ok('G3 字数统计为正', page.data.words > 0, page.data.words + ' 字');
+    ok('G4 有期号', page.data.issueLabel.indexOf('年') >= 0, page.data.issueLabel);
+    ok('G5 有上一篇', page.data.prevUrl !== '', page.data.prevTitle);
+    ok('G6 有下一篇', page.data.nextUrl !== '', page.data.nextTitle);
+    ok('G7 有相关阅读', page.data.related.length > 0, page.data.related.length + ' 条');
+    ok('G8 本期目录有文章', page.data.issueArticles.length > 0, page.data.issueArticles.length + ' 篇');
+    ok('G9 收藏态正确', page.data.faved === false);
+
+    // 收藏切换
+    page.toggleFav();
+    eq('G10 收藏后为真', page.data.faved, true);
+    ok('G11 收藏落盘', store.isFavorite(target.u));
+    page.toggleFav();
+    eq('G12 再点取消', page.data.faved, false);
+
+    // 阅读设置生效到正文样式
+    store.saveReadingSettings({ fontSize: 26, lineHeight: 1.6, indent: 0, width: 1 });
+    page.applySettings();
+    ok('G13 字号写进正文样式', page.data.bodyStyle.indexOf('font-size:26px') >= 0, page.data.bodyStyle);
+    ok('G14 行距写进正文样式', page.data.bodyStyle.indexOf('line-height:1.6') >= 0);
+    ok('G15 页宽写进左右留白', page.data.bodyStyle.indexOf('padding-left:16rpx') >= 0, page.data.bodyStyle);
+    ok('G16 缩进变化会重渲染正文', page.data.html.indexOf('text-indent') < 0);
+  }
+
+  /* ---------- 8. 相关阅读 ---------- */
+  console.log('\n[H] 相关阅读');
+  {
+    const qsMeta = require(path.join(REPO, 'data/qs/meta.json'));
+    const pos = qsMeta.findIndex((a) => a.t && a.t.indexOf('中国') >= 0);
+    const list = related.findRelated(qsMeta, pos, 5);
+    ok('H1 能找到相关文章', list.length > 0, list.length + ' 条');
+    ok('H2 相关文章不包含自己', list.every((r) => r.article.u !== qsMeta[pos].u));
+    let desc = true;
+    for (let i = 1; i < list.length; i++) {
+      if (list[i].score > list[i - 1].score) desc = false;
+    }
+    ok('H3 相似度降序', desc);
+    ok('H4 噪声标题被压下去', list.every((r) => !related.isNoiseTitle(r.article.t)));
+  }
+
+  /* ---------- 9. 缓存与 ETag ---------- */
+  console.log('\n[I] 缓存与 ETag');
+  {
+    const net = require(path.join(MINI, 'utils', 'net.js'));
+    // 清掉本地副本，确保这一段测的是「首次取数」而不是命中前面的缓存
+    files.clear();
+    storage.delete('djyj_etags');
+    const before = requestLog.length;
+    const r1 = await net.getJSON('data/qs/meta.json');
+    ok('I1 首次取数走网络', r1.fromCache === false);
+    const r2 = await net.getJSON('data/qs/meta.json');
+    ok('I2 二次取数命中 ETag（不重下正文）', r2.fromCache === true);
+    ok('I3 二次取数内容一致', JSON.stringify(r1.data) === JSON.stringify(r2.data));
+    // 第二次是条件请求（带 If-None-Match），服务端回 304 不传正文
+    ok('I4 第二次发的是条件请求', requestLog.length - before === 2, (requestLog.length - before) + ' 次');
+    ok('I5 条件请求带了 ETag', conditionalRequests.length > 0, conditionalRequests.length + ' 次');
+  }
+
+  /* ===== 汇总 ===== */
+  console.log('\n========================================================================');
+  console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
+  if (failures.length) {
+    failures.forEach((f) => console.log('  × ' + f));
+    console.log('❌ 运行时体检未通过');
+    process.exit(1);
+  }
+  console.log('✅ 运行时体检通过');
+}
+
+main().catch((err) => {
+  console.error('运行时体检异常：', err);
+  process.exit(1);
+});

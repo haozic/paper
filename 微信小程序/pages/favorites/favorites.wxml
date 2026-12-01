@@ -1,0 +1,29 @@
+<view class="app-root {{themeClass}}">
+  <view class="page">
+    <view class="fav-head">
+      <text class="fav-title">收藏</text>
+      <text class="fav-count" wx:if="{{favorites.length}}">共 {{favorites.length}} 篇</text>
+    </view>
+
+    <view class="state" wx:if="{{!favorites.length}}">
+      <text class="state-title">还没有收藏</text>
+      <text>在文章页点「收藏」就能加进来</text>
+    </view>
+
+    <view class="card" wx:else>
+      <view class="result-item" wx:for="{{favorites}}" wx:key="url" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
+        <text class="result-title">{{item.t}}</text>
+        <view class="result-meta">
+          <text>{{item.magName}}</text>
+          <text wx:if="{{item.y}}"> · {{item.y}} 年第 {{item.i}} 期</text>
+          <text wx:if="{{item.a}}"> · {{item.a}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="fav-ops" wx:if="{{favorites.length}}">
+      <view class="btn btn-ghost btn-sm" bindtap="exportFavorites">导出为文本</view>
+      <view class="btn btn-ghost btn-sm fav-clear" bindtap="clearFavorites">清空收藏</view>
+    </view>
+  </view>
+</view>

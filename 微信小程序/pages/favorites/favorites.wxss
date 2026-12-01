@@ -1,0 +1,56 @@
+/* 收藏页 */
+
+.fav-head {
+  display: flex;
+  align-items: baseline;
+  padding: 4rpx 4rpx 20rpx;
+}
+
+.fav-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.fav-count {
+  margin-left: 16rpx;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.result-item {
+  display: flex;
+  flex-direction: column;
+  padding: 22rpx 24rpx;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.result-item:last-child {
+  border-bottom: none;
+}
+
+.result-title {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.result-meta {
+  margin-top: 8rpx;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.fav-ops {
+  margin-top: 32rpx;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.fav-ops .btn {
+  margin-right: 16rpx;
+}
+
+.fav-clear {
+  color: var(--primary);
+}

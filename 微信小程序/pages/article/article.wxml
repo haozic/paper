@@ -1,0 +1,158 @@
+<view class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
+  <view class="read-progress">
+    <view class="read-progress-fill" style="width:{{progress}}%"></view>
+  </view>
+
+  <view class="state" wx:if="{{loading}}">
+    <text class="state-title">正文加载中…</text>
+    <text>首次阅读需要下载该期正文，之后可离线阅读</text>
+  </view>
+
+  <view class="state state-error" wx:elif="{{error}}">
+    <text class="state-title">无法打开这篇文章</text>
+    <text>{{error}}</text>
+    <view class="btn btn-ghost btn-sm state-retry" bindtap="reload">重试</view>
+  </view>
+
+  <block wx:else>
+    <view class="article-head">
+      <text class="ap-title">{{article.t}}</text>
+      <view class="ap-meta">
+        <text>{{magName}} · {{issueLabel}}</text>
+        <text wx:if="{{article.s}}"> · {{article.s}}</text>
+      </view>
+      <view class="ap-meta">
+        <text wx:if="{{article.a}}">{{article.a}}</text>
+        <text wx:if="{{words}}"> · 约 {{words}} 字</text>
+        <text wx:if="{{stale}}" class="ap-offline"> · 离线缓存</text>
+      </view>
+    </view>
+
+    <view class="ap-continue" wx:if="{{resume}}">
+      <text class="ap-continue-text">上次读到 {{resume.percent}}%</text>
+      <view class="btn btn-ghost btn-sm" bindtap="scrollToResume">继续阅读</view>
+    </view>
+
+    <view class="article-body-wrap" style="{{bodyStyle}}">
+      <rich-text nodes="{{html}}"></rich-text>
+      <view class="ap-end" wx:if="{{html}}">—— 本文完 ——</view>
+      <view class="ap-no-body" wx:if="{{!html}}">这篇文章暂无可读取的正文，可在下方查看官网来源信息。</view>
+    </view>
+
+    <view class="ap-related" wx:if="{{related.length}}">
+      <view class="section-title">相关阅读</view>
+      <view class="card rel-card">
+        <view class="rel-item" wx:for="{{related}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
+          <text class="rel-title">{{item.t}}</text>
+          <text class="rel-meta">{{item.issueLabel}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="ap-nav-row">
+      <view class="ap-nav-btn {{prevUrl ? '' : 'disabled'}}" bindtap="openPrev">
+        <text class="ap-nav-label">上一篇</text>
+        <text class="ap-nav-title">{{prevTitle}}</text>
+      </view>
+      <view class="ap-nav-btn {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
+        <text class="ap-nav-label">下一篇</text>
+        <text class="ap-nav-title">{{nextTitle}}</text>
+      </view>
+    </view>
+
+    <view class="ap-source">
+      <text class="ap-source-label">来源</text>
+      <text class="ap-source-url">{{sourceUrl}}</text>
+      <view class="btn btn-ghost btn-sm" bindtap="copySource">复制链接</view>
+    </view>
+
+    <view class="safe-bottom"></view>
+  </block>
+
+  <!-- 底部工具栏 -->
+  <view class="reading-dock">
+    <view class="dock-btn" bindtap="toggleToc">
+      <text class="dock-label">本期</text>
+    </view>
+    <view class="dock-btn" bindtap="openPrev">
+      <text class="dock-label">上一篇</text>
+    </view>
+    <view class="dock-btn" bindtap="openNext">
+      <text class="dock-label">下一篇</text>
+    </view>
+    <view class="dock-btn" bindtap="toggleFav">
+      <text class="dock-label {{faved ? 'on' : ''}}">{{faved ? '已收藏' : '收藏'}}</text>
+    </view>
+    <view class="dock-btn" bindtap="shareArticle">
+      <text class="dock-label">分享</text>
+    </view>
+    <view class="dock-btn" bindtap="toggleSettings">
+      <text class="dock-label">设置</text>
+    </view>
+  </view>
+
+  <!-- 本期目录 -->
+  <view class="sheet" wx:if="{{showToc}}">
+    <view class="sheet-mask" bindtap="closeSheets"></view>
+    <view class="sheet-body">
+      <view class="sheet-head">
+        <text class="sheet-title">{{magName}} · {{issueLabel}} · {{issueArticles.length}} 篇</text>
+        <text class="sheet-close" bindtap="closeSheets">关闭</text>
+      </view>
+      <scroll-view class="sheet-list" scroll-y="true">
+        <view class="toc-item {{item.url === url ? 'current' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
+          <text class="toc-title">{{item.t}}</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 阅读设置 -->
+  <view class="sheet" wx:if="{{showSettings}}">
+    <view class="sheet-mask" bindtap="closeSheets"></view>
+    <view class="sheet-body">
+      <view class="sheet-head">
+        <text class="sheet-title">阅读设置</text>
+        <text class="sheet-close" bindtap="closeSheets">关闭</text>
+      </view>
+      <scroll-view class="sheet-list" scroll-y="true">
+        <view class="set-group">
+          <text class="set-label">字号</text>
+          <view class="chips">
+            <view class="chip {{fontSize === item ? 'active' : ''}}" wx:for="{{fontSizes}}" wx:key="*this" data-v="{{item}}" bindtap="setFontSize">{{item}}</view>
+          </view>
+        </view>
+        <view class="set-group">
+          <text class="set-label">行距</text>
+          <view class="chips">
+            <view class="chip {{lineHeight === item ? 'active' : ''}}" wx:for="{{lineHeights}}" wx:key="*this" data-v="{{item}}" bindtap="setLineHeight">{{item}}</view>
+          </view>
+        </view>
+        <view class="set-group">
+          <text class="set-label">页宽</text>
+          <view class="chips">
+            <view class="chip {{width === item ? 'active' : ''}}" wx:for="{{widths}}" wx:key="*this" data-v="{{item}}" bindtap="setWidth">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="set-group">
+          <text class="set-label">首行缩进</text>
+          <view class="chips">
+            <view class="chip {{indent === item ? 'active' : ''}}" wx:for="{{indents}}" wx:key="*this" data-v="{{item}}" bindtap="setIndent">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="set-group">
+          <text class="set-label">纸张</text>
+          <view class="chips">
+            <view class="chip {{paper === item ? 'active' : ''}}" wx:for="{{papers}}" wx:key="*this" data-v="{{item}}" bindtap="setPaper">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="set-group">
+          <text class="set-label">主题</text>
+          <view class="chips">
+            <view class="chip {{theme === item ? 'active' : ''}}" wx:for="{{themes}}" wx:key="*this" data-v="{{item}}" bindtap="setTheme">{{item.name}}</view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

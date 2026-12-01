@@ -1,0 +1,65 @@
+/* 关于页 */
+
+.about-head {
+  padding: 24rpx 4rpx 8rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.about-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 4rpx;
+}
+
+.about-sub {
+  margin-top: 10rpx;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.about-card {
+  padding: 8rpx 24rpx 20rpx;
+}
+
+.about-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.about-row:last-child {
+  border-bottom: none;
+}
+
+.about-mag {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.about-count {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.about-p {
+  display: block;
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.9;
+  padding: 12rpx 0;
+}
+
+.about-ops {
+  margin-top: 40rpx;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.about-ops .btn {
+  margin-right: 16rpx;
+}

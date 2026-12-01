@@ -1,0 +1,341 @@
+const net = require('../../utils/net.js');
+const store = require('../../utils/store.js');
+const render = require('../../utils/render.js');
+const related = require('../../utils/related.js');
+const { MAGAZINES } = require('../../utils/config.js');
+const { issueLabel, countWords } = require('../../utils/format.js');
+
+/** 纸张配色，与网站 assets/js/app.js 的 PAPER_PRESETS 一致。深色模式下不生效。 */
+const PAPER_PRESETS = {
+  default: { bg: '#f2f0e9', text: '#2b2b28', text2: '#5c5d59', border: '#deddd5' },
+  warm: { bg: '#f3ecd7', text: '#3b3429', text2: '#756b58', border: '#ded3b6' },
+  white: { bg: '#ffffff', text: '#2b2726', text2: '#66605e', border: '#e9e9e9' },
+};
+
+/** 页宽档位：小程序里正文栏宽度受屏幕限制，页宽实际体现为左右留白。 */
+const WIDTHS = [
+  { name: '窄', v: -1, pad: '64rpx' },
+  { name: '标准', v: 0, pad: '40rpx' },
+  { name: '宽', v: 1, pad: '16rpx' },
+];
+
+Page({
+  data: {
+    themeClass: '',
+    mag: 'qs',
+    magName: '求是',
+    url: '',
+    sourceUrl: '',
+    article: {},
+    issueLabel: '',
+    words: 0,
+    html: '',
+    bodyStyle: '',
+    rootStyle: '',
+    loading: true,
+    error: '',
+    stale: false,
+    progress: 0,
+    resume: null,
+    faved: false,
+    prevUrl: '',
+    prevTitle: '',
+    nextUrl: '',
+    nextTitle: '',
+    related: [],
+    issueArticles: [],
+    showToc: false,
+    showSettings: false,
+    // 阅读设置
+    fontSize: 20,
+    fontSizes: [18, 20, 23, 26],
+    lineHeight: 2.05,
+    lineHeights: [1.6, 1.85, 2.05, 2.3],
+    width: 0,
+    widths: WIDTHS,
+    indent: 2,
+    indents: [{ name: '不缩进', v: 0 }, { name: '缩进两字', v: 2 }],
+    paper: 'default',
+    papers: [{ name: '默认', v: 'default' }, { name: '暖色', v: 'warm' }, { name: '纯白', v: 'white' }],
+    theme: 'auto',
+    themes: [{ name: '跟随系统', v: 'auto' }, { name: '浅色', v: 'light' }, { name: '深色', v: 'dark' }],
+  },
+
+  onLoad(query) {
+    const mag = (query && query.mag) || 'qs';
+    const url = decodeURIComponent((query && query.url) || '');
+    this.setData({ mag: mag, magName: MAGAZINES[mag] ? MAGAZINES[mag].name : mag, url: url, sourceUrl: url });
+    this.applySettings();
+    this.loadArticle();
+    wx.showShareMenu({ withShareTicket: true });
+  },
+
+  onReady() {
+    this.measure();
+  },
+
+  /**
+   * 读本地阅读设置并套用到界面。
+   */
+  applySettings() {
+    const s = store.getReadingSettings();
+    const dark = s.theme === 'dark';
+    const preset = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
+    // 纸张配色只在浅色模式下生效，深色模式由主题统一接管
+    const rootStyle = (!dark && s.paper !== 'default')
+      ? 'background:' + preset.bg + ';color:' + preset.text + ';--text-2:' + preset.text2 + ';--border:' + preset.border + ';'
+      : '';
+    const next = Object.assign({}, this.data, {
+      fontSize: s.fontSize,
+      lineHeight: s.lineHeight,
+      width: s.width,
+      indent: s.indent,
+      paper: s.paper,
+      theme: s.theme,
+      themeClass: s.theme === 'dark' ? 'theme-dark' : '',
+      rootStyle: rootStyle,
+      bodyStyle: this.buildBodyStyle(s),
+    });
+    this.setData(next);
+    if (this.data.html) this.renderBody(this.data.rawBody, this.data.article);
+  },
+
+  /**
+   * 正文栏样式：字号、行距、页宽留白。
+   * @param {object} s 阅读设置
+   * @returns {string} 行内样式
+   */
+  buildBodyStyle(s) {
+    const widthOpt = WIDTHS.filter((w) => w.v === s.width)[0] || WIDTHS[1];
+    return 'font-size:' + s.fontSize + 'px;line-height:' + s.lineHeight + ';padding-left:' +
+      widthOpt.pad + ';padding-right:' + widthOpt.pad + ';';
+  },
+
+  /**
+   * 载入文章：先取该刊目录定位文章，再取该期正文分片。
+   */
+  async loadArticle() {
+    const conf = MAGAZINES[this.data.mag];
+    if (!conf) {
+      this.setData({ loading: false, error: '未知刊物' });
+      return;
+    }
+    this.setData({ loading: true, error: '' });
+    try {
+      const metaRes = await net.getJSON(conf.metaUrl, { timeout: 30000 });
+      const meta = metaRes.data || [];
+      const pos = meta.findIndex((a) => a && a.u === this.data.url);
+      if (pos < 0) {
+        this.setData({ loading: false, error: '目录里找不到这篇文章，可能内容已更新' });
+        return;
+      }
+      const article = meta[pos];
+      // 阅读顺序：年降、期降，期内沿用官网目录顺序
+      const ordered = meta.slice().sort((a, b) => (b.y - a.y) || (b.i - a.i));
+      const orderPos = ordered.findIndex((a) => a && a.u === this.data.url);
+      const prev = orderPos > 0 ? ordered[orderPos - 1] : null;
+      const next = orderPos >= 0 && orderPos < ordered.length - 1 ? ordered[orderPos + 1] : null;
+
+      const issueList = meta.filter((a) => a && a.y === article.y && a.i === article.i);
+
+      let body = '';
+      let stale = false;
+      if (article.h) {
+        const shardRes = await net.getJSON(conf.issuesBase + '/' + article.y + '-' + article.i + '.json', { timeout: 30000 });
+        stale = !!shardRes.stale;
+        body = (shardRes.data && shardRes.data[this.data.url]) || '';
+      }
+
+      const rel = related.findRelated(meta, pos, 5).map((r) => ({
+        url: r.article.u,
+        t: r.article.t,
+        issueLabel: issueLabel(r.article.y, r.article.i),
+      }));
+
+      this.setData({
+        article: article,
+        magName: MAGAZINES[this.data.mag].name,
+        issueLabel: issueLabel(article.y, article.i),
+        words: countWords(body),
+        prevUrl: prev ? prev.u : '',
+        prevTitle: prev ? prev.t : '没有了',
+        nextUrl: next ? next.u : '',
+        nextTitle: next ? next.t : '没有了',
+        related: rel,
+        issueArticles: issueList.map((a) => ({ url: a.u, t: a.t })),
+        faved: store.isFavorite(this.data.url),
+        loading: false,
+        stale: stale,
+      });
+      this.setData({ rawBody: body });
+      this.renderBody(body, article);
+      wx.setNavigationBarTitle({ title: article.t || MAGAZINES[this.data.mag].name });
+
+      // 恢复上次的阅读位置
+      const pos2 = store.getReadPosition(this.data.url);
+      if (pos2 && pos2.ratio > 0.02 && pos2.ratio < 0.98) {
+        this.setData({ resume: { percent: Math.round(pos2.ratio * 100) } });
+      }
+    } catch (err) {
+      this.setData({ loading: false, error: (err && err.message) || '网络不可用，且本地没有缓存' });
+    }
+  },
+
+  /**
+   * 渲染正文。
+   * @param {string} body 正文文本
+   * @param {object} article 文章条目
+   */
+  renderBody(body, article) {
+    const s = store.getReadingSettings();
+    const out = render.renderBody(body, { title: article.t, indent: s.indent });
+    this.setData({ html: out.html, words: out.words || this.data.words });
+  },
+
+  /**
+   * 量一次正文总高度，供阅读进度换算。
+   */
+  measure() {
+    const that = this;
+    wx.createSelectorQuery().select('.article-root').boundingClientRect(function (rect) {
+      if (rect && rect.height) that.contentHeight = rect.height;
+    }).exec();
+  },
+
+  onPageScroll(e) {
+    if (!this.contentHeight) return;
+    const win = wx.getSystemInfoSync().windowHeight;
+    const total = this.contentHeight - win;
+    if (total <= 0) return;
+    const ratio = Math.max(0, Math.min(1, e.scrollTop / total));
+    this.setData({ progress: Math.round(ratio * 100) });
+    store.saveReadPosition(this.data.url, ratio);
+  },
+
+  onUnload() {
+    // 离开时记一次位置
+    store.saveReadPosition(this.data.url, (this.data.progress || 0) / 100);
+  },
+
+  /* ===== 底部操作 ===== */
+
+  toggleToc() {
+    this.setData({ showToc: !this.data.showToc, showSettings: false });
+  },
+
+  toggleSettings() {
+    this.setData({ showSettings: !this.data.showSettings, showToc: false });
+  },
+
+  closeSheets() {
+    this.setData({ showToc: false, showSettings: false });
+  },
+
+  toggleFav() {
+    const now = store.toggleFavorite({
+      url: this.data.url,
+      t: this.data.article.t,
+      a: this.data.article.a,
+      s: this.data.article.s,
+      y: this.data.article.y,
+      i: this.data.article.i,
+      mag: this.data.mag,
+    });
+    this.setData({ faved: now });
+    wx.showToast({ title: now ? '已收藏' : '已取消', icon: 'none' });
+  },
+
+  shareArticle() {
+    wx.showShareMenu({ withShareTicket: true });
+    wx.showToast({ title: '点击右上角发送给朋友', icon: 'none' });
+  },
+
+  copySource() {
+    wx.setClipboardData({
+      data: this.data.sourceUrl,
+      success() {
+        wx.showToast({ title: '链接已复制', icon: 'none' });
+      },
+    });
+  },
+
+  openPrev() {
+    if (!this.data.prevUrl) return;
+    wx.redirectTo({ url: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.prevUrl) });
+  },
+
+  openNext() {
+    if (!this.data.nextUrl) return;
+    wx.redirectTo({ url: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.nextUrl) });
+  },
+
+  openArticle(e) {
+    const url = e.currentTarget.dataset.url;
+    if (!url || url === this.data.url) return;
+    wx.redirectTo({ url: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(url) });
+  },
+
+  openArticleInIssue(e) {
+    const url = e.currentTarget.dataset.url;
+    this.setData({ showToc: false });
+    if (!url || url === this.data.url) return;
+    wx.redirectTo({ url: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(url) });
+  },
+
+  scrollToResume() {
+    const win = wx.getSystemInfoSync().windowHeight;
+    const total = Math.max(1, (this.contentHeight || win * 3) - win);
+    wx.pageScrollTo({ scrollTop: Math.round(total * (this.data.resume.percent / 100)), duration: 300 });
+  },
+
+  reload() {
+    this.loadArticle();
+  },
+
+  /* ===== 阅读设置 ===== */
+
+  setFontSize(e) {
+    const v = parseInt(e.currentTarget.dataset.v, 10);
+    store.saveReadingSettings({ fontSize: v });
+    this.applySettings();
+  },
+
+  setLineHeight(e) {
+    const v = parseFloat(e.currentTarget.dataset.v);
+    store.saveReadingSettings({ lineHeight: v });
+    this.applySettings();
+  },
+
+  setWidth(e) {
+    const v = parseInt(e.currentTarget.dataset.v, 10);
+    store.saveReadingSettings({ width: v });
+    this.applySettings();
+  },
+
+  setIndent(e) {
+    const v = parseInt(e.currentTarget.dataset.v, 10);
+    store.saveReadingSettings({ indent: v });
+    this.applySettings();
+  },
+
+  setPaper(e) {
+    const v = e.currentTarget.dataset.v;
+    store.saveReadingSettings({ paper: v });
+    this.applySettings();
+  },
+
+  setTheme(e) {
+    const v = e.currentTarget.dataset.v;
+    store.saveReadingSettings({ theme: v });
+    const app = getApp();
+    if (app && app.applyTheme) app.applyTheme(v);
+    this.applySettings();
+  },
+
+  onShareAppMessage() {
+    return {
+      title: (this.data.article && this.data.article.t) || '党内刊物',
+      path: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.url),
+    };
+  },
+});
