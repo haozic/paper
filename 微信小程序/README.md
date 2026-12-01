@@ -196,7 +196,7 @@ node 微信小程序/scripts/check_mini_runtime.js
 
 ## 六、已知限制
 
-1. **正文里的图片不显示**：正文中的 `![](url)` 会被渲染成 `<image>`，需要把图片所在域名（`www.qstheory.cn`、`djyj.12371.cn`）也加入 downloadFile 合法域名，否则图片位置是空白。
+1. **正文里的图片不显示**：正文图片通过 `rich-text` 的 `<img>` 显示。历史文章中的 `http://www.qstheory.cn` 图片地址会在渲染时改为 HTTPS；请在小程序后台将实际图片来源 `https://www.qstheory.cn`、`https://www.qizhiwang.org.cn` 加入 `downloadFile` 合法域名，并在真机预览确认。图片仍直接取自刊物官网。
 2. **页宽在小屏上的含义变了**：小程序里正文栏宽度受屏幕限制，页宽档位实际体现为左右留白（窄 64rpx / 标准 40rpx / 宽 16rpx）。
 3. **包内索引是快照**：网站内容更新后，包内 `mini_index.js` 会落后。运行时会用 ETag 自动校验并更新本地缓存，但**包内快照**要重新跑 `build_mini_data.py` 并上传新版本才会变。
 4. **正文里的 markdown 标记**：抓取源里部分文章保留了 `**` 等标记，小程序按网站同样的规则还原成粗体，不再是网站已知的「原样显示」问题。

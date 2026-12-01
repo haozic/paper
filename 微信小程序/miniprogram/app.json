@@ -38,12 +38,6 @@
         "text": "收藏",
         "iconPath": "assets/icons/bookmark-gray.png",
         "selectedIconPath": "assets/icons/bookmark-red.png"
-      },
-      {
-        "pagePath": "pages/about/about",
-        "text": "关于",
-        "iconPath": "assets/icons/info-gray.png",
-        "selectedIconPath": "assets/icons/info-red.png"
       }
     ]
   },

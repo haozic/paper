@@ -1,7 +1,7 @@
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
-const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
+const { MAGAZINES } = require('../../utils/config.js');
 const nav = require('../../utils/nav.js');
 const tabbar = require('../../utils/tabbar.js');
 
@@ -12,7 +12,6 @@ Page({
     navRight: 105,
     mag: 'qs',
     magName: '求是',
-    magList: MAGAZINE_ORDER.map((k) => ({ key: k, name: MAGAZINES[k].name })),
     years: [],
     totalArticles: 0,
     totalIssues: 0,
@@ -84,23 +83,6 @@ Page({
     }
   },
 
-  switchMag(e) {
-    const mag = e.currentTarget.dataset.mag;
-    if (mag === this.data.mag) return;
-    const app = getApp();
-    app.globalData.mag = mag;
-    app.globalData.pendingMag = null;
-    this.setData({
-      mag: mag,
-      magName: MAGAZINES[mag].name,
-      years: [],
-      loading: true,
-      error: '',
-    });
-    wx.setNavigationBarTitle({ title: MAGAZINES[mag].name });
-    this.loadCatalog(mag);
-  },
-
   toggleYear(e) {
     const year = e.currentTarget.dataset.year;
     const years = this.data.years.map((y) => {
@@ -138,7 +120,7 @@ Page({
   },
 
   goAbout() {
-    wx.switchTab({ url: '/pages/about/about' });
+    wx.navigateTo({ url: '/pages/about/about' });
   },
 
   reload() {

@@ -215,6 +215,9 @@ async function main() {
 
     const img = render.processInline('![说明](https://example.invalid/a.jpg)');
     ok('A10 markdown 图片还原成 img', img.indexOf('<img src="https://example.invalid/a.jpg"') >= 0);
+    const officialImg = render.processInline('![](http://www.qstheory.cn/a.jpg)');
+    ok('A11 求是官网旧图片地址升级为 HTTPS', officialImg.indexOf('src="https://www.qstheory.cn/a.jpg"') >= 0);
+    ok('A12 正文图片限制在阅读栏内', officialImg.indexOf('max-width:100%') >= 0);
   }
 
   /* ---------- 2. 工具函数 ---------- */

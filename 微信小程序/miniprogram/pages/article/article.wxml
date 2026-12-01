@@ -1,3 +1,4 @@
+<page-meta page-style="{{showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
   <!-- 顶栏：返回。网页移动端没有这一行，是小程序必须给的出口 -->
   <view class="reading-header" style="padding-top:{{navTop}}px;">
@@ -123,7 +124,7 @@
     </view>
 
     <!-- 阅读设置：从工具栏上方向上弹出 -->
-    <view class="reading-operation-menu" wx:if="{{showSettings}}">
+    <scroll-view class="reading-operation-menu" wx:if="{{showSettings}}" scroll-y="true" enhanced="true" bounces="false">
       <view class="ap-settings-panel">
         <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <text class="asp-title">阅读设置</text>
@@ -168,6 +169,6 @@
           <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
         </view>
       </view>
-    </view>
+    </scroll-view>
   </view>
 </view>

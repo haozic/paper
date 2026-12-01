@@ -19,6 +19,10 @@ const SAFE_TAG_NAMES = /^(div|span|p|br|strong|em|b|i|img|a|blockquote|ul|ol|li|
 /** 允许保留的属性。 */
 const SAFE_ATTRS = /^(style|class|src|alt|href|title|align|width|height|colspan|rowspan|target|rel|color|size|face|id)$/i;
 
+function imageUrl(url) {
+  return String(url || '').replace(/^http:\/\/(www\.)?qstheory\.cn\//i, 'https://$1qstheory.cn/');
+}
+
 /**
  * 过滤单个标签：不在白名单就整体转义。
  * @param {string} tag 原始标签文本
@@ -34,8 +38,13 @@ function sanitizeTag(tag) {
   const attrRe = /\s([a-zA-Z-]+)\s*=\s*"([^"]*)"/g;
   let am;
   while ((am = attrRe.exec(tag)) !== null) {
-    if (SAFE_ATTRS.test(am[1])) attrs += ' ' + am[1].toLowerCase() + '="' + am[2] + '"';
+    if (SAFE_ATTRS.test(am[1])) {
+      const key = am[1].toLowerCase();
+      if (name === 'img' && (key === 'width' || key === 'height' || key === 'style')) continue;
+      attrs += ' ' + key + '="' + (name === 'img' && key === 'src' ? imageUrl(am[2]) : am[2]) + '"';
+    }
   }
+  if (name === 'img') attrs += ' style="display:block;max-width:100%;height:auto;margin:1.2em auto;"';
   const selfClose = tag.endsWith('/>') ? ' /' : '';
   return '<' + name + attrs + selfClose + '>';
 }
@@ -56,7 +65,7 @@ function processInline(text) {
     let s = escapeHtml(part);
     // 图片要在链接之前处理
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => {
-      return '<img src="' + url + '" alt="' + alt + '" />';
+      return '<img src="' + imageUrl(url) + '" alt="' + alt + '" style="display:block;max-width:100%;height:auto;margin:1.2em auto;" />';
     });
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, url) => {
       return '<a href="' + url + '">' + txt + '</a>';

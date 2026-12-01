@@ -14,7 +14,7 @@ Page({
   },
 
   onShow() {
-    tabbar.sync(this, 3, false);
+    tabbar.sync(this, -1, true);
     const settings = store.getReadingSettings();
     const app = getApp();
     const mags = MAGAZINE_ORDER.map((key) => {

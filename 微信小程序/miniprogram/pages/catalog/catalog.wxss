@@ -23,18 +23,6 @@
 .cat-action image { width: 20px; height: 20px; }
 .cat-action:active { background: rgba(255, 255, 255, .85); }
 
-/* 刊物切换：网页 .mag-scope-group / .scope-option 同款胶囊 */
-.cat-scope {
-  display: flex; gap: 2px; width: max-content; max-width: 100%;
-  margin: 10px 0 2px; padding: 3px; border: 1px solid var(--border); border-radius: 12px;
-  background: var(--bg-2);
-}
-.cat-mag {
-  padding: 4px 8px; border-radius: 9px; color: var(--text-2);
-  font-size: 12px; line-height: 21px; white-space: nowrap;
-}
-.cat-mag.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(25, 30, 45, .06); }
-
 /* 网页 .content 的 18px 16px 96px；底部另留出小程序标签栏的高度 */
 .page { padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); }
 .cat-summary { padding: 0 0 10px; color: var(--text-3); font-size: 11px; line-height: 19.25px; opacity: .75; }

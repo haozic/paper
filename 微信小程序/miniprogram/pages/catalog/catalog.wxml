@@ -7,9 +7,6 @@
       <view class="cat-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
       <view class="cat-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
     </view>
-    <view class="cat-scope">
-      <view class="cat-mag {{item.key === mag ? 'active' : ''}}" wx:for="{{magList}}" wx:key="key" data-mag="{{item.key}}" bindtap="switchMag">{{item.name}}</view>
-    </view>
   </view>
 
   <view class="page">

@@ -95,9 +95,9 @@ Page({
     const dark = s.theme === 'dark';
     const preset = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
     // 纸张配色只在浅色模式下生效，深色模式由主题统一接管
-    const rootStyle = (!dark && s.paper !== 'default')
-      ? '--paper-bg:' + preset.bg + ';--paper-text:' + preset.text + ';--paper-text-2:' + preset.text2 + ';--paper-border:' + preset.border + ';'
-      : '';
+    const rootStyle = dark ? '' : '--paper-bg:' + preset.bg + ';--paper-text:' + preset.text +
+      ';--paper-text-2:' + preset.text2 + ';--paper-border:' + preset.border +
+      ';background:' + preset.bg + ';color:' + preset.text + ';';
     const next = Object.assign({}, this.data, {
       fontSize: s.fontSize,
       lineHeight: s.lineHeight,
@@ -120,7 +120,9 @@ Page({
    */
   buildBodyStyle(s) {
     const widthOpt = WIDTHS.filter((w) => w.v === s.width)[0] || WIDTHS[1];
-    return 'font-size:' + s.fontSize + 'px;line-height:' + s.lineHeight + ';padding-left:' +
+    const paper = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
+    const color = s.theme === 'dark' ? '#f2f3f5' : paper.text;
+    return 'color:' + color + ';font-size:' + s.fontSize + 'px;line-height:' + s.lineHeight + ';padding-left:' +
       widthOpt.pad + ';padding-right:' + widthOpt.pad + ';';
   },
 

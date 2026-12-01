@@ -143,6 +143,6 @@ Page({
   },
 
   goAbout() {
-    wx.switchTab({ url: '/pages/about/about' });
+    wx.navigateTo({ url: '/pages/about/about' });
   },
 });
