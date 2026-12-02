@@ -155,38 +155,42 @@ function request(path, opts) {
 async function getJSON(path, opts) {
   const o = opts || {};
   const key = cacheKey(path);
-  const cached = readCache(key);
+  const raw = readCache(key);
+  let cached = null;
+  if (raw) {
+    try { cached = JSON.parse(raw); } catch (e) { /* 无效副本需重新下载。 */ }
+  }
   const age = cacheAge(key);
 
   // 本地副本够新，直接用
   if (cached && !o.forceRefresh && o.maxAgeMs && age < o.maxAgeMs) {
-    return { data: JSON.parse(cached), fromCache: true, stale: false, etag: '' };
+    return { data: cached, fromCache: true, stale: false, etag: '' };
   }
 
   const etags = store.getEtags();
-  const etag = etags[path] || '';
+  const etag = cached ? etags[path] : '';
   let res;
   try {
     res = await request(path, { etag: etag, timeout: o.timeout });
   } catch (err) {
     if (cached) {
-      return { data: JSON.parse(cached), fromCache: true, stale: true, etag: etag, error: err };
+      return { data: cached, fromCache: true, stale: true, etag: etag, error: err };
     }
     throw err;
   }
 
   // 304：服务端说没变，用本地副本
   if (res.notModified && cached) {
-    return { data: JSON.parse(cached), fromCache: true, stale: false, etag: res.etag || etag };
+    return { data: cached, fromCache: true, stale: false, etag: res.etag || etag };
   }
 
   const text = res.text;
   let data;
   try {
     data = JSON.parse(text);
-  } catch (e) {
+  } catch (err) {
     if (cached) {
-      return { data: JSON.parse(cached), fromCache: true, stale: true, etag: etag, error: err };
+      return { data: cached, fromCache: true, stale: true, etag: etag, error: err };
     }
     throw new Error('数据格式异常');
   }

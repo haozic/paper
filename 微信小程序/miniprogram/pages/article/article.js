@@ -146,7 +146,7 @@ Page({
       if (this.data.loading) this.setData({ showLoadingHint: true });
     }, 650);
     try {
-      const metaRes = await net.getJSON(conf.metaUrl, { timeout: 30000 });
+      const metaRes = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000 });
       const meta = metaRes.data || [];
       const pos = meta.findIndex((a) => a && a.u === this.data.url);
       if (pos < 0) {
@@ -166,7 +166,7 @@ Page({
       let body = '';
       let stale = false;
       if (article.h) {
-        const shardRes = await net.getJSON(conf.issuesBase + '/' + article.y + '-' + article.i + '.json', { timeout: 30000 });
+        const shardRes = await net.getJSON(conf.issuesBase + '/' + article.y + '-' + article.i + '.json', { timeout: 30000, maxAgeMs: 300000 });
         stale = !!shardRes.stale;
         body = (shardRes.data && shardRes.data[this.data.url]) || '';
       }
@@ -253,6 +253,7 @@ Page({
 
   onPageScroll(e) {
     this.currentScrollTop = e.scrollTop;
+    this.hasScrolled = true;
     if (!this.contentHeight) {
       this.measure();
       return;
@@ -272,13 +273,27 @@ Page({
     if (progress !== this.data.progress || showBackTop !== this.data.showBackTop) {
       this.setData({ progress: progress, showBackTop: showBackTop });
     }
-    store.saveReadPosition(this.data.url, ratio);
+    if (this.hasScrolled) {
+      this.pendingRatio = ratio;
+      if (!this.positionTimer) this.positionTimer = setTimeout(() => this.flushPosition(), 1500);
+    }
+  },
+
+  flushPosition() {
+    clearTimeout(this.positionTimer);
+    this.positionTimer = null;
+    if (this.pendingRatio == null || !this.data.article.t) return;
+    store.saveReadPosition(this.data.url, this.pendingRatio, this.data.mag, this.data.article.t);
+    this.pendingRatio = null;
+  },
+
+  onHide() {
+    this.flushPosition();
   },
 
   onUnload() {
     clearTimeout(this.loadingHintTimer);
-    // 离开时记一次位置
-    store.saveReadPosition(this.data.url, (this.data.progress || 0) / 100);
+    this.flushPosition();
   },
 
   /* ===== 底部操作 ===== */

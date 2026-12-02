@@ -178,10 +178,10 @@ function getPositions() {
  * @param {string} url 文章地址
  * @param {number} ratio 阅读比例 0~1
  */
-function saveReadPosition(url, ratio) {
+function saveReadPosition(url, ratio, mag, title) {
   if (!url) return;
   const all = getPositions();
-  all[url] = { ratio: Math.max(0, Math.min(1, ratio || 0)), ts: Date.now() };
+  all[url] = { ratio: Math.max(0, Math.min(1, ratio || 0)), ts: Date.now(), mag: mag, title: title };
   // 只保留最近 200 条，避免无限增长
   const keys = Object.keys(all);
   if (keys.length > 200) {

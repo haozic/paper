@@ -29,8 +29,8 @@
 .home-action image { width: 20px; height: 20px; }
 .home-action:active { background: rgba(255, 255, 255, .85); }
 
-/* 网页 .home-body 的 34px 20px 18px */
-.home-body { padding: 34px 20px 18px; }
+/* 搜索栏与首本封面之间留出一行间距。 */
+.home-body { padding: 20px 20px 18px; }
 
 /* 继续阅读：网页 .home-resume */
 .home-resume {
@@ -43,7 +43,7 @@
 .home-resume-progress { flex: none; margin-left: auto; color: var(--text-3); font-size: 11px; }
 
 /* 小程序首页的阅读视口更窄，封面控制在 260px 内，保留完整比例。 */
-.magazine-grid { display: flex; flex-direction: column; align-items: center; gap: 42px; }
+.magazine-grid { display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .magazine-card { width: 100%; max-width: 260px; display: flex; flex-direction: column; align-items: center; }
 
 /* 封面：网页 .mag-cover */
@@ -72,3 +72,8 @@
 .app-root.theme-dark .home-action { background: rgba(43, 48, 57, .74); border-color: var(--border); }
 .app-root.theme-dark .home-search-field { background: rgba(43, 48, 57, .74); border-color: var(--border); }
 .app-root.theme-dark .mag-cover { background: #fff; }
+
+@media (max-height: 700px) {
+  .magazine-card { max-width: 216px; }
+  .magazine-grid { gap: 20px; }
+}

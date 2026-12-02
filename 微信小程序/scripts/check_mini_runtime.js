@@ -264,6 +264,13 @@ async function main() {
     ok('C10 阅读进度写入', pos && Math.abs(pos.ratio - 0.42) < 1e-6);
     store.saveReadPosition('https://example.invalid/x.htm', 2);
     ok('C11 进度被夹在 0~1', store.getReadPosition('https://example.invalid/x.htm').ratio === 1);
+    const home = loadPage('pages/index/index.js');
+    const row = require(path.join(MINI, 'data/mini_index.js')).rows.find(item => item[0] === 'hqwg');
+    store.saveReadPosition(row[4], 0.47);
+    home.loadResume();
+    eq('C12 旧阅读记录恢复原刊', home.data.resume.mag, 'hqwg');
+    eq('C13 未收藏文章恢复标题', home.data.resume.title, row[3]);
+
   }
 
   /* ---------- 4. 目录页 ---------- */
@@ -495,6 +502,15 @@ async function main() {
     // 第二次是条件请求（带 If-None-Match），服务端回 304 不传正文
     ok('I4 第二次发的是条件请求', requestLog.length - before === 2, (requestLog.length - before) + ' 次');
     ok('I5 条件请求带了 ETag', conditionalRequests.length > 0, conditionalRequests.length + ' 次');
+    const originalRequest = wxMock.request;
+    try {
+      wxMock.request = opts => opts.success({ statusCode: 200, data: '{bad', header: {} });
+      const fallback = await net.getJSON('data/qs/meta.json');
+      ok('I6 异常响应回退有效缓存', fallback.stale && fallback.error instanceof SyntaxError && Array.isArray(fallback.data));
+    } finally {
+      wxMock.request = originalRequest;
+    }
+
   }
 
   /* ---------- 10. 封面首次下载与永久缓存 ---------- */

@@ -52,12 +52,17 @@ Page({
    * 载入某刊目录。
    * @param {string} mag 刊物代号
    */
-  async loadCatalog(mag) {
+  async loadCatalog(mag, forceRefresh) {
     const conf = MAGAZINES[mag];
     if (!conf) return;
-    this.setData({ loading: true, error: '' });
+    const requestId = (this.catalogRequest || 0) + 1;
+    this.catalogRequest = requestId;
+    clearTimeout(this.loadingTimer);
+    this.setData({ loading: true, showLoadingHint: false, error: '' });
+    this.loadingTimer = setTimeout(() => this.setData({ showLoadingHint: true }), 650);
     try {
-      const res = await net.getJSON(conf.metaUrl, { timeout: 30000 });
+      const res = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000, forceRefresh });
+      if (requestId !== this.catalogRequest) return;
       const meta = res.data || [];
       const years = search.buildCatalog(meta);
       // 默认展开第一年的第一期
@@ -76,11 +81,28 @@ Page({
         stale: !!res.stale,
       });
     } catch (err) {
+      if (requestId !== this.catalogRequest) return;
       this.setData({
         loading: false,
         error: (err && err.message) || '网络不可用，且本地没有缓存',
       });
+    } finally {
+      if (requestId === this.catalogRequest) clearTimeout(this.loadingTimer);
     }
+  },
+
+  onUnload() {
+    clearTimeout(this.loadingTimer);
+    this.catalogRequest++;
+  },
+
+  jumpYear(e) {
+    const index = Number(e.detail.value);
+    const year = this.data.years[index];
+    if (!year) return;
+    this.setData({ ['years[' + index + '].open']: true }, () => {
+      wx.pageScrollTo({ selector: '#year-' + year.year, duration: 200 });
+    });
   },
 
   toggleYear(e) {
@@ -128,7 +150,7 @@ Page({
   },
 
   onPullDownRefresh() {
-    this.loadCatalog(this.data.mag).then(() => {
+    this.loadCatalog(this.data.mag, true).then(() => {
       wx.stopPullDownRefresh();
     }).catch(() => {
       wx.stopPullDownRefresh();

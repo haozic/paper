@@ -98,16 +98,27 @@ Page({
       return;
     }
     keys.sort((a, b) => (positions[b].ts || 0) - (positions[a].ts || 0));
-    const url = keys[0];
-    const fav = store.getFavorites().filter((f) => f && f.url === url)[0];
-    const percent = Math.round((positions[url].ratio || 0) * 100);
-    this.setData({
-      resume: {
-        url: url,
-        title: fav ? fav.t : '上次读过的文章',
-        percent: percent,
-      },
-    });
+    for (const url of keys) {
+      const entry = positions[url];
+      if (entry.mag && entry.title && MAGAZINES[entry.mag]) {
+        this.setData({ resume: { url, mag: entry.mag, title: entry.title, percent: Math.round(entry.ratio * 100) } });
+        return;
+      }
+      const fav = store.getFavorites().filter((f) => f && f.url === url)[0];
+      const legacy = fav || require('../../data/mini_index.js').rows.find(row => row[4] === url);
+      if (!legacy) continue;
+      const percent = Math.round(entry.ratio * 100);
+      this.setData({
+        resume: {
+          url: url,
+          title: fav ? fav.t : legacy[3],
+          mag: fav ? fav.mag : legacy[0],
+          percent: percent,
+        },
+      });
+      return;
+    }
+    this.setData({ resume: null });
   },
 
   /**
@@ -132,9 +143,8 @@ Page({
 
   openResume() {
     if (!this.data.resume) return;
-    const app = getApp();
     wx.navigateTo({
-      url: '/pages/article/article?mag=' + (app.globalData.mag || 'qs') + '&url=' + encodeURIComponent(this.data.resume.url),
+      url: '/pages/article/article?mag=' + this.data.resume.mag + '&url=' + encodeURIComponent(this.data.resume.url),
     });
   },
 
