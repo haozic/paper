@@ -2,10 +2,18 @@ const store = require('../../utils/store.js');
 const { MAGAZINES } = require('../../utils/config.js');
 const tabbar = require('../../utils/tabbar.js');
 
+const nav = require('../../utils/nav.js');
+
 Page({
   data: {
     themeClass: '',
     favorites: [],
+    headingTop: 24,
+    headingRight: 108,
+  },
+
+  onResize() {
+    this.setData(nav.metrics());
   },
 
   onShow() {
@@ -20,7 +28,7 @@ Page({
       mag: f.mag || 'qs',
       magName: MAGAZINES[f.mag] ? MAGAZINES[f.mag].name : (f.mag || ''),
     }));
-    this.setData({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '', favorites: list });
+    this.setData(Object.assign(nav.metrics(), { themeClass: settings.theme === 'dark' ? 'theme-dark' : '', favorites: list }));
   },
 
   openArticle(e) {

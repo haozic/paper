@@ -238,6 +238,19 @@ button, input, textarea {
   gap: 8px;
   padding-left: 16px;
 }
+.page-heading-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .page-heading-sticky {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
 .page-heading-title {
   flex: 1;
   min-width: 0;

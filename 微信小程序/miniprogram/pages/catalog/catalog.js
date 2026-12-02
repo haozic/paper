@@ -104,7 +104,7 @@ Page({
     const year = this.data.years[index];
     if (!year) return;
     this.setData({ ['years[' + index + '].open']: true }, () => {
-      wx.pageScrollTo({ selector: '#year-' + year.year, duration: 200 });
+      wx.pageScrollTo({ selector: '#year-' + year.year, offsetTop: -(this.data.headingTop + 44 + 8), duration: 200 });
     });
   },
 

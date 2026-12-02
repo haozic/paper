@@ -6,11 +6,7 @@
   padding: 4rpx 4rpx 20rpx;
 }
 
-.fav-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text);
-}
+.favorites-page { padding: 16px 16px calc(90px + env(safe-area-inset-bottom)); }
 
 .fav-count {
   margin-left: 0;

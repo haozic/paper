@@ -1,7 +1,10 @@
 <view class="app-root {{themeClass}}">
-  <view class="page">
-    <view class="fav-head">
-      <text class="fav-count" wx:if="{{favorites.length}}">共 {{favorites.length}} 篇</text>
+  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
+    <text class="page-heading-title">收藏</text>
+  </view>
+  <view class="page favorites-page">
+    <view class="fav-head" wx:if="{{favorites.length}}">
+      <text class="fav-count">共 {{favorites.length}} 篇</text>
     </view>
 
     <view class="state" wx:if="{{!favorites.length}}">

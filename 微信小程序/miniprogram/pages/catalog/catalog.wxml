@@ -1,5 +1,5 @@
 <view class="app-root {{themeClass}}">
-  <view class="page-heading" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
+  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
     <text class="page-heading-title">{{magName}}</text>
     <view class="heading-actions">
       <view class="heading-action" bindtap="goSearch" aria-role="button" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
