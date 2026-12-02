@@ -30,7 +30,7 @@
     </view>
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
-      <view class="reading-paragraph" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}"><rich-text nodes="{{item.html}}" user-select="{{true}}"></rich-text></view>
+      <view class="reading-paragraph" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}"><rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text><rich-text nodes="{{item.html}}" user-select="{{true}}"></rich-text></view>
       <view class="ap-no-body" wx:if="{{!blocks.length}}">这篇文章暂无可读取的正文。</view>
     </view>
     <view class="reading-end-marker"></view>
@@ -50,13 +50,19 @@
     <view class="safe-bottom"></view>
   </block>
 
-  <view class="back-to-top" wx:if="{{showBackTop}}" bindtap="scrollToTop" aria-label="返回顶部">
+  <view class="back-to-top" wx:if="{{showBackTop && !(hitCount > 1)}}" bindtap="scrollToTop" aria-label="返回顶部">
     <image src="/assets/icons/up-gray.png" mode="aspectFit"></image>
     <text>{{progress}}%</text>
   </view>
 
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->
   <view class="reading-dock">
+    <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings}}">
+      <text class="find-word">{{findText}}</text><text>{{hitNumber}}/{{hitCount}}</text>
+      <button disabled="{{hitNumber === 1}}" data-step="-1" bindtap="stepHit" aria-label="上一处命中">↑</button>
+      <button disabled="{{hitNumber === hitCount}}" data-step="1" bindtap="stepHit" aria-label="下一处命中">↓</button>
+      <button bindtap="closeFind" aria-label="关闭文内查找">×</button>
+    </view>
     <view class="ap-nav">
       <view class="dock-item" bindtap="goHome">
         <image class="dock-icon" src="/assets/icons/home-gray.png" mode="aspectFit"></image>

@@ -43,6 +43,7 @@ Page({
     metaText: '',
     words: 0,
     blocks: [],
+    findText: '', hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '',
     bodyStyle: '',
     rootStyle: '',
     loading: true,
@@ -83,6 +84,9 @@ Page({
     this.savedPosition = pos;
     this.directEntry = query && (query.resume === '1' || /^\d+$/.test(query.paragraph));
     if (query && /^\d+$/.test(query.paragraph)) {
+      if (query.find) {
+        try { this.keyword = decodeURIComponent(query.find); } catch (e) { this.keyword = query.find; }
+      }
       this.entryPosition = { anchor: { id: Number(query.paragraph), fraction: 0 } };
     } else if (query && query.resume === '1') {
       this.entryPosition = pos;
@@ -230,6 +234,8 @@ Page({
       indent: s.indent,
       headingColor: s.theme === 'dark' ? '#b03838' : '#8b0000',
     });
+    this.cleanBlocks = out.blocks;
+    this.hits = render.indexMatches(out.blocks, this.keyword);
     const words = out.words || this.data.words;
     const parts = [issueLabel(article.y, article.i)];
     if (article.s) parts.push(article.s);
@@ -238,12 +244,39 @@ Page({
       parts.push('约 ' + words + ' 字');
       parts.push('约 ' + Math.max(1, Math.round(words / 400)) + ' 分钟');
     }
-    this.setData({ blocks: out.blocks, words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
+    this.setData({ blocks: out.blocks.map((b) => ({ id: b.id, html: b.html })), hitCount: this.hits.length, findText: this.keyword || '', words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
     wx.nextTick(() => this.measure());
     (this.layoutTimers || []).forEach(clearTimeout);
+    if (this.hits.length) this.selectHit(Math.min(this.hits.length - 1, Math.max(0, this.data.hitNumber - 1)));
     // 含图片的正文分阶段校准；手动触屏后只更新尺寸，不抢回滚动位置。
     this.layoutTimers = /<img\b/i.test(out.html) ? [450, 1800, 4500].map((delay) =>
       setTimeout(() => this.measure(), delay)) : [];
+  },
+
+  selectHit(index) {
+    const hit = this.hits[index];
+    if (!hit) return;
+    const block = this.cleanBlocks[hit.blockIndex];
+    const markup = render.markMatch(block.html, hit);
+    const patch = { hitBlock: block.id, hitPrefix: markup.prefix, hitNumber: index + 1 };
+    const previous = this.hits[this.data.hitNumber - 1];
+    if (previous && previous.blockIndex !== hit.blockIndex) {
+      patch['blocks[' + previous.blockIndex + '].html'] = this.cleanBlocks[previous.blockIndex].html;
+    }
+    patch['blocks[' + hit.blockIndex + '].html'] = markup.marked;
+    this.entryPosition = { anchor: { id: block.id, fraction: 0 }, searchHit: true };
+    this.setData(patch, () => this.measure());
+  },
+
+  stepHit(e) {
+    this.selectHit(this.data.hitNumber - 1 + Number(e.currentTarget.dataset.step));
+  },
+
+  closeFind() {
+    this.entryPosition = null;
+    this.keyword = '';
+    this.hits = [];
+    this.setData({ blocks: this.cleanBlocks.map((b) => ({ id: b.id, html: b.html })), hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '' });
   },
 
   /** 以正文末尾为阅读终点；相关阅读不计入文章进度。 */
@@ -259,6 +292,7 @@ Page({
       .select('.reading-end-marker').boundingClientRect()
       .selectViewport().scrollOffset()
       .selectAll('.reading-paragraph').boundingClientRect()
+      .select('.hit-probe').boundingClientRect()
       .exec(function (result) {
         that._measuring = false;
         const marker = result && result[0];
@@ -269,7 +303,11 @@ Page({
           id: Number(rect.id.slice(5)), top: rect.top + viewport.scrollTop, height: rect.height,
         }));
         that.updateProgress(viewport.scrollTop);
-        if (that.entryPosition) that.scrollToPosition(that.entryPosition, viewport.scrollTop);
+        if (that.entryPosition && that.entryPosition.searchHit && result[3]) {
+          const margin = that.data.fontSize * (that.data.lineHeight + 1.25);
+          const top = Math.max(0, result[3].bottom + viewport.scrollTop - margin - that.data.navTop - 24);
+          if (Math.abs(top - viewport.scrollTop) > 2) wx.pageScrollTo({ scrollTop: top, duration: 0 });
+        } else if (that.entryPosition) that.scrollToPosition(that.entryPosition, viewport.scrollTop);
         if (that.measureAgain) {
           that.measureAgain = false;
           that.measure();

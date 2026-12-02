@@ -382,7 +382,7 @@ Page({
     const { url, mag } = e.currentTarget.dataset;
     const m = mag || this.data.scope;
     const passage = this.passages[url];
-    const target = passage ? '&paragraph=' + passage.id : '';
+    const target = passage ? '&find=' + encodeURIComponent(passage.match) + '&paragraph=' + passage.id : '';
     wx.navigateTo({ url: '/pages/article/article?mag=' + m + '&url=' + encodeURIComponent(url) + target });
   },
 });

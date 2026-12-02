@@ -224,6 +224,54 @@ function snippet(body, max) {
   return plain.length > n ? plain.slice(0, n) + '…' : plain;
 }
 
+// 在已消毒的 HTML 文本节点间查找，保留内联格式，不匹配属性或地址。
+function indexMatches(blocks, keyword) {
+  const hits = [];
+  if (!keyword) return hits;
+  const needle = keyword.trim().replace(/\s+/g, ' ');
+  if (!needle) return hits;
+  const literal = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(literal, 'gi');
+  const entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
+  blocks.forEach((block, blockIndex) => {
+    const encoded = block.html.replace(/<[^>]*>/g, '');
+    const boundaries = [0];
+    let visible = '';
+    encoded.replace(/&(?:amp|lt|gt|quot);|\s+|[\s\S]/g, (part, offset) => {
+      visible += entities[part] || (/^\s/.test(part) ? ' ' : part);
+      boundaries.push(offset + part.length);
+      return part;
+    });
+    let match;
+    while ((match = pattern.exec(visible)) !== null) {
+      hits.push({ blockIndex, start: boundaries[match.index], end: boundaries[pattern.lastIndex] });
+    }
+  });
+  return hits;
+}
+
+function markMatch(html, hit) {
+  let offset = 0;
+  let marked = '';
+  let prefix = '';
+  for (const token of html.split(/(<[^>]*>)/g)) {
+    if (token.startsWith('<')) {
+      marked += token;
+      if (offset < hit.end || token.startsWith('</')) prefix += token;
+      continue;
+    }
+    const from = Math.max(0, hit.start - offset);
+    const to = Math.min(token.length, hit.end - offset);
+    if (from < to) {
+      marked += token.slice(0, from) + '<span style="background-color:#ffd86b;color:#342800;">' +
+        token.slice(from, to) + '</span>' + token.slice(to);
+    } else marked += token;
+    prefix += token.slice(0, Math.max(0, to));
+    offset += token.length;
+  }
+  return { marked, prefix };
+}
+
 module.exports = {
   SAFE_TAG_NAMES,
   SAFE_ATTRS,
@@ -232,5 +280,7 @@ module.exports = {
   isChineseHeading,
   renderBody,
   findPassage,
+  indexMatches,
+  markMatch,
   snippet,
 };
