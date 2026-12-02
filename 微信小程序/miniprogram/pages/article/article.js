@@ -245,6 +245,7 @@ Page({
     const s = store.getReadingSettings();
     const out = render.renderBody(body, {
       title: article.t,
+      author: article.a,
       indent: s.indent,
       headingColor: s.theme === 'dark' ? '#b03838' : '#8b0000',
     });
@@ -318,7 +319,7 @@ Page({
         }));
         that.updateProgress(viewport.scrollTop);
         if (that.entryPosition && that.entryPosition.searchHit && result[3]) {
-          const margin = that.data.fontSize * (that.data.lineHeight + 1.25);
+          const margin = that.data.fontSize * (that.data.lineHeight + (that.data.indent ? 0.67 : 0.9));
           const top = Math.max(0, result[3].bottom + viewport.scrollTop - margin - that.data.navTop - 24);
           if (Math.abs(top - viewport.scrollTop) > 2) wx.pageScrollTo({ scrollTop: top, duration: 0 });
         } else if (that.entryPosition) that.scrollToPosition(that.entryPosition, viewport.scrollTop);

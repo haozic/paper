@@ -131,9 +131,9 @@ function renderBody(body, opts) {
   const headingColor = /^#[0-9a-f]{6}$/i.test(o.headingColor || '') ? o.headingColor : '#8b0000';
   // 缩进为 0 时不写 text-indent，输出更干净
   const indentStyle = indent ? 'text-indent:' + indent + 'em;' : '';
-  const paragraphStyle = 'margin:0 0 1.25em;text-align:justify;' + indentStyle;
-  const headingStyle = 'margin:2em 0 .5em;font-weight:700;text-align:left;color:' + headingColor + ';' + indentStyle;
-  const subheadingStyle = 'margin:1.1em 0 .5em;font-weight:700;text-align:left;' + indentStyle;
+  const paragraphStyle = 'margin:0 0 ' + (indent ? '.67em' : '.9em') + ';text-align:justify;' + indentStyle;
+  const headingStyle = 'margin:2em 0 .5em;font-weight:700;text-align:left;color:' + headingColor + ';';
+  const subheadingStyle = 'margin:1.1em 0 .5em;font-weight:700;text-align:left;';
   if (!body) return { blocks: [], html: '', plain: '', words: 0 };
 
   const blocks = [];
@@ -154,17 +154,26 @@ function renderBody(body, opts) {
       return processInline(raw);
     }
 
-    if (raw.startsWith('### ')) {
-      return '<p class="md-subheading" style="' + subheadingStyle + '">' +
-        processInline(raw.substring(4)) + '</p>';
+    function heading(text, primary) {
+      const marker = text.match(/^([一二三四五六七八九十百]+、|[（(][一二三四五六七八九十百]+[）)])/);
+      const hanging = marker ? marker[0].length : 0;
+      const inset = indent + hanging;
+      const style = (primary ? headingStyle + 'font-size:1.1em;' : subheadingStyle) +
+        (inset ? 'padding-left:' + inset + 'em;' : '') + (hanging ? 'text-indent:-' + hanging + 'em;' : '');
+      return '<p class="' + (primary ? 'md-heading' : 'md-subheading') + '" style="' + style + '">' + processInline(text) + '</p>';
     }
-    if (raw.startsWith('## ')) {
-      return '<p class="md-heading" style="' + headingStyle + 'font-size:1.1em;">' +
-        processInline(raw.substring(3)) + '</p>';
-    }
-    if (raw.startsWith('# ')) {
-      return '<p class="md-heading" style="' + headingStyle + 'font-size:1.1em;">' +
-        processInline(raw.substring(2)) + '</p>';
+
+    const markdown = raw.match(/^(#{1,3})\s+([\s\S]+)$/);
+    if (markdown) return heading(markdown[2], markdown[1].length < 3);
+
+    const centered = raw.match(/^<(div|p)\b[^>]*(?:text-align:\s*center|align=["']center["'])[^>]*>([\s\S]+)<\/\1>$/i);
+    if (centered) {
+      const inner = centered[2].trim();
+      const label = inner.replace(/^(?:\*\*|<strong>|<b>)([\s\S]+?)(?:\*\*|<\/strong>|<\/b>)$/i, '$1');
+      const caption = /^(?:◎|图[：:片注]|[（(]?(?:19|20)\d{2}年)|(?:供图|摄|摄影|制图)[。）)]?$/.test(label);
+      const byline = o.author && label.replace(/\s/g, '') === o.author.replace(/\s/g, '');
+      if (!caption && !byline && !/[<>]/.test(label) && (label !== inner || isChineseHeading(label))) raw = label !== inner ? '**' + label + '**' : label;
+      else return processInline(raw);
     }
 
     // 块级 HTML 段落直接输出
@@ -177,30 +186,17 @@ function renderBody(body, opts) {
     const strongOnly = processed.startsWith('<strong>') && processed.endsWith('</strong>') &&
       processed.indexOf('<strong>') === processed.lastIndexOf('<strong>');
 
-    if (strongOnly) {
-      const label = raw.slice(2, -2).trim();
-      const heading = label.length <= 70 && !/[。！？]$/.test(label);
-      if (heading) {
-        return '<p class="md-heading" style="' + headingStyle + 'font-size:1.1em;">' + processed + '</p>';
-      } else if (label.length <= 70 || /^【\s*(摘\s*要|关键词)/.test(label)) {
-        return '<p class="md-subheading" style="' + subheadingStyle + '">' + processed + '</p>';
-      } else {
-        // 旧网页有时把小标题和整段正文塞进同一个 <strong>，只保留开头短句的强调
-        const lead = label.match(/^(.{2,45}?[。！？：:])(.{20,})$/);
-        return '<p style="' + paragraphStyle + '">' + (lead
-          ? '<strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2])
-          : processInline(label)) + '</p>';
+    const label = strongOnly ? raw.replace(/^(?:\*\*|<strong>)([\s\S]*)(?:\*\*|<\/strong>)$/, '$1') : raw;
+    const summary = /^([一二三四五六七八九十]+是)/.test(label);
+    if (strongOnly || isChineseHeading(label) || summary) {
+      const lead = label.match(/^(.{2,60}?[。！？：:])([\s\S]+)$/);
+      if (lead) return '<p style="' + paragraphStyle + '"><strong>' + processInline(lead[1]) +
+        '</strong>' + processInline(lead[2]) + '</p>';
+      if (label.length <= 70 && (!summary || strongOnly)) {
+        const secondary = /^[（(]|^【|[。！？]$/.test(label);
+        return heading(label, !secondary);
       }
-    }
-
-    if (isChineseHeading(raw)) {
-      const lead = raw.length > 90 && raw.match(/^(.{2,60}?[。！？：:])(.{20,})$/);
-      if (lead) {
-        return '<p style="' + paragraphStyle + '"><strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2]) + '</p>';
-      } else {
-        return '<p class="' + (raw.length <= 90 ? 'md-subheading' : '') + '" style="' +
-          (raw.length <= 90 ? subheadingStyle : paragraphStyle) + '">' + processed + '</p>';
-      }
+      return '<p style="' + paragraphStyle + '">' + processInline(label) + '</p>';
     }
 
     return '<p style="' + paragraphStyle + '">' + processed + '</p>';
