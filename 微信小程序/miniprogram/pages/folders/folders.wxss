@@ -1,0 +1,14 @@
+.page { max-width: 600px; margin: auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+.bar, .row, .actions { display: flex; align-items: center; gap: 10px; }
+.bar, .row { justify-content: space-between; }
+.bar { margin: 0 0 14px; color: var(--text-2); }
+.row, .material { padding: 14px 16px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.row .meta { flex-shrink: 0; }
+label.row { justify-content: flex-start; }
+.folder-title { margin: 12px 0 18px; font-size: 23px; font-weight: 650; overflow-wrap: anywhere; }
+.meta { font-size: 13px; color: var(--text-2); }
+.note { margin-top: 12px; padding-left: 10px; border-left: 2px solid var(--primary); white-space: pre-wrap; }
+.actions { margin-top: 10px; }
+button.btn { margin: 0; font-size: 14px; }
+button.btn::after { border: 0; }
+.danger { color: var(--primary); }

@@ -1,6 +1,7 @@
 <view class="app-root {{themeClass}}">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
     <text class="page-heading-title">收藏</text>
+    <view class="fav-manage" bindtap="openFolders" aria-role="button">材料夹</view>
   </view>
   <view class="page favorites-page">
     <view class="fav-head" wx:if="{{favorites.length}}">

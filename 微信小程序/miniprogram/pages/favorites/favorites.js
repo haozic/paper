@@ -32,6 +32,10 @@ Page({
     this.setData(Object.assign(nav.metrics(), { themeClass: settings.theme === 'dark' ? 'theme-dark' : '', favorites: list, managing: false }));
   },
 
+  openFolders() {
+    wx.navigateTo({ url: '/pages/folders/folders' });
+  },
+
   toggleManage() {
     this.setData({ managing: !this.data.managing });
   },

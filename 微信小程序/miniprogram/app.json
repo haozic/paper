@@ -5,6 +5,7 @@
     "pages/article/article",
     "pages/search/search",
     "pages/favorites/favorites",
+    "pages/folders/folders",
     "pages/about/about"
   ],
   "window": {
