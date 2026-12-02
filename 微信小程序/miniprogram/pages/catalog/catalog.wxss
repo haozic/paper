@@ -4,16 +4,15 @@
      .year-block / .yb-header / .ir-header / .sec-group / .sg-title / .art-item）。 */
 
 /* 顶栏：网页 .sidebar-header 的 16px 左右内边距 */
-.cat-header { position: relative; padding: 0 16px; }
-.cat-top { display: flex; align-items: center; height: 44px; }
+.cat-header { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
 .cat-title {
   flex: 1 1 auto; min-width: 0; overflow: hidden; margin: 0;
-  color: var(--text); font-size: 19px; font-weight: 650; line-height: 1.4;
+  color: var(--text); font-size: 25px; font-weight: 650; line-height: 1.3;
   text-overflow: ellipsis; white-space: nowrap;
 }
 
 /* 右上角动作：网页 .header-search-btn / .header-about-btn 同款玻璃圆钮 */
-.cat-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 48px; margin-top: 3px; }
+.cat-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0; }
 .cat-action {
   display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
   border: 1px solid var(--glass-border); border-radius: 14px;

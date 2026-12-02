@@ -1,21 +1,27 @@
-<view class="app-root {{themeClass}}">
+<view class="app-root about-root {{themeClass}}">
   <view class="page about-page">
-    <text class="about-title">党内刊物</text>
-    <text class="updated">最近一次数据采集更新于 {{updated}}</text>
-    <view class="section-title">收录与来源</view>
-    <view class="card about-list">
+    <view class="glass-block update-block">
+      <text class="block-label">最近一次数据采集</text>
+      <text class="update-date">{{updated}}</text>
+    </view>
+
+    <view class="group-label">收录与来源</view>
+    <view class="glass-block about-list">
       <view class="about-row" wx:for="{{mags}}" wx:key="key">
-        <view class="row-head"><text class="about-mag">{{item.name}}</text>
-        <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text></view>
+        <view class="row-head">
+          <text class="about-mag">{{item.name}}</text>
+          <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text>
+        </view>
         <text class="range">{{item.range}}</text>
         <text class="source" user-select="true">{{item.publisher}} · {{item.source}}</text>
       </view>
     </view>
 
-    <view class="section-title">本地存储</view>
-    <button class="cache-button" hover-class="cache-pressed" bindtap="clearCache">清除本地缓存</button>
-    <text class="about-note">清除已下载的目录、正文、检索索引和封面。收藏、阅读进度和设置会保留。</text>
-
+    <view class="group-label">本地存储</view>
+    <view class="glass-block cache-block">
+      <button class="cache-button" hover-class="cache-pressed" bindtap="clearCache">清除本地缓存</button>
+      <text class="about-note">清理已下载的目录、正文、索引和封面。收藏、进度及阅读设置会保留。</text>
+    </view>
     <text class="about-footer">仅供学习研究，版权归原刊所有。</text>
   </view>
 </view>

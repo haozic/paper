@@ -19,7 +19,8 @@ function metrics(fallbackRight) {
   if (capsule && capsule.left) {
     right = Math.max(0, width - capsule.left + 8);
   }
-  return { navTop: top, navRight: right };
+  const navBottom = capsule && capsule.bottom > top ? capsule.bottom : top + 44;
+  return { navTop: top, navRight: right, navBottom };
 }
 
 module.exports = { metrics };

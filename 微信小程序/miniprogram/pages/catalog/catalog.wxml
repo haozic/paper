@@ -1,8 +1,6 @@
 <view class="app-root {{themeClass}}">
-  <view class="cat-header" style="padding-top:{{navTop}}px;">
-    <view class="cat-top">
-      <text class="cat-title">{{magName}}</text>
-    </view>
+  <view class="cat-header" style="padding-top:calc({{navBottom}}px + 12px);">
+    <text class="cat-title">{{magName}}</text>
     <view class="cat-actions">
       <view class="cat-action" bindtap="goSearch" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
       <view class="cat-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
