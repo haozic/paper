@@ -44,7 +44,7 @@ function sanitizeTag(tag) {
       attrs += ' ' + key + '="' + (name === 'img' && key === 'src' ? imageUrl(am[2]) : am[2]) + '"';
     }
   }
-  if (name === 'img') attrs += ' style="display:block;max-width:100%;height:auto;margin:1.2em auto;"';
+  if (name === 'img') attrs += ' style="display:block;max-width:100%;height:auto;margin:16px auto;border-radius:12px;"';
   const selfClose = tag.endsWith('/>') ? ' /' : '';
   return '<' + name + attrs + selfClose + '>';
 }
@@ -65,7 +65,7 @@ function processInline(text) {
     let s = escapeHtml(part);
     // 图片要在链接之前处理
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => {
-      return '<img src="' + imageUrl(url) + '" alt="' + alt + '" style="display:block;max-width:100%;height:auto;margin:1.2em auto;" />';
+      return '<img src="' + imageUrl(url) + '" alt="' + alt + '" style="display:block;max-width:100%;height:auto;margin:16px auto;border-radius:12px;" />';
     });
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, url) => {
       return '<a href="' + url + '">' + txt + '</a>';
@@ -92,7 +92,7 @@ function isChineseHeading(text) {
  * 把正文渲染成 rich-text 的 HTML。
  *
  * @param {string} body 正文文本
- * @param {object} opts {title, indent}
+ * @param {object} opts {title, indent, headingColor}
  *   title：文章标题。来源页会把标题重复放进正文首段，这里按标题去掉重复的那段。
  *   indent：首行缩进（em），0 表示不缩进。
  * @returns {object} {html, plain, words}
@@ -101,8 +101,12 @@ function renderBody(body, opts) {
   const o = opts || {};
   const indent = o.indent === undefined ? 2 : o.indent;
   const title = o.title || '';
+  const headingColor = /^#[0-9a-f]{6}$/i.test(o.headingColor || '') ? o.headingColor : '#8b0000';
   // 缩进为 0 时不写 text-indent，输出更干净
   const indentStyle = indent ? 'text-indent:' + indent + 'em;' : '';
+  const paragraphStyle = 'margin:0 0 1.25em;text-align:justify;' + indentStyle;
+  const headingStyle = 'margin:2em 0 .5em;font-weight:700;text-align:left;color:' + headingColor + ';' + indentStyle;
+  const subheadingStyle = 'margin:1.1em 0 .5em;font-weight:700;text-align:left;' + indentStyle;
   if (!body) return { html: '', plain: '', words: 0 };
 
   let md = String(body).replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n{3,}/g, '\n\n');
@@ -126,17 +130,17 @@ function renderBody(body, opts) {
     }
 
     if (raw.startsWith('### ')) {
-      html += '<p class="md-subheading" style="font-weight:700;text-align:left;margin:0.9em 0 0.5em;' + indentStyle + '">' +
+      html += '<p class="md-subheading" style="' + subheadingStyle + '">' +
         processInline(raw.substring(4)) + '</p>';
       return;
     }
     if (raw.startsWith('## ')) {
-      html += '<p class="md-heading" style="font-weight:700;text-align:left;margin:1.2em 0 0.5em;font-size:1.08em;' + indentStyle + '">' +
+      html += '<p class="md-heading" style="' + headingStyle + 'font-size:17px;">' +
         processInline(raw.substring(3)) + '</p>';
       return;
     }
     if (raw.startsWith('# ')) {
-      html += '<p class="md-heading" style="font-weight:700;text-align:left;margin:1.2em 0 0.5em;font-size:1.15em;' + indentStyle + '">' +
+      html += '<p class="md-heading" style="' + headingStyle + 'font-size:18px;">' +
         processInline(raw.substring(2)) + '</p>';
       return;
     }
@@ -156,13 +160,13 @@ function renderBody(body, opts) {
       const label = raw.slice(2, -2).trim();
       const heading = label.length <= 70 && !/[。！？]$/.test(label);
       if (heading) {
-        html += '<p class="md-heading" style="font-weight:700;text-align:left;margin:1.2em 0 0.5em;font-size:1.15em;' + indentStyle + '">' + processed + '</p>';
+        html += '<p class="md-heading" style="' + headingStyle + 'font-size:1.15em;">' + processed + '</p>';
       } else if (label.length <= 70 || /^【\s*(摘\s*要|关键词)/.test(label)) {
-        html += '<p class="md-subheading" style="font-weight:700;text-align:left;margin:0.9em 0 0.5em;' + indentStyle + '">' + processed + '</p>';
+        html += '<p class="md-subheading" style="' + subheadingStyle + '">' + processed + '</p>';
       } else {
         // 旧网页有时把小标题和整段正文塞进同一个 <strong>，只保留开头短句的强调
         const lead = label.match(/^(.{2,45}?[。！？：:])(.{20,})$/);
-        html += '<p style="margin:0 0 1.1em;' + indentStyle + '">' + (lead
+        html += '<p style="' + paragraphStyle + '">' + (lead
           ? '<strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2])
           : processInline(label)) + '</p>';
       }
@@ -172,14 +176,15 @@ function renderBody(body, opts) {
     if (isChineseHeading(raw)) {
       const lead = raw.length > 90 && raw.match(/^(.{2,60}?[。！？：:])(.{20,})$/);
       if (lead) {
-        html += '<p style="margin:0 0 1.1em;' + indentStyle + '"><strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2]) + '</p>';
+        html += '<p style="' + paragraphStyle + '"><strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2]) + '</p>';
       } else {
-        html += '<p style="margin:0 0 1.1em;' + indentStyle + '">' + processed + '</p>';
+        html += '<p class="' + (raw.length <= 90 ? 'md-subheading' : '') + '" style="' +
+          (raw.length <= 90 ? subheadingStyle : paragraphStyle) + '">' + processed + '</p>';
       }
       return;
     }
 
-    html += '<p style="margin:0 0 1.1em;' + indentStyle + '">' + processed + '</p>';
+    html += '<p style="' + paragraphStyle + '">' + processed + '</p>';
   });
 
   const plain = String(body).replace(/<[^>]*>/g, '');

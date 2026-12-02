@@ -40,11 +40,13 @@ Page({
     sourceUrl: '',
     article: {},
     issueLabel: '',
+    metaText: '',
     words: 0,
     html: '',
     bodyStyle: '',
     rootStyle: '',
     loading: true,
+    showLoadingHint: false,
     error: '',
     stale: false,
     progress: 0,
@@ -138,13 +140,18 @@ Page({
       this.setData({ loading: false, error: '未知刊物' });
       return;
     }
-    this.setData({ loading: true, error: '' });
+    clearTimeout(this.loadingHintTimer);
+    this.setData({ loading: true, showLoadingHint: false, error: '' });
+    this.loadingHintTimer = setTimeout(() => {
+      if (this.data.loading) this.setData({ showLoadingHint: true });
+    }, 650);
     try {
       const metaRes = await net.getJSON(conf.metaUrl, { timeout: 30000 });
       const meta = metaRes.data || [];
       const pos = meta.findIndex((a) => a && a.u === this.data.url);
       if (pos < 0) {
-        this.setData({ loading: false, error: '目录里找不到这篇文章，可能内容已更新' });
+        clearTimeout(this.loadingHintTimer);
+        this.setData({ loading: false, showLoadingHint: false, error: '目录里找不到这篇文章，可能内容已更新' });
         return;
       }
       const article = meta[pos];
@@ -183,10 +190,10 @@ Page({
         related: rel,
         issueArticles: issueList.map((a, i) => ({ url: a.u, t: a.t, n: twoDigits(i + 1) })),
         faved: store.isFavorite(this.data.url),
-        loading: false,
         stale: stale,
       });
       this.setData({ rawBody: body });
+      clearTimeout(this.loadingHintTimer);
       this.renderBody(body, article);
       wx.setNavigationBarTitle({ title: '阅读' });
       wx.nextTick(() => this.measure());
@@ -197,7 +204,8 @@ Page({
         this.setData({ resume: { percent: Math.round(pos2.ratio * 100) } });
       }
     } catch (err) {
-      this.setData({ loading: false, error: (err && err.message) || '网络不可用，且本地没有缓存' });
+      clearTimeout(this.loadingHintTimer);
+      this.setData({ loading: false, showLoadingHint: false, error: (err && err.message) || '网络不可用，且本地没有缓存' });
     }
   },
 
@@ -208,8 +216,20 @@ Page({
    */
   renderBody(body, article) {
     const s = store.getReadingSettings();
-    const out = render.renderBody(body, { title: article.t, indent: s.indent });
-    this.setData({ html: out.html, words: out.words || this.data.words });
+    const out = render.renderBody(body, {
+      title: article.t,
+      indent: s.indent,
+      headingColor: s.theme === 'dark' ? '#b03838' : '#8b0000',
+    });
+    const words = out.words || this.data.words;
+    const parts = [issueLabel(article.y, article.i)];
+    if (article.s) parts.push(article.s);
+    if (article.a) parts.push(article.a);
+    if (words) {
+      parts.push('约 ' + words + ' 字');
+      parts.push('约 ' + Math.max(1, Math.round(words / 400)) + ' 分钟');
+    }
+    this.setData({ html: out.html, words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
     wx.nextTick(() => this.measure());
   },
 
@@ -256,6 +276,7 @@ Page({
   },
 
   onUnload() {
+    clearTimeout(this.loadingHintTimer);
     // 离开时记一次位置
     store.saveReadPosition(this.data.url, (this.data.progress || 0) / 100);
   },

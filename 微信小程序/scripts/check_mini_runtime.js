@@ -223,6 +223,11 @@ async function main() {
     const officialImg = render.processInline('![](http://www.qstheory.cn/a.jpg)');
     ok('A11 求是官网旧图片地址升级为 HTTPS', officialImg.indexOf('src="https://www.qstheory.cn/a.jpg"') >= 0);
     ok('A12 正文图片限制在阅读栏内', officialImg.indexOf('max-width:100%') >= 0);
+    const headings = render.renderBody('# 大标题\n\n### 小标题\n\n一、编号标题\n\n正文段落', { indent: 2, headingColor: '#8b0000' });
+    ok('A13 大标题使用网页版红色', headings.html.indexOf('color:#8b0000') >= 0);
+    ok('A14 小标题保持正文颜色', /class="md-subheading"/.test(headings.html));
+    ok('A15 编号标题识别为小标题', (headings.html.match(/class="md-subheading"/g) || []).length === 2);
+    ok('A16 正文段距对齐网页版', headings.html.indexOf('margin:0 0 1.25em') >= 0);
   }
 
   /* ---------- 2. 工具函数 ---------- */
@@ -418,6 +423,8 @@ async function main() {
     ok('G2 正文渲染出段落', page.data.html.indexOf('<p') >= 0);
     ok('G3 字数统计为正', page.data.words > 0, page.data.words + ' 字');
     ok('G4 有期号', page.data.issueLabel.indexOf('年') >= 0, page.data.issueLabel);
+    ok('G4b 刊期与作者在同一元信息区', page.data.metaText.indexOf(page.data.issueLabel) === 0 && (!target.a || page.data.metaText.indexOf(target.a) >= 0));
+    eq('G4c 正文载入完成后隐藏加载提示', page.data.showLoadingHint, false);
     ok('G5 有上一篇', page.data.prevUrl !== '', page.data.prevTitle);
     ok('G6 有下一篇', page.data.nextUrl !== '', page.data.nextTitle);
     ok('G7 有相关阅读', page.data.related.length > 0, page.data.related.length + ' 条');

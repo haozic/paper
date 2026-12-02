@@ -4,9 +4,12 @@
     <view class="read-progress-fill" style="width:{{progress}}%"></view>
   </view>
 
-  <view class="state" wx:if="{{loading}}">
-    <text class="state-title">正文加载中…</text>
-    <text>首次阅读需要下载该期正文，之后可离线阅读</text>
+  <view class="article-pending" wx:if="{{loading}}" style="padding-top:{{navTop + 68}}px;">
+    <view wx:if="{{showLoadingHint}}">
+      <text class="article-pending-title">正在打开文章…</text>
+      <view class="article-pending-line"></view>
+      <view class="article-pending-line short"></view>
+    </view>
   </view>
 
   <view class="state state-error" wx:elif="{{error}}">
@@ -18,13 +21,7 @@
   <block wx:else>
     <view class="article-head" style="padding-top:{{navTop}}px;">
       <text class="ap-title">{{article.t}}</text>
-      <view class="ap-meta">
-        <text>{{magName}} · {{issueLabel}}</text>
-        <text wx:if="{{article.s}}"> · {{article.s}}</text>
-        <text wx:if="{{words}}"> · 约 {{words}} 字</text>
-        <text wx:if="{{stale}}" class="ap-offline"> · 离线缓存</text>
-      </view>
-      <view class="ap-meta" wx:if="{{article.a}}">{{article.a}}</view>
+      <view class="ap-meta">{{metaText}}</view>
     </view>
 
     <view class="ap-continue" wx:if="{{resume}}">
@@ -99,7 +96,7 @@
     </view>
 
     <!-- 阅读设置：从工具栏上方向上弹出 -->
-    <scroll-view class="reading-operation-menu" wx:if="{{showSettings}}" scroll-y="true" enhanced="true" bounces="false">
+    <view class="reading-operation-menu" wx:if="{{showSettings}}">
       <view class="ap-settings-panel">
         <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <text class="asp-title">阅读设置</text>
@@ -144,6 +141,6 @@
           <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
         </view>
       </view>
-    </scroll-view>
+    </view>
   </view>
 </view>
