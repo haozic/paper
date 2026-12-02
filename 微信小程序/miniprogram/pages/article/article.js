@@ -30,6 +30,19 @@ function twoDigits(n) {
   return n < 10 ? '0' + n : String(n);
 }
 
+const FONT_OPTIONS = [
+  { v: 16, name: '小' }, { v: 18, name: '标准' }, { v: 20, name: '大' },
+  { v: 24, name: '加大' }, { v: 28, name: '特大' },
+];
+const SPACING_OPTIONS = [
+  { v: 1.6, name: '紧凑' }, { v: 1.8, name: '标准' }, { v: 2.05, name: '宽松' },
+];
+
+function withSavedOption(options, value) {
+  if (options.some((option) => option.v === value)) return options;
+  return options.concat({ v: value, name: '自定' }).sort((a, b) => a.v - b.v);
+}
+
 Page({
   data: {
     themeClass: '',
@@ -64,9 +77,9 @@ Page({
     showSettings: false,
     // 阅读设置：选项与取值对齐网页 index.html 的阅读设置面板
     fontSize: 18,
-    fontSizes: [16, 18, 20, 24, 28],
+    fontSizes: FONT_OPTIONS,
     lineHeight: 1.8,
-    lineHeights: [1.6, 1.8, 2.05],
+    lineHeights: SPACING_OPTIONS,
     width: 0,
     widths: WIDTHS,
     indent: 2,
@@ -116,7 +129,8 @@ Page({
     const next = {
       fontSize: s.fontSize,
       lineHeight: s.lineHeight,
-      lineHeights: [...new Set([1.6, 1.8, 2.05, s.lineHeight])].sort((a, b) => a - b),
+      lineHeights: withSavedOption(SPACING_OPTIONS, s.lineHeight),
+      fontSizes: withSavedOption(FONT_OPTIONS, s.fontSize),
       width: s.width,
       indent: s.indent,
       paper: s.paper,

@@ -226,13 +226,13 @@
 .app-root.theme-dark .ap-source { background: rgba(43, 48, 57, .7); border-color: var(--border); }
 
 .asp-full { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
-.asp-full .asp-label { flex: 0 0 74px; margin: 0; }
+.asp-full .asp-label { flex: 0 0 36px; margin: 0; }
 .asp-full .asp-btn-group { flex: 1; }
 .asp-full .asp-btn { font-size: 14px; font-variant-numeric: tabular-nums; }
 .asp-btn.active { font-weight: 650; }
 @media (max-width: 360px) {
   .reading-operation-menu { padding-left: 10px; padding-right: 10px; }
-  .asp-full .asp-label { flex-basis: 68px; }
+  .asp-full .asp-label { flex-basis: 32px; }
 }
 
 .reading-paragraph { position: relative; }
