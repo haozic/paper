@@ -20,7 +20,7 @@
 
   <block wx:else>
     <view class="article-head" style="padding-top:{{navTop}}px;">
-      <text class="ap-title">{{article.t}}</text>
+      <text class="ap-title" user-select="{{true}}">{{article.t}}</text>
       <view class="ap-meta">{{metaText}}</view>
     </view>
 
@@ -30,7 +30,7 @@
     </view>
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
-      <rich-text nodes="{{html}}"></rich-text>
+      <rich-text nodes="{{html}}" user-select="{{true}}"></rich-text>
       <view class="ap-no-body" wx:if="{{!html}}">这篇文章暂无可读取的正文。</view>
     </view>
     <view class="reading-end-marker"></view>
