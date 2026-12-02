@@ -66,8 +66,7 @@
 /* 相关阅读：网页 .ap-related */
 .ap-related { margin: 6px 18px 0; padding: 22px 0 26px; }
 .ap-related-heading { margin-bottom: 19px; }
-.ap-related-kicker { display: block; color: var(--primary); font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: .18em; }
-.ap-related-title { display: block; margin: 8px 0 0; color: var(--paper-text); font-size: 23px; font-weight: 650; line-height: 1.35; }
+.ap-related-title { display: block; margin: 0; color: var(--paper-text); font-size: 23px; font-weight: 650; line-height: 1.35; }
 .ap-related-list { display: flex; flex-direction: column; gap: 9px; }
 .ap-related-item {
   display: flex; align-items: center; justify-content: space-between; gap: 18px;

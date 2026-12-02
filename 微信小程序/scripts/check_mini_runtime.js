@@ -141,6 +141,7 @@ const wxMock = {
     const query = {
       select() { return query; },
       boundingClientRect() { results.push({ bottom: 1400, height: 1400 }); return query; },
+      selectAll() { return { boundingClientRect() { results.push([]); return query; } }; },
       selectViewport() { return query; },
       scrollOffset() { results.push({ scrollTop: 0 }); return query; },
       exec(callback) { if (callback) callback(results); },
@@ -153,7 +154,7 @@ const wxMock = {
 
 global.wx = wxMock;
 
-const appInstance = {};
+const appInstance = { globalData: {} };
 global.App = function (cfg) {
   Object.assign(appInstance, cfg);
   if (cfg.onLaunch) cfg.onLaunch.call(appInstance);
@@ -427,7 +428,7 @@ async function main() {
     page.onLoad({ mag: 'qs', url: encodeURIComponent(target.u) });
     await page.loadArticle();
     eq('G1 标题', page.data.article.t, target.t);
-    ok('G2 正文渲染出段落', page.data.html.indexOf('<p') >= 0);
+    ok('G2 正文渲染出段落', page.data.blocks.some((b) => b.html.includes('<p')));
     ok('G3 字数统计为正', page.data.words > 0, page.data.words + ' 字');
     ok('G4 有期号', page.data.issueLabel.indexOf('年') >= 0, page.data.issueLabel);
     ok('G4b 刊期与作者在同一元信息区', page.data.metaText.indexOf(page.data.issueLabel) === 0 && (!target.a || page.data.metaText.indexOf(target.a) >= 0));
@@ -460,7 +461,7 @@ async function main() {
     store.saveReadingSettings({ width: 1 });
     page.applySettings();
     ok('G15c 页宽宽档留白 6px', page.data.bodyStyle.indexOf('padding-left:6px') >= 0 && page.data.bodyStyle.indexOf('padding-right:6px') >= 0, page.data.bodyStyle);
-    ok('G16 缩进变化会重渲染正文', page.data.html.indexOf('text-indent') < 0);
+    ok('G16 缩进变化会重渲染正文', page.data.blocks.every((b) => !b.html.includes('text-indent')));
     page.contentHeight = 1400;
     page.updateProgress(366);
     eq('G17 正文中段进度', page.data.progress, 49);
@@ -562,6 +563,78 @@ async function main() {
       ok('K3 ' + key + ' 期数不是年份数', m && m.issues !== years.size, '期数 ' + (m && m.issues) + '，年份数 ' + years.size);
       eq('K4 ' + key + ' 篇数', m && m.articles, meta.length);
     }
+  }
+
+  // 验证从搜索、续读和目录三种入口打开同一文章的不同意图。
+  {
+    let route = '';
+    wx.navigateTo = (opts) => { route = opts.url; };
+    const sample = '调查研究\n\n第一段\n\n**调查**研究是基本功。';
+    const hit = render.findPassage(sample, '调查研究', '调查研究');
+    eq('L1 首个可见正文命中跳过重复标题', hit.id, 2);
+    eq('L2 保留命中后文', hit.after, '是基本功。');
+    eq('L3 Markdown 图片地址不能命中', render.findPassage('![图片](https://unused.test)', '', 'unused'), null);
+    const searchPage = loadPage('pages/search/search.js');
+    searchPage.onLoad({ mag: 'qs' });
+    searchPage.passages.example = hit;
+    searchPage.openArticle({ currentTarget: { dataset: { url: 'example' } } });
+    ok('L4 搜索结果携带命中段落', route.endsWith('&paragraph=2'));
+    const home = loadPage('pages/index/index.js');
+    home.data.resume = { url: 'example', mag: 'qs' };
+    home.openResume();
+    ok('L5 首页续读传递专属入口', route.endsWith('&resume=1'));
+
+    const reader = loadPage('pages/article/article.js');
+    reader.loadArticle = () => {};
+    const anchor = { id: 2, fraction: 0.25 };
+    store.saveReadPosition('example', 0.4, 'qs', '测试', anchor);
+    reader.onLoad({ url: 'example', resume: '1' });
+    eq('L6 新阅读记录自动恢复段内位置', reader.entryPosition.anchor.id, 2);
+    const jumps = [];
+    wx.pageScrollTo = (opts) => jumps.push(opts.scrollTop);
+    reader.contentHeight = 2667;
+    reader.data.navTop = 24;
+    reader.paragraphs = [{ id: 2, top: 1040, height: 400 }];
+    reader.scrollToPosition(reader.entryPosition, 0);
+    eq('L7 定位段内四分之一处', jumps.pop(), 1100);
+    reader.paragraphs = [{ id: 2, top: 1340, height: 800 }];
+    reader.scrollToPosition(reader.entryPosition, 0);
+    eq('L8 图像撑高和字号变化后仍按段内位置定位', jumps.pop(), 1500);
+    reader.scrollToPosition({ ratio: 0.4 }, 0);
+    eq('L9 旧记录按比例恢复', jumps.pop(), 800);
+    const normal = loadPage('pages/article/article.js');
+    normal.loadArticle = () => {};
+    normal.onLoad({ url: 'example' });
+    ok('L10 从目录正常进入不自动跳转', !normal.entryPosition);
+    normal.onLoad({ url: 'example', paragraph: '0' });
+    eq('L11 正文搜索允许第一段为目标', normal.entryPosition.anchor.id, 0);
+    const catalog = loadPage('pages/catalog/catalog.js');
+    await catalog.loadCatalog('qs');
+    const oldYear = catalog.data.years[1];
+    catalog.toggleYear({ currentTarget: { dataset: { year: oldYear.year } } });
+    catalog.toggleIssue({ currentTarget: { dataset: { year: oldYear.year, issue: oldYear.issues[0].issue } } });
+    const tree = catalog.data.years;
+    global.getCurrentPages = () => [{ route: 'pages/catalog/catalog', data: catalog.data }, normal];
+    let back = 0;
+    wx.navigateBack = () => back++;
+    normal.goCatalog();
+    catalog.onShow();
+    eq('L12 从旧期原路返回', back, 1);
+    ok('L13 返回保留旧年和旧期的展开状态', tree === catalog.data.years && tree[1].open && tree[1].issues[0].open);
+    global.getCurrentPages = () => [];
+
+    const fav = loadPage('pages/favorites/favorites.js');
+    store.saveFavorites([{ url: 'one', t: '第一篇', mag: 'qs', y: 2026, i: 1 }, { url: 'two', t: '第二篇', mag: 'hqwg', y: 2025, i: 2 }]);
+    fav.onShow();
+    fav.toggleManage();
+    fav.removeFavorite({ currentTarget: { dataset: { url: 'one' } } });
+    eq('L14 管理模式只移除指定文章', store.getFavorites().map((item) => item.url).join(','), 'two');
+    let exported = '';
+    wx.setClipboardData = (opts) => { exported = opts.data; };
+    fav.exportFavorites();
+    ok('L15 导出含篇名刊名期次原地址', ['第二篇', '红旗文稿', '2025年第2期', 'two'].every((v) => exported.includes(v)));
+    fav.removeFavorite({ currentTarget: { dataset: { url: 'two' } } });
+    ok('L16 最后一条移除后返回空状态', !fav.data.managing && !fav.data.favorites.length);
   }
 
   /* ===== 汇总 ===== */

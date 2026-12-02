@@ -3,6 +3,7 @@ const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
 const { MAGAZINES, MAGAZINE_ORDER, PAGE_SIZE, BODY_YEAR_SPAN } = require('../../utils/config.js');
 const { issueLabel, formatBytes, cnIssue } = require('../../utils/format.js');
+const { findPassage } = require('../../utils/render.js');
 const nav = require('../../utils/nav.js');
 
 Page({
@@ -38,6 +39,7 @@ Page({
     }
     this.meta = null;
     this.shards = {};
+    this.passages = Object.create(null);
     this.token = 0;
     this.bodyCursor = 0;
     this.bodyKey = '';
@@ -52,7 +54,7 @@ Page({
   },
 
   clearResults() {
-    this.setData({ groups: [], results: [], searched: false, status: '', page: 1 });
+    this.setData({ loading: false, groups: [], results: [], searched: false, status: '', page: 1 });
     this.resetBody();
   },
 
@@ -90,6 +92,7 @@ Page({
     this.bodyCursor = 0;
     this.bodyIssues = [];
     this.shards = {};
+    this.passages = Object.create(null);
     this.token++;
     this.setData({ bodyRunning: false, bodyAction: '', bodyHint: '', bodyDone: 0, bodyTotal: 0 });
   },
@@ -190,6 +193,7 @@ Page({
       issue: a.i,
       issueLabel: a.y + ' 年第 ' + cnIssue(a.i) + ' 期',
       hasBody: !!a.h,
+      passage: this.passages[a.u] || null,
     }));
   },
 
@@ -228,6 +232,7 @@ Page({
       this.bodyKey = key;
       this.bodyCursor = 0;
       this.shards = {};
+      this.passages = Object.create(null);
     }
     this.bodyIssues = search.listBodyIssues(this.meta || []);
     this.updateBodyAction();
@@ -261,7 +266,7 @@ Page({
     if (cursor === 0) {
       this.setData({
         bodyAction: '开始搜正文（近 ' + BODY_YEAR_SPAN + ' 年 ' + win.length + ' 期 · 约 ' + formatBytes(bytes) + '）',
-        bodyHint: '正文搜索会下载该刊正文分片，流量较大；点「只搜标题」可跳过。',
+        bodyHint: '正文搜索会下载该刊正文分片，流量较大；选「标题」可跳过。',
       });
     } else {
       this.setData({
@@ -306,6 +311,7 @@ Page({
       if (token !== this.token) return;
       const batch = win.slice(k, k + BATCH);
       await Promise.all(batch.map((it) => search.loadIssueShard(conf.key, it.y, it.i).then((shard) => {
+        if (token !== this.token) return;
         this.shards[it.y + '-' + it.i] = shard;
       }).catch(() => {})));
       if (token !== this.token) return;
@@ -336,10 +342,13 @@ Page({
         const text = ((a.t || '') + ' ' + (a.a || '') + ' ' + (a.s || '')).toLowerCase();
         if (text.indexOf(query) >= 0) hit = true;
       }
-      if (!hit && wantBody && a.h) {
+      if (wantBody && a.h) {
         const shard = this.shards[a.y + '-' + a.i];
         const body = shard && shard[a.u];
-        if (body && String(body).toLowerCase().indexOf(query) >= 0) hit = true;
+        if (body && this.passages[a.u] === undefined) {
+          this.passages[a.u] = findPassage(body, a.t, query);
+        }
+        if (this.passages[a.u]) hit = true;
       }
       if (hit) hits.push(a);
     }
@@ -372,6 +381,8 @@ Page({
   openArticle(e) {
     const { url, mag } = e.currentTarget.dataset;
     const m = mag || this.data.scope;
-    wx.navigateTo({ url: '/pages/article/article?mag=' + m + '&url=' + encodeURIComponent(url) });
+    const passage = this.passages[url];
+    const target = passage ? '&paragraph=' + passage.id : '';
+    wx.navigateTo({ url: '/pages/article/article?mag=' + m + '&url=' + encodeURIComponent(url) + target });
   },
 });

@@ -5,6 +5,7 @@
   <view class="page favorites-page">
     <view class="fav-head" wx:if="{{favorites.length}}">
       <text class="fav-count">共 {{favorites.length}} 篇</text>
+      <view class="fav-manage" bindtap="toggleManage" aria-role="button">{{managing ? '完成' : '管理'}}</view>
     </view>
 
     <view class="state" wx:if="{{!favorites.length}}">
@@ -13,7 +14,8 @@
     </view>
 
     <view class="card" wx:else>
-      <view class="result-item" wx:for="{{favorites}}" wx:key="url" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
+      <view class="result-item {{managing ? 'editing' : ''}}" wx:for="{{favorites}}" wx:key="url" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
+        <view wx:if="{{managing}}" class="fav-remove" data-url="{{item.url}}" catchtap="removeFavorite" aria-label="移除{{item.t}}">移除</view>
         <text class="result-title">{{item.t}}</text>
         <view class="result-meta">
           <text>{{item.magName}}</text>
@@ -25,7 +27,7 @@
 
     <view class="fav-ops" wx:if="{{favorites.length}}">
       <view class="btn btn-ghost btn-sm" bindtap="exportFavorites">导出为文本</view>
-      <view class="btn btn-ghost btn-sm fav-clear" bindtap="clearFavorites">清空收藏</view>
+      <view wx:if="{{managing}}" class="btn btn-ghost btn-sm fav-clear" bindtap="clearFavorites">清空收藏</view>
     </view>
   </view>
 </view>

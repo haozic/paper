@@ -37,8 +37,8 @@ Page({
     tabbar.sync(this, 1, false);
     const app = getApp();
     const mag = app.globalData.pendingMag;
+    app.globalData.pendingMag = null;
     if (mag && mag !== this.data.mag) {
-      app.globalData.pendingMag = null;
       this.setData({
         mag: mag,
         magName: MAGAZINES[mag].name,

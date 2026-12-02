@@ -147,7 +147,7 @@ Page({
   openResume() {
     if (!this.data.resume) return;
     wx.navigateTo({
-      url: '/pages/article/article?mag=' + this.data.resume.mag + '&url=' + encodeURIComponent(this.data.resume.url),
+      url: '/pages/article/article?mag=' + this.data.resume.mag + '&url=' + encodeURIComponent(this.data.resume.url) + '&resume=1',
     });
   },
 

@@ -6,7 +6,7 @@
     <view class="search-row">
       <view class="search-input-shell">
         <image class="search-icon" src="/assets/icons/search-gray.png" mode="aspectFit"></image>
-        <input class="search-input" value="{{query}}" placeholder="搜索文章、作者和栏目" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" adjust-position="true" cursor-spacing="20" />
+        <input class="search-input" value="{{query}}" placeholder="{{scope === 'all' ? '搜索三刊文章标题' : (match === 'body' ? '搜索正文关键词' : '搜索标题、作者或栏目')}}" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" adjust-position="true" cursor-spacing="20" />
         <view class="search-clear" wx:if="{{query}}" bindtap="clearQuery" aria-label="清空搜索">×</view>
       </view>
       <view class="search-btn {{query ? 'ready' : ''}}" bindtap="doSearch">搜索</view>
@@ -28,7 +28,7 @@
       <text class="state-title">检索中…</text>
     </view>
 
-    <view class="state" wx:elif="{{searched && !groups.length && !results.length}}">
+    <view class="state" wx:elif="{{searched && !bodyRunning && !groups.length && !results.length && !(match === 'body' && bodyAction && !bodyDone)}}">
       <text class="state-title">没有找到匹配的文章</text>
       <text>试试更短的关键词，或切换检索范围</text>
     </view>
@@ -41,7 +41,7 @@
           <text class="group-count">{{item.count}} 篇</text>
         </view>
         <view class="card">
-          <view class="result-item" wx:for="{{item.items}}" wx:for-item="hit" wx:key="url" data-url="{{hit.u}}" data-mag="{{item.mag}}" bindtap="openArticle">
+          <view class="result-item" wx:for="{{item.items}}" wx:for-item="hit" wx:key="u" data-url="{{hit.u}}" data-mag="{{item.mag}}" bindtap="openArticle">
             <text class="result-title">{{hit.t}}</text>
             <text class="result-meta">{{hit.y}} 年第 {{hit.i}} 期</text>
           </view>
@@ -54,6 +54,7 @@
     <view class="card" wx:if="{{results.length}}">
       <view class="result-item" wx:for="{{results}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
         <text class="result-title">{{item.title}}</text>
+        <view class="passage" wx:if="{{item.passage}}"><text>{{item.passage.before}}</text><text class="mark">{{item.passage.match}}</text><text>{{item.passage.after}}</text></view>
         <view class="result-meta">
           <text>{{item.issueLabel}}</text>
           <text wx:if="{{item.author}}"> · {{item.author}}</text>
@@ -64,10 +65,10 @@
     </view>
 
     <!-- 正文搜索操作区：默认不下载正文，必须显式触发 -->
-    <view class="body-actions" wx:if="{{bodyAction}}">
+    <view class="body-actions" wx:if="{{bodyAction || bodyHint}}">
       <view class="body-hint">{{bodyHint}}</view>
       <view class="body-btns">
-        <view class="btn btn-primary btn-sm" wx:if="{{!bodyRunning}}" bindtap="startBodySearch">{{bodyAction}}</view>
+        <view class="btn btn-primary btn-sm" wx:if="{{bodyAction && !bodyRunning}}" bindtap="startBodySearch">{{bodyAction}}</view>
         <view class="btn btn-ghost btn-sm" wx:if="{{bodyRunning}}" bindtap="stopBodySearch">停止</view>
       </view>
     </view>

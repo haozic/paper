@@ -8,6 +8,7 @@ Page({
   data: {
     themeClass: '',
     favorites: [],
+    managing: false,
     headingTop: 24,
     headingRight: 108,
   },
@@ -28,10 +29,23 @@ Page({
       mag: f.mag || 'qs',
       magName: MAGAZINES[f.mag] ? MAGAZINES[f.mag].name : (f.mag || ''),
     }));
-    this.setData(Object.assign(nav.metrics(), { themeClass: settings.theme === 'dark' ? 'theme-dark' : '', favorites: list }));
+    this.setData(Object.assign(nav.metrics(), { themeClass: settings.theme === 'dark' ? 'theme-dark' : '', favorites: list, managing: false }));
+  },
+
+  toggleManage() {
+    this.setData({ managing: !this.data.managing });
+  },
+
+  removeFavorite(e) {
+    if (!this.data.managing) return;
+    const url = e.currentTarget.dataset.url;
+    store.saveFavorites(store.getFavorites().filter((item) => item.url !== url));
+    const favorites = this.data.favorites.filter((item) => item.url !== url);
+    this.setData({ favorites, managing: favorites.length > 0 });
   },
 
   openArticle(e) {
+    if (this.data.managing) return;
     const { url, mag } = e.currentTarget.dataset;
     wx.navigateTo({ url: '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(url) });
   },
@@ -39,7 +53,7 @@ Page({
   exportFavorites() {
     const lines = this.data.favorites.map((f) => {
       const issue = f.y ? f.y + '年第' + f.i + '期' : '';
-      return f.magName + ' · ' + issue + ' · ' + f.t + '\n' + f.url;
+      return f.t + '\n' + [f.magName, issue].filter(Boolean).join(' · ') + '\n' + f.url;
     });
     wx.setClipboardData({
       data: lines.join('\n\n'),
@@ -57,7 +71,7 @@ Page({
       success: (res) => {
         if (!res.confirm) return;
         store.saveFavorites([]);
-        this.setData({ favorites: [] });
+        this.setData({ favorites: [], managing: false });
         wx.showToast({ title: '已清空', icon: 'none' });
       },
     });

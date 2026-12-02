@@ -82,3 +82,5 @@
 .app-root.theme-dark .search-input-shell,
 .app-root.theme-dark .group .card,
 .app-root.theme-dark .search-head + .page > .card { background: var(--card); border-color: var(--border); }
+
+.passage { margin-top: 6px; color: var(--text-2); font-size: 14px; line-height: 1.6; }

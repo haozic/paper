@@ -88,6 +88,33 @@ function isChineseHeading(text) {
     /^第[一二三四五六七八九十百]{1,4}[章节部分条]/.test(text);
 }
 
+function cleanTitle(text) {
+  return text.replace(/<[^>]*>/g, '').replace(/\*\*/g, '').replace(/[#※\s　]/g, '');
+}
+
+function paragraphs(body) {
+  return String(body).replace(/\r\n?/g, '\n').split(/\n{2,}/);
+}
+
+// 与阅读页使用相同的段落编号，排除链接地址、样式和重复标题。
+function findPassage(body, title, query) {
+  const parts = paragraphs(body);
+  const needle = query.trim().toLowerCase();
+  if (!needle) return null;
+  for (let id = 0; id < parts.length; id++) {
+    const raw = parts[id].trim();
+    if (!raw || (id === 0 && cleanTitle(raw) === cleanTitle(title))) continue;
+    const text = raw.replace(/<[^>]*>/g, '').replace(/!?\[([^\]]*)\]\([^)]+\)/g, (link, label) => link[0] === '!' ? '' : label)
+      .replace(/\*/g, '').replace(/^#{1,3}\s+/, '').replace(/\s+/g, ' ').trim();
+    const pos = text.toLowerCase().indexOf(needle);
+    if (pos < 0) continue;
+    const end = pos + needle.length;
+    return { id, before: (pos > 22 ? '…' : '') + text.slice(Math.max(0, pos - 22), pos),
+      match: text.slice(pos, end), after: text.slice(end, end + 44) + (text.length > end + 44 ? '…' : '') };
+  }
+  return null;
+}
+
 /**
  * 把正文渲染成 rich-text 的 HTML。
  *
@@ -107,49 +134,43 @@ function renderBody(body, opts) {
   const paragraphStyle = 'margin:0 0 1.25em;text-align:justify;' + indentStyle;
   const headingStyle = 'margin:2em 0 .5em;font-weight:700;text-align:left;color:' + headingColor + ';' + indentStyle;
   const subheadingStyle = 'margin:1.1em 0 .5em;font-weight:700;text-align:left;' + indentStyle;
-  if (!body) return { html: '', plain: '', words: 0 };
+  if (!body) return { blocks: [], html: '', plain: '', words: 0 };
 
-  let md = String(body).replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n{3,}/g, '\n\n');
-  const paras = md.split('\n\n');
-  let html = '';
+  const blocks = [];
 
-  paras.forEach((p, index) => {
+  paragraphs(body).forEach((p, index) => {
     const raw = p.trim();
     if (!raw) return;
 
-    // 首段与文章标题重复时跳过
-    if (index === 0 && title) {
-      const plain = raw.replace(/<[^>]*>/g, '').replace(/\*\*/g, '').replace(/[#※\s　]/g, '');
-      if (plain === title.replace(/[#※\s　]/g, '')) return;
-    }
+    if (index === 0 && title && cleanTitle(raw) === cleanTitle(title)) return;
+    blocks.push({ id: index, html: renderParagraph(raw) });
+  });
+  const plain = String(body).replace(/<[^>]*>/g, '');
+  return { blocks, html: blocks.map((block) => block.html).join(''), plain, words: plain.replace(/\s+/g, '').length };
 
+  function renderParagraph(raw) {
     // markdown 图片段落是块级元素，不包 <p>
     if (raw.startsWith('![') || raw.startsWith('**![')) {
-      html += processInline(raw);
-      return;
+      return processInline(raw);
     }
 
     if (raw.startsWith('### ')) {
-      html += '<p class="md-subheading" style="' + subheadingStyle + '">' +
+      return '<p class="md-subheading" style="' + subheadingStyle + '">' +
         processInline(raw.substring(4)) + '</p>';
-      return;
     }
     if (raw.startsWith('## ')) {
-      html += '<p class="md-heading" style="' + headingStyle + 'font-size:17px;">' +
+      return '<p class="md-heading" style="' + headingStyle + 'font-size:17px;">' +
         processInline(raw.substring(3)) + '</p>';
-      return;
     }
     if (raw.startsWith('# ')) {
-      html += '<p class="md-heading" style="' + headingStyle + 'font-size:18px;">' +
+      return '<p class="md-heading" style="' + headingStyle + 'font-size:18px;">' +
         processInline(raw.substring(2)) + '</p>';
-      return;
     }
 
     // 块级 HTML 段落直接输出
     if (raw.startsWith('<div') || raw.startsWith('<img') || raw.startsWith('<table') ||
         raw.startsWith('<figure') || raw.startsWith('<a ')) {
-      html += processInline(raw);
-      return;
+      return processInline(raw);
     }
 
     const processed = processInline(raw);
@@ -160,35 +181,30 @@ function renderBody(body, opts) {
       const label = raw.slice(2, -2).trim();
       const heading = label.length <= 70 && !/[。！？]$/.test(label);
       if (heading) {
-        html += '<p class="md-heading" style="' + headingStyle + 'font-size:1.15em;">' + processed + '</p>';
+        return '<p class="md-heading" style="' + headingStyle + 'font-size:1.15em;">' + processed + '</p>';
       } else if (label.length <= 70 || /^【\s*(摘\s*要|关键词)/.test(label)) {
-        html += '<p class="md-subheading" style="' + subheadingStyle + '">' + processed + '</p>';
+        return '<p class="md-subheading" style="' + subheadingStyle + '">' + processed + '</p>';
       } else {
         // 旧网页有时把小标题和整段正文塞进同一个 <strong>，只保留开头短句的强调
         const lead = label.match(/^(.{2,45}?[。！？：:])(.{20,})$/);
-        html += '<p style="' + paragraphStyle + '">' + (lead
+        return '<p style="' + paragraphStyle + '">' + (lead
           ? '<strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2])
           : processInline(label)) + '</p>';
       }
-      return;
     }
 
     if (isChineseHeading(raw)) {
       const lead = raw.length > 90 && raw.match(/^(.{2,60}?[。！？：:])(.{20,})$/);
       if (lead) {
-        html += '<p style="' + paragraphStyle + '"><strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2]) + '</p>';
+        return '<p style="' + paragraphStyle + '"><strong>' + processInline(lead[1]) + '</strong>' + processInline(lead[2]) + '</p>';
       } else {
-        html += '<p class="' + (raw.length <= 90 ? 'md-subheading' : '') + '" style="' +
+        return '<p class="' + (raw.length <= 90 ? 'md-subheading' : '') + '" style="' +
           (raw.length <= 90 ? subheadingStyle : paragraphStyle) + '">' + processed + '</p>';
       }
-      return;
     }
 
-    html += '<p style="' + paragraphStyle + '">' + processed + '</p>';
-  });
-
-  const plain = String(body).replace(/<[^>]*>/g, '');
-  return { html: html, plain: plain, words: plain.replace(/\s+/g, '').length };
+    return '<p style="' + paragraphStyle + '">' + processed + '</p>';
+  }
 }
 
 /**
@@ -215,5 +231,6 @@ module.exports = {
   processInline,
   isChineseHeading,
   renderBody,
+  findPassage,
   snippet,
 };

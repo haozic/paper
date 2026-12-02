@@ -42,7 +42,7 @@ Page({
     issueLabel: '',
     metaText: '',
     words: 0,
-    html: '',
+    blocks: [],
     bodyStyle: '',
     rootStyle: '',
     loading: true,
@@ -79,6 +79,14 @@ Page({
   onLoad(query) {
     const mag = (query && query.mag) || 'qs';
     const url = decodeURIComponent((query && query.url) || '');
+    const pos = store.getReadPosition(url);
+    this.savedPosition = pos;
+    this.directEntry = query && (query.resume === '1' || /^\d+$/.test(query.paragraph));
+    if (query && /^\d+$/.test(query.paragraph)) {
+      this.entryPosition = { anchor: { id: Number(query.paragraph), fraction: 0 } };
+    } else if (query && query.resume === '1') {
+      this.entryPosition = pos;
+    }
     this.setData(Object.assign({ mag: mag, magName: MAGAZINES[mag] ? MAGAZINES[mag].name : mag, url: url, sourceUrl: url }, nav.metrics()));
     this.applySettings();
     this.loadArticle();
@@ -114,7 +122,7 @@ Page({
     };
     this.setData(next);
     // 字号、行距、背景只更新容器样式；重建 rich-text 会使正文重新排版并扰动滚动位置。
-    if (indentChanged && this.data.html) this.renderBody(this.data.rawBody, this.data.article);
+    if (indentChanged && this.data.blocks.length) this.renderBody(this.rawBody, this.data.article);
     else wx.nextTick(() => this.measure());
   },
 
@@ -192,16 +200,16 @@ Page({
         faved: store.isFavorite(this.data.url),
         stale: stale,
       });
-      this.setData({ rawBody: body });
+      this.rawBody = body;
       clearTimeout(this.loadingHintTimer);
       this.renderBody(body, article);
       wx.setNavigationBarTitle({ title: '阅读' });
       wx.nextTick(() => this.measure());
 
       // 恢复上次的阅读位置
-      const pos2 = store.getReadPosition(this.data.url);
-      if (pos2 && pos2.ratio > 0.02 && pos2.ratio < 0.98) {
-        this.setData({ resume: { percent: Math.round(pos2.ratio * 100) } });
+      const saved = this.savedPosition;
+      if (!this.directEntry && saved && saved.ratio > 0.02 && saved.ratio < 0.98) {
+        this.setData({ resume: { percent: Math.round(saved.ratio * 100) } });
       }
     } catch (err) {
       clearTimeout(this.loadingHintTimer);
@@ -229,26 +237,56 @@ Page({
       parts.push('约 ' + words + ' 字');
       parts.push('约 ' + Math.max(1, Math.round(words / 400)) + ' 分钟');
     }
-    this.setData({ html: out.html, words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
+    this.setData({ blocks: out.blocks, words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
     wx.nextTick(() => this.measure());
+    (this.layoutTimers || []).forEach(clearTimeout);
+    // 含图片的正文分阶段校准；手动触屏后只更新尺寸，不抢回滚动位置。
+    this.layoutTimers = /<img\b/i.test(out.html) ? [450, 1800, 4500].map((delay) =>
+      setTimeout(() => this.measure(), delay)) : [];
   },
 
   /** 以正文末尾为阅读终点；相关阅读不计入文章进度。 */
   measure() {
-    if (this._measuring) return;
+    if (this.data.loading || !this.data.blocks.length) return;
+    if (this._measuring) {
+      this.measureAgain = true;
+      return;
+    }
     this._measuring = true;
     const that = this;
     wx.createSelectorQuery()
       .select('.reading-end-marker').boundingClientRect()
       .selectViewport().scrollOffset()
+      .selectAll('.reading-paragraph').boundingClientRect()
       .exec(function (result) {
         that._measuring = false;
         const marker = result && result[0];
         const viewport = result && result[1];
         if (!marker || !viewport) return;
         that.contentHeight = marker.bottom + viewport.scrollTop;
+        that.paragraphs = (result[2] || []).map((rect) => ({
+          id: Number(rect.id.slice(5)), top: rect.top + viewport.scrollTop, height: rect.height,
+        }));
         that.updateProgress(viewport.scrollTop);
+        if (that.entryPosition) that.scrollToPosition(that.entryPosition, viewport.scrollTop);
+        if (that.measureAgain) {
+          that.measureAgain = false;
+          that.measure();
+        }
       });
+  },
+
+  onReaderTouch() {
+    this.entryPosition = null;
+  },
+
+  scrollToPosition(position, currentTop) {
+    const line = this.data.navTop + 16;
+    const anchor = position.anchor;
+    const rect = anchor && (this.paragraphs || []).find((p) => p.id === anchor.id);
+    const total = Math.max(0, this.contentHeight - wx.getSystemInfoSync().windowHeight);
+    const top = rect ? rect.top - line + rect.height * anchor.fraction : total * (position.ratio || 0);
+    if (Math.abs(top - currentTop) > 2) wx.pageScrollTo({ scrollTop: Math.max(0, Math.round(top)), duration: 0 });
   },
 
   onPageScroll(e) {
@@ -259,7 +297,12 @@ Page({
       return;
     }
     this.updateProgress(e.scrollTop);
-    if (this.data.progress >= 99) this.measure();
+    if (this.data.progress >= 99 && !this.nearEndMeasured) {
+      this.nearEndMeasured = true;
+      this.measure();
+    } else if (this.data.progress < 99) {
+      this.nearEndMeasured = false;
+    }
   },
 
   updateProgress(scrollTop) {
@@ -283,7 +326,10 @@ Page({
     clearTimeout(this.positionTimer);
     this.positionTimer = null;
     if (this.pendingRatio == null || !this.data.article.t) return;
-    store.saveReadPosition(this.data.url, this.pendingRatio, this.data.mag, this.data.article.t);
+    const line = (this.currentScrollTop || 0) + this.data.navTop + 16;
+    const rect = (this.paragraphs || []).find((p) => p.top <= line && line < p.top + p.height);
+    const anchor = rect ? { id: rect.id, fraction: (line - rect.top) / rect.height } : null;
+    store.saveReadPosition(this.data.url, this.pendingRatio, this.data.mag, this.data.article.t, anchor);
     this.pendingRatio = null;
   },
 
@@ -292,6 +338,7 @@ Page({
   },
 
   onUnload() {
+    (this.layoutTimers || []).forEach(clearTimeout);
     clearTimeout(this.loadingHintTimer);
     this.flushPosition();
   },
@@ -312,6 +359,12 @@ Page({
   },
 
   goCatalog() {
+    const pages = getCurrentPages();
+    const previous = pages[pages.length - 2];
+    if (previous && previous.route === 'pages/catalog/catalog' && previous.data.mag === this.data.mag) {
+      wx.navigateBack();
+      return;
+    }
     const app = getApp();
     app.globalData.mag = this.data.mag;
     app.globalData.pendingMag = this.data.mag;
@@ -377,9 +430,10 @@ Page({
   },
 
   scrollToResume() {
-    const win = wx.getSystemInfoSync().windowHeight;
-    const total = Math.max(1, (this.contentHeight || win * 3) - win);
-    wx.pageScrollTo({ scrollTop: Math.round(total * (this.data.resume.percent / 100)), duration: 300 });
+    if (!this.savedPosition) return;
+    this.entryPosition = this.savedPosition;
+    this.setData({ resume: null });
+    this.measure();
   },
 
   reload() {
