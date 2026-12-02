@@ -68,7 +68,6 @@
 .app-root.theme-dark .year-block { background: var(--card); border-color: var(--border); }
 .app-root.theme-dark .issue-row.open > .ir-header { background: var(--bg-2); }
 
-.year-picker { float:right; color:var(--text); padding:8px 10px; margin-top:-7px; font-size:13px; }
 .catalog-pending { padding:20px 0; color:var(--text-3); font-size:13px; }
 .pending-line { height:12px; margin-top:14px; border-radius:6px; background:var(--bg-2); }
 .pending-line.short { width:68%; }

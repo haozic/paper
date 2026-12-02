@@ -99,15 +99,6 @@ Page({
     this.catalogRequest++;
   },
 
-  jumpYear(e) {
-    const index = Number(e.detail.value);
-    const year = this.data.years[index];
-    if (!year) return;
-    this.setData({ ['years[' + index + '].open']: true }, () => {
-      wx.pageScrollTo({ selector: '#year-' + year.year, offsetTop: -(this.data.headingTop + 44 + 8), duration: 200 });
-    });
-  },
-
   toggleYear(e) {
     const year = e.currentTarget.dataset.year;
     const years = this.data.years.map((y) => {
