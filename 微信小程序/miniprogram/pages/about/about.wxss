@@ -16,11 +16,11 @@
   backdrop-filter: blur(16px);
 }
 
-.update-block { padding: 22rpx 28rpx; }
+.prose { padding: 22rpx 28rpx; line-height: 1.7; }
 .block-label, .group-label { color: var(--text-2); font-size: 13px; }
 .group-label { margin: 28rpx 16rpx 10rpx; }
 .update-date { display: block; font-size: 22px; font-weight: 600; }
-.cache-block { padding: 0 24rpx 20rpx; }
+.group-label:first-child { margin-top: 0; }
 
 .about-list { padding: 0 28rpx; }
 
@@ -40,32 +40,7 @@
 .about-mag { font-weight: 600; }
 .about-count { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 
-button.cache-button {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--primary);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.cache-button::after { border: 0; }
-button.cache-pressed { background: var(--bg-2); }
-
-.about-note, .about-footer {
-  display: block;
-  margin: 14rpx 8rpx 0;
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.65;
-}
-
 .range, .source { display: block; }
-.about-note { margin-top: 0; padding-top: 12rpx; border-top: 1rpx solid var(--border); }
 .range { margin-top: 8rpx; font-size: 14px; color: var(--text-2); }
 .source { margin-top: 4rpx; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
-.about-footer { margin-top: 32rpx; }
+.publisher { color: var(--text-2); font-size: 14px; }

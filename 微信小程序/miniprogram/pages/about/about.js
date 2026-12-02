@@ -2,7 +2,6 @@ const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
 const tabbar = require('../../utils/tabbar.js');
-const covers = require('../../utils/covers.js');
 
 const snapshot = require('../../data/mini_summary.js');
 
@@ -37,20 +36,5 @@ Page({
     } catch (e) {
       // 首次离线进入时沿用包内采集快照。
     }
-  },
-
-  clearCache() {
-    wx.showModal({
-      title: '清除本地缓存',
-      content: '会删除已缓存的目录、正文、检索索引与封面，下次进入需要重新下载。',
-      confirmText: '清除',
-      confirmColor: '#9e2922',
-      success: (res) => {
-        if (!res.confirm) return;
-        net.clearCache();
-        covers.clear();
-        wx.showToast({ title: '已清除', icon: 'none' });
-      },
-    });
   },
 });

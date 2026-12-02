@@ -1,27 +1,35 @@
 <view class="app-root about-root {{themeClass}}">
   <view class="page about-page">
-    <view class="glass-block update-block">
-      <text class="block-label">最近一次数据采集</text>
-      <text class="update-date">{{updated}}</text>
-    </view>
+    <view class="group-label">简介</view>
+    <view class="glass-block prose">按期阅读《求是》《红旗文稿》和《党建研究》，也可以按关键词查找往期文章。</view>
 
-    <view class="group-label">收录与来源</view>
+    <view class="group-label">更新情况</view>
     <view class="glass-block about-list">
+      <view class="about-row">
+        <text class="block-label">最近一次数据采集</text>
+        <text class="update-date">{{updated}}</text>
+      </view>
       <view class="about-row" wx:for="{{mags}}" wx:key="key">
         <view class="row-head">
           <text class="about-mag">{{item.name}}</text>
           <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text>
         </view>
         <text class="range">{{item.range}}</text>
-        <text class="source" user-select="true">{{item.publisher}} · {{item.source}}</text>
       </view>
     </view>
 
-    <view class="group-label">本地存储</view>
-    <view class="glass-block cache-block">
-      <button class="cache-button" hover-class="cache-pressed" bindtap="clearCache">清除本地缓存</button>
-      <text class="about-note">清理已下载的目录、正文、索引和封面。收藏、进度及阅读设置会保留。</text>
+    <view class="group-label">数据来源</view>
+    <view class="glass-block about-list">
+      <view class="about-row" wx:for="{{mags}}" wx:key="key">
+        <view class="row-head">
+          <text class="about-mag">{{item.name}}</text>
+          <text class="publisher">{{item.publisher}}</text>
+        </view>
+        <text class="source" user-select="true">{{item.source}}</text>
+      </view>
     </view>
-    <text class="about-footer">仅供学习研究，版权归原刊所有。</text>
+
+    <view class="group-label">版权说明</view>
+    <view class="glass-block prose">所收录文章仅供学习研究，版权归原刊及相关权利人所有。</view>
   </view>
 </view>
