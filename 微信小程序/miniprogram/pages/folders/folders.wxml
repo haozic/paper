@@ -3,8 +3,11 @@
     <block wx:if="{{!folder}}">
       <view class="bar"><text>共 {{folders.length}} 个材料夹</text><button class="btn" bindtap="nameFolder">新建材料夹</button></view>
       <view class="state" wx:if="{{!folders.length}}">为一次发言或备考专题建个材料夹，再从收藏中选入文章。</view>
-      <view class="card row" wx:for="{{folders}}" wx:key="id" bindtap="openFolder" data-id="{{item.id}}">
+      <view class="swipe-row" wx:for="{{folders}}" wx:key="id">
+        <button wx:if="{{swipeKey === item.id || dragKey === item.id}}" class="swipe-delete" data-id="{{item.id}}" catchtap="remove">删除</button>
+        <view data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px); transition-duration:{{dragKey === item.id ? 0 : 160}}ms;" class="swipe-face card row"  bindtap="openFolder" data-id="{{item.id}}">
         <text>{{item.name}}</text><text class="meta">{{item.items.length}} 篇 ›</text>
+      </view>
       </view>
     </block>
     <block wx:elif="{{adding}}">
@@ -21,10 +24,13 @@
       <view class="bar"><button class="btn" bindtap="showList">全部材料夹</button><button class="btn" bindtap="nameFolder">重命名</button></view>
       <view class="folder-title">{{folder.name}}</view>
       <view class="bar"><button class="btn btn-primary" bindtap="chooseArticles">从收藏添加</button><button wx:if="{{folder.items.length}}" class="btn" bindtap="exportOutline">复制提纲</button></view>
-      <view class="card material" wx:for="{{folder.items}}" wx:key="url">
+      <view class="swipe-row" wx:for="{{folder.items}}" wx:key="url">
+        <button wx:if="{{swipeKey === item.url || dragKey === item.url}}" class="swipe-delete" data-url="{{item.url}}" catchtap="remove">移出</button>
+        <view data-key="{{item.url}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.url ? shift : (swipeKey === item.url ? -74 : 0)}}px); transition-duration:{{dragKey === item.url ? 0 : 160}}ms;" class="swipe-face card material" >
         <view bindtap="openArticle" data-url="{{item.url}}" data-mag="{{item.mag}}">{{item.t}}<view class="meta">{{item.cite}}</view></view>
         <view wx:if="{{item.note}}" class="note">{{item.note}}</view>
         <view class="actions"><button class="btn" bindtap="editNote" data-url="{{item.url}}">{{item.note ? '编辑用途' : '记用途'}}</button><button class="btn" bindtap="remove" data-url="{{item.url}}">移出</button></view>
+      </view>
       </view>
       <button class="btn danger" bindtap="remove">删除材料夹</button>
     </block>

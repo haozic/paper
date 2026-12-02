@@ -280,3 +280,8 @@ button, input, textarea {
 }
 .heading-action image { width: 19px; height: 19px; }
 .heading-action:active image { opacity: .55; }
+
+.swipe-row { position: relative; overflow: hidden; }
+.swipe-face { position: relative; background: var(--card); transition-property: transform; transition-timing-function: ease-out; }
+button.swipe-delete { position: absolute; right: 0; top: 0; bottom: 0; width: 74px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; border-radius: 0; background: #ba3434; color: white; font-size: 14px; }
+.swipe-delete::after { border: 0; }

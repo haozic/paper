@@ -5,6 +5,7 @@ const tabbar = require('../../utils/tabbar.js');
 const nav = require('../../utils/nav.js');
 
 Page({
+  ...require('../../utils/swipe.js'),
   data: {
     themeClass: '',
     favorites: [],
@@ -18,6 +19,7 @@ Page({
   },
 
   onShow() {
+    this.setData({ swipeKey: '', dragKey: '' });
     tabbar.sync(this, 2, false);
     const settings = store.getReadingSettings();
     const list = store.getFavorites().map((f) => ({
@@ -37,18 +39,19 @@ Page({
   },
 
   toggleManage() {
-    this.setData({ managing: !this.data.managing });
+    this.setData({ managing: !this.data.managing, swipeKey: '', dragKey: '' });
   },
 
   removeFavorite(e) {
-    if (!this.data.managing) return;
     const url = e.currentTarget.dataset.url;
+    if (!this.data.managing && this.data.swipeKey !== url) return;
     store.saveFavorites(store.getFavorites().filter((item) => item.url !== url));
     const favorites = this.data.favorites.filter((item) => item.url !== url);
-    this.setData({ favorites, managing: favorites.length > 0 });
+    this.setData({ favorites, swipeKey: '', managing: this.data.managing && favorites.length > 0 });
   },
 
   openArticle(e) {
+    if (this.closeBeforeTap()) return;
     if (this.data.managing) return;
     const { url, mag } = e.currentTarget.dataset;
     wx.navigateTo({ url: '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(url) });

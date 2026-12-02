@@ -9,9 +9,11 @@ function citation(item) {
 }
 
 Page({
+  ...require('../../utils/swipe.js'),
   data: { folders: [], folder: null, adding: false, choices: [], themeClass: '' },
 
   onShow() {
+    this.setData({ swipeKey: '', dragKey: '' });
     this.setData({ themeClass: store.getReadingSettings().theme === 'dark' ? 'theme-dark' : '' });
     try {
       this.refresh(wx.getStorageSync(STORAGE) || [], this.data.folder && this.data.folder.id);
@@ -23,7 +25,7 @@ Page({
 
   refresh(folders, id) {
     this.readFailed = false;
-    this.setData({ folders, folder: folders.find((item) => item.id === id) || null });
+    this.setData({ swipeKey: '', dragKey: '', folders, folder: folders.find((item) => item.id === id) || null });
   },
 
   save(folders, id) {
@@ -65,18 +67,19 @@ Page({
   },
 
   openFolder(e) {
+    if (this.closeBeforeTap()) return;
     this.refresh(this.data.folders, e.currentTarget.dataset.id);
   },
 
   showList() {
-    this.setData({ folder: null, adding: false });
+    this.setData({ swipeKey: '', folder: null, adding: false });
   },
 
   chooseArticles() {
     const existing = new Set(this.data.folder.items.map((item) => item.url));
     const choices = store.getFavorites().filter((item) => !existing.has(item.url)).map((item) =>
       Object.assign({}, item, { cite: citation(item), note: '' }));
-    this.setData({ choices, adding: true });
+    this.setData({ swipeKey: '', choices, adding: true });
   },
 
   cancelAdd() {
@@ -91,6 +94,7 @@ Page({
   },
 
   editNote(e) {
+    if (this.closeBeforeTap()) return;
     const url = e.currentTarget.dataset.url;
     const article = this.data.folder.items.find((item) => item.url === url);
     wx.showModal({ title: '这篇材料准备用在哪里？', editable: true, content: article.note,
@@ -103,13 +107,17 @@ Page({
   },
 
   openArticle(e) {
+    if (this.closeBeforeTap()) return;
     const { mag, url } = e.currentTarget.dataset;
     wx.navigateTo({ url: '/pages/article/article?mag=' + (mag || 'qs') + '&url=' + encodeURIComponent(url) });
   },
 
   remove(e) {
     const url = e.currentTarget.dataset.url;
-    const folder = this.data.folder;
+    const id = e.currentTarget.dataset.id;
+    const folder = id ? this.data.folders.find((f) => f.id === id) : this.data.folder;
+    if (!folder) return;
+    this.setData({ swipeKey: '' });
     wx.showModal({ title: url ? '移出这篇材料？' : '删除这个材料夹？',
       content: url ? '将移除本夹中的文章和用途备注。' : '将删除本夹和其中的用途备注，原收藏仍会保留。',
       confirmText: url ? '移出' : '删除',

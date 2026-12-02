@@ -15,7 +15,9 @@
     </view>
 
     <view class="card" wx:else>
-      <view class="result-item {{managing ? 'editing' : ''}}" wx:for="{{favorites}}" wx:key="url" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
+      <view class="swipe-row" wx:for="{{favorites}}" wx:key="url">
+        <button wx:if="{{swipeKey === item.url || dragKey === item.url}}" class="swipe-delete" data-url="{{item.url}}" catchtap="removeFavorite">取消收藏</button>
+        <view data-key="{{item.url}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.url ? shift : (swipeKey === item.url ? -74 : 0)}}px); transition-duration:{{dragKey === item.url ? 0 : 160}}ms;" class="swipe-face result-item {{managing ? 'editing' : ''}}"  data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
         <view wx:if="{{managing}}" class="fav-remove" data-url="{{item.url}}" catchtap="removeFavorite" aria-label="移除{{item.t}}">移除</view>
         <text class="result-title">{{item.t}}</text>
         <view class="result-meta">
@@ -23,6 +25,7 @@
           <text wx:if="{{item.y}}"> · {{item.y}} 年第 {{item.i}} 期</text>
           <text wx:if="{{item.a}}"> · {{item.a}}</text>
         </view>
+      </view>
       </view>
     </view>
 

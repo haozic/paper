@@ -55,3 +55,6 @@
 .fav-manage, .fav-remove { padding: 10px 12px; color: var(--primary); font-size: 14px; }
 .result-item.editing { position: relative; padding-right: 62px; }
 .fav-remove { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); }
+
+.favorites-page .card { overflow: hidden; }
+.swipe-row + .swipe-row { border-top: 1rpx solid var(--border); }

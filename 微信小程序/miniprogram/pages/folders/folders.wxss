@@ -12,3 +12,6 @@ label.row { justify-content: flex-start; }
 button.btn { margin: 0; font-size: 14px; }
 button.btn::after { border: 0; }
 .danger { color: var(--primary); }
+
+.swipe-row { margin-bottom: 10px; border-radius: var(--radius); }
+.swipe-row .card { margin-bottom: 0; }
