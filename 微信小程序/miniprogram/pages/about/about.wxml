@@ -1,24 +1,21 @@
 <view class="app-root {{themeClass}}">
   <view class="page about-page">
     <text class="about-title">党内刊物</text>
-    <view class="section-title">收录刊物</view>
+    <text class="updated">最近一次数据采集更新于 {{updated}}</text>
+    <view class="section-title">收录与来源</view>
     <view class="card about-list">
       <view class="about-row" wx:for="{{mags}}" wx:key="key">
-        <text class="about-mag">{{item.name}}</text>
-        <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text>
+        <view class="row-head"><text class="about-mag">{{item.name}}</text>
+        <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text></view>
+        <text class="range">{{item.range}}</text>
+        <text class="source" user-select="true">{{item.publisher}} · {{item.source}}</text>
       </view>
     </view>
-    <text wx:if="{{offline}}" class="about-note">当前离线，显示本地收录数据。</text>
 
     <view class="section-title">本地存储</view>
     <button class="cache-button" hover-class="cache-pressed" bindtap="clearCache">清除本地缓存</button>
     <text class="about-note">清除已下载的目录、正文、检索索引和封面。收藏、阅读进度和设置会保留。</text>
 
-    <view class="section-title">检索说明</view>
-    <view class="card about-help">
-      <text>跨刊检索按标题匹配；选择单刊后，还可按作者和栏目查找。</text>
-      <text>点「开始搜正文」可检索近期文章，也可继续搜索更早年份。</text>
-    </view>
-    <text class="about-footer">内容采自各刊官方网站，版权归原刊所有。仅供内部学习研究。</text>
+    <text class="about-footer">仅供学习研究，版权归原刊所有。</text>
   </view>
 </view>

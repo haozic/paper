@@ -40,7 +40,7 @@ const MAGAZINES = {
     desc: '党建理论与实践研究月刊',
     metaUrl: 'data/meta.json',
     issuesBase: 'data/issues',
-    source: 'https://djyj.12371.cn/',
+    source: 'https://djyj.12371.cn/01',
   },
 };
 

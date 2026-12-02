@@ -14,7 +14,12 @@
 .about-list { padding: 0 28rpx; }
 
 .about-row {
-  min-height: 48px;
+  padding: 24rpx 0;
+}
+
+.row-head {
+  flex-wrap: wrap;
+  gap: 4rpx 16rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -48,7 +53,8 @@ button.cache-pressed { background: var(--bg-2); }
   line-height: 1.65;
 }
 
-.about-help { padding: 20rpx 28rpx; }
-.about-help text { display: block; color: var(--text-2); font-size: 14px; }
-.about-help text + text { margin-top: 10rpx; }
+.updated, .range, .source { display: block; }
+.updated { margin-top: 10rpx; color: var(--text-2); font-size: 14px; }
+.range { margin-top: 8rpx; font-size: 14px; color: var(--text-2); }
+.source { margin-top: 4rpx; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
 .about-footer { margin-top: 32rpx; }

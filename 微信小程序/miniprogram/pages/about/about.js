@@ -4,50 +4,38 @@ const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
 const tabbar = require('../../utils/tabbar.js');
 const covers = require('../../utils/covers.js');
 
-const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
+const snapshot = require('../../data/mini_summary.js');
+
+function issueLabel(pair) {
+  return pair[0] + ' 年第 ' + pair[1] + ' 期';
+}
+
+function archiveView(summary) {
+  const mags = MAGAZINE_ORDER.map((key) => {
+    const row = summary.magazines[key];
+    const mag = MAGAZINES[key];
+    return {
+      key, name: mag.fullName, source: mag.source,
+      publisher: key === 'djyj' ? '共产党员网' : '求是网',
+      range: issueLabel(row.first) + ' 至 ' + issueLabel(row.latest),
+      articles: row.articles, issues: row.issues,
+    };
+  });
+  return { updated: summary.updated, mags };
+}
 
 Page({
-  data: {
-    themeClass: '',
-    mags: [],
-    offline: false,
-  },
+  data: Object.assign({ themeClass: '' }, archiveView(snapshot)),
 
-  onShow() {
+  async onShow() {
     tabbar.sync(this, -1, true);
     const settings = store.getReadingSettings();
-    const app = getApp();
-    const mags = MAGAZINE_ORDER.map((key) => {
-      const snap = CATALOG_SNAPSHOT.mags.filter((m) => m.key === key)[0] || {};
-      return {
-        key: key,
-        name: MAGAZINES[key].name,
-        articles: snap.articles || 0,
-        issues: snap.issues || 0,
-      };
-    });
-    this.setData({
-      themeClass: settings.theme === 'dark' ? 'theme-dark' : '',
-      mags: mags,
-      offline: !(app && app.globalData && app.globalData.online),
-    });
-    this.refreshCounts(mags);
-  },
-
-  async refreshCounts(mags) {
+    this.setData({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' });
     try {
-      const res = await net.getJSON('data/counts.json', { maxAgeMs: 10 * 60 * 1000 });
-      const counts = res.data || {};
-      this.setData({
-        mags: mags.map((m) => ({
-          key: m.key,
-          name: m.name,
-          articles: counts[m.key] ? counts[m.key].articles : m.articles,
-          issues: counts[m.key] ? counts[m.key].issues : m.issues,
-        })),
-      });
+      const res = await net.getJSON('data/archive-summary.json', { maxAgeMs: 600000 });
+      this.setData(archiveView(res.data));
     } catch (e) {
-      // 用包内快照
+      // 首次离线进入时沿用包内采集快照。
     }
   },
 

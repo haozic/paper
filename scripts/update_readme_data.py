@@ -26,6 +26,7 @@ def build_section():
     if not match:
         raise RuntimeError("Homepage data update date not found")
     counts = read_json("data/counts.json")
+    archive = {"updated": match.group(1), "magazines": {}}
     lines = [
         f"以下是截至 {match.group(1)}的仓库数据快照；最新数据请查看网站首页和 `data/counts.json`。",
         "",
@@ -42,6 +43,7 @@ def build_section():
         recorded = counts[key]
         if recorded["articles"] != len(items) or recorded["issues"] != actual_issues:
             raise RuntimeError(f"Counts and catalog disagree: {key}")
+        archive["magazines"][key] = dict(recorded, first=first, latest=latest)
         lines.append(
             f"| 《{name}》 | {first[0]} 年第 {first[1]} 期至 {latest[0]} 年第 {latest[1]} 期 "
             f"| {len(items):,} | {actual_issues} |"
@@ -58,7 +60,7 @@ def build_section():
         "部分刊物旧文章也缺少可读取的全文；目录仍保留这些条目，并提供官网来源信息。",
         "",
     ])
-    return "\n".join(lines)
+    return "\n".join(lines), archive
 
 
 def update(check=False):
@@ -66,10 +68,18 @@ def update(check=False):
     old_raw = path.read_bytes().decode("utf-8")
     line_ending = "\r\n" if "\r\n" in old_raw else "\n"
     old = old_raw.replace("\r\n", "\n")
-    new, count = SECTION.subn(lambda _: build_section(), old)
+    section, archive = build_section()
+    new, count = SECTION.subn(lambda _: section, old)
     if count != 1:
         raise RuntimeError("README data range section not found exactly once")
     new_raw = new.replace("\n", line_ending)
+    summary = ROOT / "data/archive-summary.json"
+    payload = (json.dumps(archive, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    changed = not summary.exists() or summary.read_bytes() != payload
+    if changed:
+        if check:
+            raise RuntimeError("Archive summary is stale; run python scripts/update_readme_data.py")
+        summary.write_bytes(payload)
     if check:
         if new_raw != old_raw:
             raise RuntimeError("README data range is stale; run python scripts/update_readme_data.py")
@@ -77,7 +87,7 @@ def update(check=False):
     elif new_raw != old_raw:
         path.write_bytes(new_raw.encode("utf-8"))
         print("Updated README data range")
-    return new_raw != old_raw
+    return changed or new_raw != old_raw
 
 
 if __name__ == "__main__":

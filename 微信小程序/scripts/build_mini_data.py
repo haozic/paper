@@ -122,7 +122,10 @@ def main():
             if item not in index_set:
                 raise SystemExit('索引里缺少条目：%r' % (item,))
 
+    summary = load_json(os.path.join(ROOT, "data", "archive-summary.json"))
+    summary["magazines"] = {key: summary["magazines"][key] for key in MAG_ORDER}
     targets = [
+        (os.path.join(OUT_DIR, "mini_summary.js"), summary),
         (os.path.join(OUT_DIR, INDEX_NAME), index),
         (os.path.join(OUT_DIR, CATALOG_NAME), catalog),
     ]
