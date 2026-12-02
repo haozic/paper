@@ -8,7 +8,7 @@ const tabbar = require('../../utils/tabbar.js');
 Page({
   data: {
     themeClass: '',
-    navBottom: 68,
+    headingTop: 24, headingRight: 108,
     mag: 'qs',
     magName: '求是',
     years: [],
@@ -17,6 +17,10 @@ Page({
     loading: true,
     error: '',
     stale: false,
+  },
+
+  onResize() {
+    this.setData(nav.metrics());
   },
 
   onLoad(query) {

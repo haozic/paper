@@ -1,14 +1,9 @@
 <view class="app-root {{themeClass}}">
-  <view class="home-header">
-    <view class="page-heading" style="--capsule-bottom:{{navBottom}}px;">
-      <text class="page-heading-title">党内刊物</text>
-    </view>
-    <view class="home-actions">
-      <view class="home-search-field" bindtap="goSearch" aria-label="搜索文章、作者和栏目">
-        <image src="/assets/icons/search-gray.png" mode="aspectFit"></image>
-        <text>搜索文章、作者和栏目</text>
-      </view>
-      <view class="home-action" bindtap="goAbout" aria-label="关于本站"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
+  <view class="page-heading" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
+    <text class="page-heading-title">党内刊物</text>
+    <view class="heading-actions">
+      <view class="heading-action" bindtap="goSearch" aria-role="button" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
+      <view class="heading-action" bindtap="goAbout" aria-role="button" aria-label="关于"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
     </view>
   </view>
 

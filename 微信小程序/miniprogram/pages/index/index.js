@@ -11,10 +11,14 @@ const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 Page({
   data: {
     themeClass: '',
-    navBottom: 68,
+    headingTop: 24, headingRight: 108,
     magazines: [],
     resume: null,
     online: true,
+  },
+
+  onResize() {
+    this.setData(nav.metrics());
   },
 
   onLoad() {

@@ -20,7 +20,11 @@ function metrics(fallbackRight) {
     right = Math.max(0, width - capsule.left + 8);
   }
   const navBottom = capsule && capsule.bottom > top ? capsule.bottom : top + 44;
-  return { navTop: top, navRight: right, navBottom };
+  const measured = capsule && capsule.left > 0 && capsule.left < width &&
+    capsule.top >= 0 && capsule.bottom > capsule.top;
+  const headingTop = measured ? Math.max(0, (capsule.top + capsule.bottom) / 2 - 22) : top;
+  const headingRight = measured ? width - capsule.left + 8 : 108;
+  return { navTop: top, navRight: right, navBottom, headingTop, headingRight };
 }
 
 module.exports = { metrics };

@@ -25,7 +25,11 @@ function archiveView(summary) {
 }
 
 Page({
-  data: Object.assign({ themeClass: '', navBottom: 68 }, archiveView(snapshot)),
+  data: Object.assign({ themeClass: '', headingTop: 24, headingRight: 108 }, archiveView(snapshot)),
+
+  onResize() {
+    this.setData(nav.metrics());
+  },
 
   onLoad() {
     this.setData(nav.metrics());
