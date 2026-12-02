@@ -6,13 +6,25 @@
 
 /* 年份卡片：网页 .year-block */
 .year-block {
-  margin-bottom: 14px; padding: 0 15px; overflow: hidden;
+  margin-bottom: 14px; padding: 0 15px;
   border: 1px solid rgba(223, 226, 233, .55); border-radius: 17px;
   background: rgba(255, 255, 255, .91);
 }
 
 /* 网页 .yb-header / .yb-header h3 / .yb-info */
-.yb-header { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 14px 0; }
+.yb-header {
+  position: sticky;
+  top: var(--catalog-heading-height);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  margin: 0 -15px;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: var(--card);
+}
 .yb-title { color: var(--text); font-size: 19px; font-weight: 650; line-height: 1.35; }
 .yb-right, .ir-right { display: flex; align-items: center; }
 .yb-info { margin-right: 6px; color: var(--text-3); font-size: 12px; line-height: 21px; opacity: .8; }

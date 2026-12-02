@@ -7,7 +7,7 @@
     </view>
   </view>
 
-  <view class="page">
+  <view class="page" style="--catalog-heading-height:{{headingTop + 44}}px;">
     <view wx:if="{{loading}}">
       <view wx:if="{{showLoadingHint}}" class="catalog-pending">
       <text class="state-title">目录加载中…</text>
