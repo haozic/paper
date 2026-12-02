@@ -62,10 +62,10 @@ Page({
     showToc: false,
     showSettings: false,
     // 阅读设置：选项与取值对齐网页 index.html 的阅读设置面板
-    fontSize: 20,
-    fontSizes: [{ name: '小', v: 16 }, { name: '标准', v: 20 }, { name: '大', v: 24 }, { name: '特大', v: 28 }],
-    lineHeight: 2.05,
-    lineHeights: [{ name: '紧凑', v: 1.75 }, { name: '标准', v: 2.05 }, { name: '宽松', v: 2.35 }],
+    fontSize: 18,
+    fontSizes: [16, 18, 20, 24, 28],
+    lineHeight: 1.8,
+    lineHeights: [1.6, 1.8, 2.05],
     width: 0,
     widths: WIDTHS,
     indent: 2,
@@ -112,6 +112,7 @@ Page({
     const next = {
       fontSize: s.fontSize,
       lineHeight: s.lineHeight,
+      lineHeights: [...new Set([1.6, 1.8, 2.05, s.lineHeight])].sort((a, b) => a - b),
       width: s.width,
       indent: s.indent,
       paper: s.paper,

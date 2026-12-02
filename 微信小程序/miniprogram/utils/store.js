@@ -140,9 +140,9 @@ function toggleFavorite(article) {
  */
 function getReadingSettings() {
   return {
-    fontSize: parseInt(getStr(KEY.FONT_SIZE, '20'), 10) || 20,
+    fontSize: parseInt(getStr(KEY.FONT_SIZE, '18'), 10) || 18,
     theme: getStr(KEY.THEME, 'auto'),
-    lineHeight: parseFloat(getStr(KEY.LINE_HEIGHT, '2.05')) || 2.05,
+    lineHeight: parseFloat(getStr(KEY.LINE_HEIGHT, '1.8')) || 1.8,
     width: parseInt(getStr(KEY.WIDTH, '0'), 10) || 0,
     indent: parseInt(getStr(KEY.INDENT, '2'), 10) || 0,
     paper: getStr(KEY.PAPER, 'default'),

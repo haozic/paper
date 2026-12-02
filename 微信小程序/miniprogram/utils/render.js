@@ -159,11 +159,11 @@ function renderBody(body, opts) {
         processInline(raw.substring(4)) + '</p>';
     }
     if (raw.startsWith('## ')) {
-      return '<p class="md-heading" style="' + headingStyle + 'font-size:17px;">' +
+      return '<p class="md-heading" style="' + headingStyle + 'font-size:1.1em;">' +
         processInline(raw.substring(3)) + '</p>';
     }
     if (raw.startsWith('# ')) {
-      return '<p class="md-heading" style="' + headingStyle + 'font-size:18px;">' +
+      return '<p class="md-heading" style="' + headingStyle + 'font-size:1.1em;">' +
         processInline(raw.substring(2)) + '</p>';
     }
 
@@ -181,7 +181,7 @@ function renderBody(body, opts) {
       const label = raw.slice(2, -2).trim();
       const heading = label.length <= 70 && !/[。！？]$/.test(label);
       if (heading) {
-        return '<p class="md-heading" style="' + headingStyle + 'font-size:1.15em;">' + processed + '</p>';
+        return '<p class="md-heading" style="' + headingStyle + 'font-size:1.1em;">' + processed + '</p>';
       } else if (label.length <= 70 || /^【\s*(摘\s*要|关键词)/.test(label)) {
         return '<p class="md-subheading" style="' + subheadingStyle + '">' + processed + '</p>';
       } else {

@@ -100,21 +100,15 @@
         <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <text class="asp-title">阅读设置</text>
         <view class="asp-section asp-full">
-          <text class="asp-label">字号</text>
+          <text class="asp-label">字号 · {{fontSize}}px</text>
           <view class="asp-btn-group">
-            <view class="asp-btn {{fontSize === item.v ? 'active' : ''}}" wx:for="{{fontSizes}}" wx:key="v" data-v="{{item.v}}" bindtap="setFontSize">{{item.name}}</view>
+            <view class="asp-btn {{fontSize === item ? 'active' : ''}}" wx:for="{{fontSizes}}" wx:key="*this" data-v="{{item}}" aria-role="button" bindtap="setFontSize">{{item}}</view>
           </view>
         </view>
         <view class="asp-section asp-full">
-          <text class="asp-label">背景</text>
-          <view class="asp-btn-group">
-            <view class="asp-btn {{theme === item.v ? 'active' : ''}}" wx:for="{{themes}}" wx:key="v" data-v="{{item.v}}" bindtap="setTheme">{{item.name}}</view>
-          </view>
-        </view>
-        <view class="asp-section">
           <text class="asp-label">行距</text>
           <view class="asp-btn-group">
-            <view class="asp-btn {{lineHeight === item.v ? 'active' : ''}}" wx:for="{{lineHeights}}" wx:key="v" data-v="{{item.v}}" bindtap="setLineHeight">{{item.name}}</view>
+            <view class="asp-btn {{lineHeight === item ? 'active' : ''}}" wx:for="{{lineHeights}}" wx:key="*this" data-v="{{item}}" aria-role="button" bindtap="setLineHeight">{{item}}</view>
           </view>
         </view>
         <view class="asp-section">
@@ -127,6 +121,12 @@
           <text class="asp-label">首行缩进</text>
           <view class="asp-btn-group">
             <view class="asp-btn {{indent === item.v ? 'active' : ''}}" wx:for="{{indents}}" wx:key="v" data-v="{{item.v}}" bindtap="setIndent">{{item.name}}</view>
+          </view>
+        </view>
+        <view class="asp-section">
+          <text class="asp-label">外观</text>
+          <view class="asp-btn-group">
+            <view class="asp-btn {{theme === item.v ? 'active' : ''}}" wx:for="{{themes}}" wx:key="v" data-v="{{item.v}}" bindtap="setTheme">{{item.name}}</view>
           </view>
         </view>
         <view class="asp-section" wx:if="{{theme !== 'dark'}}">
