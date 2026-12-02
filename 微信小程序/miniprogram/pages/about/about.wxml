@@ -1,48 +1,24 @@
 <view class="app-root {{themeClass}}">
-  <view class="page">
-    <view class="about-head">
-      <text class="about-title">党内刊物</text>
-      <text class="about-sub">求是 · 红旗文稿 · 党建研究</text>
-    </view>
-
-    <view class="section-title">数据范围</view>
-    <view class="card about-card">
+  <view class="page about-page">
+    <text class="about-title">党内刊物</text>
+    <view class="section-title">收录刊物</view>
+    <view class="card about-list">
       <view class="about-row" wx:for="{{mags}}" wx:key="key">
         <text class="about-mag">{{item.name}}</text>
         <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text>
       </view>
-      <view class="about-row" wx:if="{{offline}}">
-        <text class="about-mag">当前</text>
-        <text class="about-count">离线，显示的是本地缓存</text>
-      </view>
     </view>
+    <text wx:if="{{offline}}" class="about-note">当前离线，显示本地收录数据。</text>
 
-    <view class="section-title">这个程序做什么</view>
-    <view class="card about-card">
-      <text class="about-p">按年、期、栏目浏览三本刊物的目录，阅读已归档的正文，做跨刊标题检索，并按自己的习惯调整字号、行距、页宽、缩进与纸张。</text>
-      <text class="about-p">正文与目录来自网站 https://paper.zhouhao.cn ，该站每天自动从各刊官网采集更新，本程序随之同步，不需要单独更新。</text>
-    </view>
+    <view class="section-title">本地存储</view>
+    <button class="cache-button" hover-class="cache-pressed" bindtap="clearCache">清除本地缓存</button>
+    <text class="about-note">清除已下载的目录、正文、检索索引和封面。收藏、阅读进度和设置会保留。</text>
 
     <view class="section-title">检索说明</view>
-    <view class="card about-card">
-      <text class="about-p">「全部刊物」只匹配标题，结果按刊物分组，组内从新到旧。</text>
-      <text class="about-p">单刊物下的「只搜标题」实为标题、作者、栏目三者任一命中，所以跨刊命中项一定出现在单刊结果里——跨刊结果是单刊结果的子集，两者不是等价关系。</text>
-      <text class="about-p">正文搜索默认不运行，需要显式点「开始搜正文」；它会先下载该刊最近几年的正文分片，跑完可以继续搜更早年份，任何时候都能停止并保留已命中的结果。</text>
+    <view class="card about-help">
+      <text>跨刊检索按标题匹配；选择单刊后，还可按作者和栏目查找。</text>
+      <text>点「开始搜正文」可检索近期文章，也可继续搜索更早年份。</text>
     </view>
-
-    <view class="section-title">离线与缓存</view>
-    <view class="card about-card">
-      <text class="about-p">看过的目录、正文与检索索引会缓存在本机，下次打开直接可用。缓存只存在这台设备上，不会上传，也不会跨设备同步；收藏与阅读设置同理。</text>
-    </view>
-
-    <view class="section-title">说明</view>
-    <view class="card about-card">
-      <text class="about-p">目录与正文只从各刊官方网站采集。本程序为公益性学习研究项目，内容版权归原刊所有，仅供内部参考。</text>
-    </view>
-
-    <view class="about-ops">
-      <view class="btn btn-ghost btn-sm" bindtap="clearCache">清除本地缓存</view>
-      <view class="btn btn-ghost btn-sm" bindtap="openSource">打开网站</view>
-    </view>
+    <text class="about-footer">内容采自各刊官方网站，版权归原刊所有。仅供内部学习研究。</text>
   </view>
 </view>
