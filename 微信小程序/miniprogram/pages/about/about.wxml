@@ -1,4 +1,7 @@
 <view class="app-root about-root {{themeClass}}">
+  <view class="page-heading" style="--capsule-bottom:{{navBottom}}px;">
+    <text class="page-heading-title">关于</text>
+  </view>
   <view class="page about-page">
     <view class="group-label">简介</view>
     <view class="glass-block prose">按期浏览三本刊物，也可按关键词查找往期文章。</view>

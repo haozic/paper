@@ -230,3 +230,21 @@ button, input, textarea {
 .safe-bottom {
   height: calc(env(safe-area-inset-bottom) + 24rpx);
 }
+
+/* 首页、目录和关于页使用同一条标题基线，避开微信胶囊。 */
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(var(--capsule-bottom, 68px) + 12px) 16px 0;
+}
+.page-heading-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 32px;
+}

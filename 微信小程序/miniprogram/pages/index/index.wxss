@@ -4,12 +4,8 @@
      .magazine-card / .mag-cover / .mag-info / .home-resume / .home-footer）。
    尺寸一律用 px，与网页端一一对应。 */
 
-.home-header { position: relative; padding: 0 20px; }
-.home-header-inner { display: flex; align-items: center; justify-content: space-between; height: 44px; }
-.home-title { color: var(--text); font-size: 20px; font-weight: 650; line-height: 1.4; letter-spacing: .045em; }
-
 /* 搜索入口与关于按钮位于微信胶囊下方，整行均有足够触点。 */
-.home-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 48px; margin-top: 3px; }
+.home-actions { padding: 0 16px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 48px; margin-top: 3px; }
 .home-search-field {
   box-sizing: border-box; display: flex; flex: 1; align-items: center; gap: 10px;
   min-width: 0; height: 44px; padding: 0 14px;

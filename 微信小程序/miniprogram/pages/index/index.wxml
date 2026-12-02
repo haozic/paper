@@ -1,7 +1,7 @@
 <view class="app-root {{themeClass}}">
-  <view class="home-header" style="padding-top:{{navTop}}px;">
-    <view class="home-header-inner">
-      <text class="home-title">党内刊物</text>
+  <view class="home-header">
+    <view class="page-heading" style="--capsule-bottom:{{navBottom}}px;">
+      <text class="page-heading-title">党内刊物</text>
     </view>
     <view class="home-actions">
       <view class="home-search-field" bindtap="goSearch" aria-label="搜索文章、作者和栏目">

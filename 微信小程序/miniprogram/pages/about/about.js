@@ -3,6 +3,7 @@ const store = require('../../utils/store.js');
 const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
 const tabbar = require('../../utils/tabbar.js');
 
+const nav = require('../../utils/nav.js');
 const snapshot = require('../../data/mini_summary.js');
 
 function issueLabel(pair) {
@@ -24,7 +25,11 @@ function archiveView(summary) {
 }
 
 Page({
-  data: Object.assign({ themeClass: '' }, archiveView(snapshot)),
+  data: Object.assign({ themeClass: '', navBottom: 68 }, archiveView(snapshot)),
+
+  onLoad() {
+    this.setData(nav.metrics());
+  },
 
   async onShow() {
     tabbar.sync(this, -1, true);

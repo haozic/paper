@@ -11,8 +11,7 @@ const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 Page({
   data: {
     themeClass: '',
-    navTop: 24,
-    navRight: 105,
+    navBottom: 68,
     magazines: [],
     resume: null,
     online: true,
