@@ -538,7 +538,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: (this.data.article && this.data.article.t) || '党内刊物',
+      title: (this.data.article && this.data.article.t) || '知更助手',
       path: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.url),
     };
   },

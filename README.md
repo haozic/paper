@@ -4,6 +4,7 @@
 
 - 网站：[paper.zhouhao.cn](https://paper.zhouhao.cn/)
 - 仓库：[haozic/paper](https://github.com/haozic/paper)
+- 微信小程序：[知更助手](微信小程序/README.md)
 - 更新采集说明：[scripts/README.md](scripts/README.md)
 
 ## 页面预览

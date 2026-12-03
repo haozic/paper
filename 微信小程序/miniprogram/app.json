@@ -13,7 +13,7 @@
   "window": {
     "backgroundTextStyle": "@loading",
     "navigationBarBackgroundColor": "@surface",
-    "navigationBarTitleText": "党内刊物",
+    "navigationBarTitleText": "知更助手",
     "navigationBarTextStyle": "@navText",
     "backgroundColor": "@surface"
   },

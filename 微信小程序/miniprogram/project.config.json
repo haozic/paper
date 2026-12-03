@@ -1,9 +1,9 @@
 {
-  "description": "党内刊物阅读小程序（求是 / 红旗文稿 / 党建研究）",
+  "description": "知更助手阅读小程序（求是 / 红旗文稿 / 党建研究）",
   "miniprogramRoot": "./",
   "compileType": "miniprogram",
   "appid": "wx82a163f500a12ae4",
-  "projectname": "djyj-mini",
+  "projectname": "知更助手",
   "libVersion": "3.5.5",
   "setting": {
     "urlCheck": false,
