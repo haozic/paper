@@ -232,6 +232,7 @@ async function main() {
     const center = (label) => '<div style="text-align:center">' + label + '</div>';
     const section = render.renderBody(center('**推动产业向全球价值链中高端迈进**'), {});
     ok('A17 官网居中章标题同字号且不偏移', section.html.includes('md-heading') && section.html.includes('text-align:center') && section.html.includes('font-size:1em') && !section.html.includes('padding-left'));
+    ok('一级标题沿用前段段距', section.html.includes('margin:0 0 .5em'));
     const meta = render.renderBody(center('**习近平**') + '\n\n' + center('新华社记者 摄'), { author: '习近平' });
     eq('A18 署名与图注保留对齐', (meta.html.match(/text-align:center/g) || []).length, 2);
     const lead = render.renderBody('（一）加强学习。这里是具体说明。', {});

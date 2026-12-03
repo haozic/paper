@@ -132,7 +132,7 @@ function renderBody(body, opts) {
   // 缩进为 0 时不写 text-indent，输出更干净
   const indentStyle = indent ? 'text-indent:' + indent + 'em;' : '';
   const paragraphStyle = 'margin:0 0 ' + (indent ? '.67em' : '.9em') + ';text-align:justify;' + indentStyle;
-  const headingStyle = 'margin:2em 0 .5em;font-weight:700;color:' + headingColor + ';';
+  const headingStyle = 'margin:0 0 .5em;font-weight:700;color:' + headingColor + ';';
   const subheadingStyle = 'margin:1.1em 0 .5em;font-weight:700;';
   if (!body) return { blocks: [], html: '', plain: '', words: 0 };
 
