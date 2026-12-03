@@ -135,10 +135,10 @@
             <view class="asp-btn {{theme === item.v ? 'active' : ''}}" wx:for="{{themes}}" wx:key="v" data-v="{{item.v}}" bindtap="setTheme">{{item.name}}</view>
           </view>
         </view>
-        <view class="asp-section" wx:if="{{theme !== 'dark'}}">
+        <view class="asp-section" wx:if="{{themeClass !== 'theme-dark'}}">
           <text class="asp-label">纸张</text>
           <view class="asp-btn-group">
-            <view class="asp-btn {{paper === item.v ? 'active' : ''}}" wx:for="{{papers}}" wx:key="v" data-v="{{item.v}}" bindtap="setPaper">{{item.name}}</view>
+            <view class="asp-btn {{paper === item.v ? 'active' : ''}}" wx:for="{{papers}}" wx:key="v" data-v="{{item.v}}" bindtap="setPaper"><view aria-hidden="true" class="paper-swatch" style="background:{{item.color}};"></view>{{item.name}}</view>
           </view>
         </view>
         <view class="asp-actions">

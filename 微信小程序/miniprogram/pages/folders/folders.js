@@ -1,3 +1,4 @@
+const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES } = require('../../utils/config.js');
 
@@ -14,7 +15,7 @@ Page({
 
   onShow() {
     this.setData({ swipeKey: '', dragKey: '' });
-    this.setData({ themeClass: store.getReadingSettings().theme === 'dark' ? 'theme-dark' : '' });
+    this.setData({ themeClass: isDark(store.getReadingSettings().theme) ? 'theme-dark' : '' });
     try {
       this.refresh(wx.getStorageSync(STORAGE) || [], this.data.folder && this.data.folder.id);
     } catch (e) {

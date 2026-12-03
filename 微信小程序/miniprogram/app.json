@@ -1,4 +1,6 @@
 {
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "pages": [
     "pages/index/index",
     "pages/catalog/catalog",
@@ -9,17 +11,17 @@
     "pages/about/about"
   ],
   "window": {
-    "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#f3f4f7",
+    "backgroundTextStyle": "@loading",
+    "navigationBarBackgroundColor": "@surface",
     "navigationBarTitleText": "党内刊物",
-    "navigationBarTextStyle": "black",
-    "backgroundColor": "#f3f4f7"
+    "navigationBarTextStyle": "@navText",
+    "backgroundColor": "@surface"
   },
   "tabBar": {
     "custom": true,
     "color": "#8d867d",
     "selectedColor": "#a43a38",
-    "backgroundColor": "#f3f4f7",
+    "backgroundColor": "@surface",
     "borderStyle": "white",
     "list": [
       {

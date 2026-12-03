@@ -1,3 +1,4 @@
+const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
 const net = require('../../utils/net.js');
 const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
@@ -24,7 +25,7 @@ Page({
   onLoad() {
     this.covers = covers.getCached();
     const settings = store.getReadingSettings();
-    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics()));
+    this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics()));
     this.loadData();
     this.loadResume();
   },

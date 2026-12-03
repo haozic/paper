@@ -242,3 +242,15 @@
 .find-bar button { flex: none; width: 40px; height: 44px; margin: 0; padding: 0; line-height: 44px; background: transparent; color: var(--text); }
 .find-bar button[disabled] { opacity: .35; }
 .find-bar button::after { border: 0; }
+
+.article-root.theme-dark { --paper-bg: #191c22; --paper-text: #e4e1da; --paper-text-2: #c4c1ba; }
+.article-root.theme-dark .asp-action,
+.article-root.theme-dark .dock-item:active,
+.article-root.theme-dark .reading-issue-item:active,
+.article-root.theme-dark .asp-close-btn:active { background: var(--bg-2); }
+.article-root.theme-dark .dock-icon,
+.article-root.theme-dark .asp-action image,
+.article-root.theme-dark .asp-close-btn image,
+.article-root.theme-dark .back-to-top image { filter: brightness(1.65); }
+
+.paper-swatch { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(40,36,30,.24); margin-right: 2px; }

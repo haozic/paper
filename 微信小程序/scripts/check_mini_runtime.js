@@ -645,6 +645,23 @@ async function main() {
     ok('L16 最后一条移除后返回空状态', !fav.data.managing && !fav.data.favorites.length);
   }
 
+  {
+    const theme = require(path.join(MINI, 'utils/theme.js'));
+    const page = loadPage('pages/article/article.js');
+    const apply = (preference, system) => {
+      store.saveReadingSettings({ theme: preference, paper: 'warm' });
+      theme.syncSystem(system);
+      page.applySettings();
+      return page.data.themeClass;
+    };
+    eq('M1 自动外观读取系统夜间', apply('auto', 'dark'), 'theme-dark');
+    ok('M2 夜间正文使用浅色文字', page.data.bodyStyle.includes('#e4e1da'));
+    eq('M3 自动外观恢复日间', apply('auto', 'light'), '');
+    ok('M4 日间恢复原纸张', page.data.rootStyle.includes('#f3ecd7'));
+    eq('M5 手动日间优先', apply('light', 'dark'), '');
+    eq('M6 手动夜间优先', apply('dark', 'light'), 'theme-dark');
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');

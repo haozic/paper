@@ -1,3 +1,4 @@
+const { isDark } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
@@ -25,7 +26,7 @@ Page({
 
   onLoad(query) {
     const settings = store.getReadingSettings();
-    this.setData(Object.assign({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' }, nav.metrics(16)));
+    this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics(16)));
     const app = getApp();
     const mag = (query && query.mag) || app.globalData.pendingMag || app.globalData.mag || 'qs';
     this.setData({ mag: mag, magName: MAGAZINES[mag].name });

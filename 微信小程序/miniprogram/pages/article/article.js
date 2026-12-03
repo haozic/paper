@@ -1,3 +1,4 @@
+const { isDark } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const render = require('../../utils/render.js');
@@ -8,7 +9,7 @@ const nav = require('../../utils/nav.js');
 
 /** 纸张配色，与网站 assets/js/app.js 的 PAPER_PRESETS 一致。深色模式下不生效。 */
 const PAPER_PRESETS = {
-  default: { bg: '#f2f0e9', text: '#2b2b28', text2: '#5c5d59', border: '#deddd5' },
+  default: { bg: '#f3f0e8', text: '#2b2b28', text2: '#5c5d59', border: '#deddd5' },
   warm: { bg: '#f3ecd7', text: '#3b3429', text2: '#756b58', border: '#ded3b6' },
   white: { bg: '#ffffff', text: '#2b2726', text2: '#66605e', border: '#e9e9e9' },
 };
@@ -85,7 +86,7 @@ Page({
     indent: 2,
     indents: [{ name: '缩进', v: 2 }, { name: '不缩进', v: 0 }],
     paper: 'default',
-    papers: [{ name: '默认', v: 'default' }, { name: '米黄', v: 'warm' }, { name: '纯白', v: 'white' }],
+    papers: [{ name: '纸白', v: 'default', color: PAPER_PRESETS.default.bg }, { name: '米黄', v: 'warm', color: PAPER_PRESETS.warm.bg }, { name: '纯白', v: 'white', color: PAPER_PRESETS.white.bg }],
     theme: 'auto',
     themes: [{ name: '白天', v: 'light' }, { name: '夜晚', v: 'dark' }, { name: '跟随系统', v: 'auto' }],
   },
@@ -119,12 +120,13 @@ Page({
    */
   applySettings() {
     const s = store.getReadingSettings();
-    const dark = s.theme === 'dark';
+    const dark = isDark(s.theme);
     const preset = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
     // 纸张配色只在浅色模式下生效，深色模式由主题统一接管
     const rootStyle = dark ? '' : '--paper-bg:' + preset.bg + ';--paper-text:' + preset.text +
       ';--paper-text-2:' + preset.text2 + ';--paper-border:' + preset.border +
       ';background:' + preset.bg + ';color:' + preset.text + ';';
+    const appearanceChanged = dark !== (this.data.themeClass === 'theme-dark');
     const indentChanged = this.data.indent !== s.indent;
     const next = {
       fontSize: s.fontSize,
@@ -135,13 +137,13 @@ Page({
       indent: s.indent,
       paper: s.paper,
       theme: s.theme,
-      themeClass: s.theme === 'dark' ? 'theme-dark' : '',
+      themeClass: dark ? 'theme-dark' : '',
       rootStyle: rootStyle,
       bodyStyle: this.buildBodyStyle(s),
     };
     this.setData(next);
     // 字号、行距、背景只更新容器样式；重建 rich-text 会使正文重新排版并扰动滚动位置。
-    if (indentChanged && this.data.blocks.length) this.renderBody(this.rawBody, this.data.article);
+    if ((indentChanged || appearanceChanged) && this.data.blocks.length) this.renderBody(this.rawBody, this.data.article);
     else wx.nextTick(() => this.measure());
   },
 
@@ -153,7 +155,7 @@ Page({
   buildBodyStyle(s) {
     const widthOpt = WIDTHS.filter((w) => w.v === s.width)[0] || WIDTHS[1];
     const paper = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
-    const color = s.theme === 'dark' ? '#f2f3f5' : paper.text;
+    const color = isDark(s.theme) ? '#e4e1da' : paper.text;
     return 'color:' + color + ';font-size:' + s.fontSize + 'px;line-height:' + s.lineHeight + ';padding-left:' +
       widthOpt.pad + ';padding-right:' + widthOpt.pad + ';';
   },
@@ -247,7 +249,7 @@ Page({
       title: article.t,
       author: article.a,
       indent: s.indent,
-      headingColor: s.theme === 'dark' ? '#b03838' : '#8b0000',
+      headingColor: isDark(s.theme) ? '#e59890' : '#8b0000',
     });
     this.cleanBlocks = out.blocks;
     this.hits = render.indexMatches(out.blocks, this.keyword);
@@ -531,7 +533,7 @@ Page({
     store.saveReadingSettings({ theme: v });
     const app = getApp();
     if (app && app.applyTheme) app.applyTheme(v);
-    this.applySettings();
+    else this.applySettings();
   },
 
   onShareAppMessage() {

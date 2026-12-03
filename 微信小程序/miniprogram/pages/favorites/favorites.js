@@ -1,3 +1,4 @@
+const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES } = require('../../utils/config.js');
 const tabbar = require('../../utils/tabbar.js');
@@ -31,7 +32,7 @@ Page({
       mag: f.mag || 'qs',
       magName: MAGAZINES[f.mag] ? MAGAZINES[f.mag].name : (f.mag || ''),
     }));
-    this.setData(Object.assign(nav.metrics(), { themeClass: settings.theme === 'dark' ? 'theme-dark' : '', favorites: list, managing: false }));
+    this.setData(Object.assign(nav.metrics(), { themeClass: isDark(settings.theme) ? 'theme-dark' : '', favorites: list, managing: false }));
   },
 
   openFolders() {

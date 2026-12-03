@@ -1,0 +1,4 @@
+{
+  "light": { "surface": "#f3f4f7", "navText": "black", "loading": "dark" },
+  "dark": { "surface": "#191c22", "navText": "white", "loading": "light" }
+}

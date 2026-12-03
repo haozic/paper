@@ -11,6 +11,8 @@ const store = require('./utils/store.js');
 const search = require('./utils/search.js');
 const { MAGAZINE_ORDER } = require('./utils/config.js');
 
+const themeState = require('./utils/theme.js');
+
 App({
   globalData: {
     /** 当前刊物 */
@@ -26,7 +28,11 @@ App({
   onLaunch() {
     const settings = store.getReadingSettings();
     this.globalData.settings = settings;
-    this.applyTheme(settings.theme);
+    themeState.syncSystem();
+    if (wx.onThemeChange) wx.onThemeChange(({ theme }) => {
+      themeState.syncSystem(theme);
+      this.applyTheme(store.getReadingSettings().theme);
+    });
 
     wx.onNetworkStatusChange((res) => {
       this.globalData.online = !!res.isConnected;
@@ -42,20 +48,17 @@ App({
     }).catch(() => {});
   },
 
+  onShow() {
+    themeState.syncSystem();
+    this.applyTheme(store.getReadingSettings().theme);
+  },
+
   /**
    * 应用主题：把窗口背景与导航栏颜色一起切过去。
    * @param {string} theme auto / light / dark
    */
   applyTheme(theme) {
-    const t = theme || 'auto';
-    let dark = t === 'dark';
-    if (t === 'auto') {
-      try {
-        dark = wx.getSystemInfoSync().theme === 'dark';
-      } catch (e) {
-        dark = false;
-      }
-    }
+    const dark = themeState.isDark(theme);
     wx.setBackgroundColor({
       backgroundColor: dark ? '#191c22' : '#f3f4f7',
       backgroundColorTop: dark ? '#191c22' : '#f3f4f7',
@@ -66,6 +69,12 @@ App({
       backgroundColor: dark ? '#191c22' : '#f3f4f7',
     });
     this.globalData.dark = dark;
+    getCurrentPages().forEach((page) => {
+      if (page.applySettings) page.applySettings();
+      else page.setData({ themeClass: dark ? 'theme-dark' : '' });
+      const tab = page.getTabBar && page.getTabBar();
+      if (tab) tab.setData({ dark });
+    });
   },
 
   /**

@@ -1,3 +1,4 @@
+const { isDark } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
@@ -38,7 +39,7 @@ Page({
   async onShow() {
     tabbar.sync(this, -1, true);
     const settings = store.getReadingSettings();
-    this.setData({ themeClass: settings.theme === 'dark' ? 'theme-dark' : '' });
+    this.setData({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' });
     try {
       const res = await net.getJSON('data/archive-summary.json', { maxAgeMs: 600000 });
       this.setData(archiveView(res.data));
