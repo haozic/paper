@@ -633,8 +633,9 @@ async function main() {
     global.getCurrentPages = () => [];
 
     const fav = loadPage('pages/favorites/favorites.js');
-    store.saveFavorites([{ url: 'one', t: '第一篇', mag: 'qs', y: 2026, i: 1 }, { url: 'two', t: '第二篇', mag: 'hqwg', y: 2025, i: 2 }]);
+    store.saveFavorites([null, {}, { url: 'one', t: '第一篇', mag: 'qs', y: 2026, i: 1 }, { url: 'two', t: '第二篇', mag: 'hqwg', y: 2025, i: 2 }]);
     fav.onShow();
+    eq('收藏页跳过缺失地址的缓存项', fav.data.favorites.length, 2);
     fav.toggleManage();
     fav.removeFavorite({ currentTarget: { dataset: { url: 'one' } } });
     eq('L14 管理模式只移除指定文章', store.getFavorites().map((item) => item.url).join(','), 'two');

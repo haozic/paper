@@ -82,7 +82,8 @@ function setObj(key, value) {
  */
 function getFavorites() {
   const list = getObj(KEY.FAVORITES, []);
-  return Array.isArray(list) ? list : [];
+  if (!Array.isArray(list)) return [];
+  return list.filter((item) => item && typeof item.url === 'string' && item.url.trim());
 }
 
 /**
