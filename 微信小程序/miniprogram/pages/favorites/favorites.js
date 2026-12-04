@@ -46,7 +46,9 @@ Page({
   removeFavorite(e) {
     const url = e.currentTarget.dataset.url;
     if (!this.data.managing && this.data.swipeKey !== url) return;
-    store.saveFavorites(store.getFavorites().filter((item) => item.url !== url));
+    if (!store.saveFavorites(store.getFavorites().filter((item) => item.url !== url))) {
+      return wx.showToast({ title: '未能移除，请重试', icon: 'none' });
+    }
     const favorites = this.data.favorites.filter((item) => item.url !== url);
     this.setData({ favorites, swipeKey: '', managing: this.data.managing && favorites.length > 0 });
   },
@@ -78,7 +80,7 @@ Page({
       confirmColor: '#9e2922',
       success: (res) => {
         if (!res.confirm) return;
-        store.saveFavorites([]);
+        if (!store.saveFavorites([])) return wx.showToast({ title: '未能清空，请重试', icon: 'none' });
         this.setData({ favorites: [], managing: false });
         wx.showToast({ title: '已清空', icon: 'none' });
       },

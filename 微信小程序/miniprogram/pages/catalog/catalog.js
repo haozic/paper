@@ -69,10 +69,20 @@ Page({
       if (requestId !== this.catalogRequest) return;
       const meta = res.data || [];
       const years = search.buildCatalog(meta);
+      this.sectionsByIssue = new Map();
+      years.forEach((year) => year.issues.forEach((issue) => {
+        issue.catalogOnly = !issue.sections.some((section) => section.items.some((article) => article.h));
+        this.sectionsByIssue.set(year.year + '-' + issue.issue, issue.sections);
+        issue.sections = [];
+      }));
       // 默认展开第一年的第一期
       if (years.length) {
         years[0].open = true;
-        if (years[0].issues.length) years[0].issues[0].open = true;
+        const first = years[0].issues[0];
+        if (first) {
+          first.open = true;
+          first.sections = this.sectionsByIssue.get(years[0].year + '-' + first.issue);
+        }
       }
       // 期数是全部年份的期次总数，不是年份数
       let totalIssues = 0;
@@ -102,29 +112,19 @@ Page({
 
   toggleYear(e) {
     const year = e.currentTarget.dataset.year;
-    const years = this.data.years.map((y) => {
-      if (y.year !== year) return y;
-      const copy = Object.assign({}, y);
-      copy.open = !y.open;
-      return copy;
-    });
-    this.setData({ years: years });
+    const index = this.data.years.findIndex((row) => row.year === year);
+    if (index >= 0) this.setData({ ['years[' + index + '].open']: !this.data.years[index].open });
   },
 
   toggleIssue(e) {
     const { year, issue } = e.currentTarget.dataset;
-    const years = this.data.years.map((y) => {
-      if (y.year !== year) return y;
-      const copy = Object.assign({}, y);
-      copy.issues = y.issues.map((it) => {
-        if (it.issue !== issue) return it;
-        const ic = Object.assign({}, it);
-        ic.open = !it.open;
-        return ic;
-      });
-      return copy;
-    });
-    this.setData({ years: years });
+    const y = this.data.years.findIndex((row) => row.year === year);
+    if (y < 0) return;
+    const i = this.data.years[y].issues.findIndex((row) => row.issue === issue);
+    if (i < 0) return;
+    const open = !this.data.years[y].issues[i].open;
+    const path = 'years[' + y + '].issues[' + i + ']';
+    this.setData({ [path + '.open']: open, [path + '.sections']: open ? this.sectionsByIssue.get(year + '-' + issue) : [] });
   },
 
   openArticle(e) {

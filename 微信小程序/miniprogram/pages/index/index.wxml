@@ -2,6 +2,7 @@
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
     <text class="page-heading-title">知更助手</text>
     <view class="heading-actions">
+      <view class="heading-action" bindtap="goFavorites" aria-role="button" aria-label="收藏"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image></view>
       <view class="heading-action" bindtap="goSearch" aria-role="button" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
       <view class="heading-action" bindtap="goAbout" aria-role="button" aria-label="关于"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
     </view>

@@ -176,7 +176,12 @@ function loadPage(rel) {
   const cfg = pageConfig;
   const page = Object.assign({}, cfg);
   page.data = JSON.parse(JSON.stringify(cfg.data || {}));
-  page.setData = function (patch) { Object.assign(page.data, patch); };
+  page.setData = function (patch) { for (const [key, value] of Object.entries(patch)) {
+    const parts = key.replace(/\[(\d+)\]/g, '.$1').split('.');
+    let target = page.data;
+    for (const part of parts.slice(0, -1)) target = target[part];
+    target[parts[parts.length - 1]] = value;
+  } };
   return page;
 }
 
@@ -416,10 +421,20 @@ async function main() {
     ok('F12 正文搜索推进了期数', page.data.bodyDone > 0, page.data.bodyDone + '/' + page.data.bodyTotal + ' 期');
     ok('F13 正文命中不少于标题命中', page.data.results.length >= titleOnly, page.data.results.length + ' ≥ ' + titleOnly);
     ok('F14 跑完出现续跑按钮', page.data.bodyAction.indexOf('继续搜索更早年份') === 0, page.data.bodyAction);
+    const loader = search.loadIssueShard;
+    let failedOnce = false;
+    search.loadIssueShard = async (...args) => {
+      if (!failedOnce) { failedOnce = true; throw new Error('断网'); }
+      return loader(...args);
+    };
     const done = page.data.bodyDone;
     await page.startBodySearch();
     ok('F15 续跑从断点继续', page.data.bodyDone > done, done + ' → ' + page.data.bodyDone);
 
+    eq('失败期次未计入搜索完成数', page.bodyCursor - page.data.bodyDone, 1);
+    search.loadIssueShard = loader;
+    await page.startBodySearch({ currentTarget: { dataset: { retry: '1' } } });
+    eq('重试补齐遗漏期次', page.data.bodyDone, page.bodyCursor);
     // 停止
     page.setData({ bodyRunning: true });
     page.stopBodySearch();
@@ -637,6 +652,19 @@ async function main() {
     fav.onShow();
     eq('收藏页跳过缺失地址的缓存项', fav.data.favorites.length, 2);
     fav.toggleManage();
+    const write = wx.setStorageSync;
+    wx.setStorageSync = () => { throw new Error('存储已满'); };
+    fav.removeFavorite({ currentTarget: { dataset: { url: 'one' } } });
+    eq('保存失败保留收藏列表', fav.data.favorites.length, 2);
+    eq('收藏写入失败不会返回成功', store.toggleFavorite({ url: 'three' }), null);
+    wx.setStorageSync = write;
+    const folders = loadPage('pages/folders/folders.js');
+    wx.setStorageSync('djyj_task_folders', [null, { id: 'old', name: '旧夹' }]);
+    folders.onShow();
+    eq('旧材料夹可打开', folders.data.folders[0].items.length, 0);
+    const brokenLink = loadPage('pages/article/article.js');
+    brokenLink.onLoad({ mag: 'qs', url: '%ZZ' });
+    eq('异常分享链接进入错误页', brokenLink.data.invalidLink, true);
     fav.removeFavorite({ currentTarget: { dataset: { url: 'one' } } });
     eq('L14 管理模式只移除指定文章', store.getFavorites().map((item) => item.url).join(','), 'two');
     let exported = '';

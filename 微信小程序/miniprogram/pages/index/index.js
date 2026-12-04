@@ -156,6 +156,10 @@ Page({
     wx.navigateTo({ url: '/pages/search/search' });
   },
 
+  goFavorites() {
+    wx.switchTab({ url: '/pages/favorites/favorites' });
+  },
+
   goAbout() {
     wx.navigateTo({ url: '/pages/about/about' });
   },

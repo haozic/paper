@@ -69,6 +69,7 @@
       <view class="body-hint">{{bodyHint}}</view>
       <view class="body-btns">
         <view class="btn btn-primary btn-sm" wx:if="{{bodyAction && !bodyRunning}}" bindtap="startBodySearch">{{bodyAction}}</view>
+        <view class="btn btn-ghost btn-sm" wx:if="{{failedCount && !bodyRunning}}" data-retry="1" bindtap="startBodySearch">重试未加载的 {{failedCount}} 期</view>
         <view class="btn btn-ghost btn-sm" wx:if="{{bodyRunning}}" bindtap="stopBodySearch">停止</view>
       </view>
     </view>

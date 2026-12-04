@@ -10,7 +10,7 @@
     <view class="group-label">更新与来源</view>
     <view class="glass-block about-list">
       <view class="update-row">
-        <text class="block-label">最近采集</text>
+        <text class="block-label">{{dateLabel}}</text>
         <text class="update-date">{{updated}}</text>
       </view>
       <view class="about-row" wx:for="{{mags}}" wx:key="key">

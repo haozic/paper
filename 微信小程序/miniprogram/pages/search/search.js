@@ -43,6 +43,7 @@ Page({
     this.passages = Object.create(null);
     this.token = 0;
     this.bodyCursor = 0;
+    this.failedIssues = new Map();
     this.bodyKey = '';
     this.bodyIssues = [];
   },
@@ -91,11 +92,12 @@ Page({
   resetBody() {
     this.bodyKey = '';
     this.bodyCursor = 0;
+    this.failedIssues = new Map();
     this.bodyIssues = [];
     this.shards = {};
     this.passages = Object.create(null);
     this.token++;
-    this.setData({ bodyRunning: false, bodyAction: '', bodyHint: '', bodyDone: 0, bodyTotal: 0 });
+    this.setData({ failedCount: 0, bodyRunning: false, bodyAction: '', bodyHint: '', bodyDone: 0, bodyTotal: 0 });
   },
 
   /**
@@ -232,6 +234,7 @@ Page({
     if (key !== this.bodyKey) {
       this.bodyKey = key;
       this.bodyCursor = 0;
+      this.failedIssues = new Map();
       this.shards = {};
       this.passages = Object.create(null);
     }
@@ -256,6 +259,10 @@ Page({
     }
     const total = this.bodyIssues.length;
     const cursor = Math.min(this.bodyCursor, total);
+    if (cursor >= total && this.failedIssues.size) {
+      this.setData({ bodyAction: '', bodyHint: '已搜 ' + this.data.bodyDone + '/' + total + ' 期' });
+      return;
+    }
     if (cursor >= total) {
       this.setData({ bodyAction: '', bodyHint: '本刊正文已全部搜索完毕（' + total + ' 期）' });
       return;
@@ -263,7 +270,6 @@ Page({
     const rest = this.bodyIssues.slice(cursor);
     const win = search.pickBodyWindow(rest, BODY_YEAR_SPAN);
     const bytes = search.estimateBodyBytes(this.data.scope, win);
-    const conf = MAGAZINES[this.data.scope];
     if (cursor === 0) {
       this.setData({
         bodyAction: '开始搜正文（近 ' + BODY_YEAR_SPAN + ' 年 ' + win.length + ' 期 · 约 ' + formatBytes(bytes) + '）',
@@ -272,7 +278,7 @@ Page({
     } else {
       this.setData({
         bodyAction: '继续搜索更早年份（' + win[0].y + '–' + win[win.length - 1].y + ' 年 · 约 ' + formatBytes(bytes) + '）',
-        bodyHint: '已处理 ' + cursor + '/' + total + ' 期，命中结果会保留。',
+        bodyHint: '已搜 ' + this.data.bodyDone + '/' + total + ' 期，命中结果会保留。',
       });
     }
   },
@@ -280,45 +286,49 @@ Page({
   /**
    * 开始（继续）正文搜索。
    */
-  async startBodySearch() {
+  async startBodySearch(event) {
     if (this.data.bodyRunning) return;
     if (!this.bodyIssues.length) this.prepareBodySearch();
     const total = this.bodyIssues.length;
     const cursor = Math.min(this.bodyCursor, total);
-    const rest = this.bodyIssues.slice(cursor);
+    const retry = !!(event && event.currentTarget && event.currentTarget.dataset.retry);
+    const rest = retry ? Array.from(this.failedIssues.values()) : this.bodyIssues.slice(cursor);
     if (!rest.length) {
       this.updateBodyAction();
       return;
     }
-    const win = search.pickBodyWindow(rest, BODY_YEAR_SPAN);
+    const win = retry ? rest : search.pickBodyWindow(rest, BODY_YEAR_SPAN);
     this.token++;
     const token = this.token;
-    this.setData({ bodyRunning: true, bodyTotal: total, bodyDone: cursor });
+    this.setData({ bodyRunning: true, bodyTotal: total, bodyDone: Object.keys(this.shards).length });
     this.updateBodyAction();
-    await this.runBodySearch(token, win, cursor);
+    await this.runBodySearch(token, win, retry);
   },
 
   /**
    * 跑一个窗口的期次：每批 6 期并发加载，每批完成即刷新结果。
    * @param {number} token 本次搜索的令牌，用于作废过期批次
    * @param {Array} win 窗口内的期次
-   * @param {number} startAt 起始断点
+   * @param {boolean} retry 是否重试失败期次
    */
-  async runBodySearch(token, win, startAt) {
+  async runBodySearch(token, win, retry) {
     const conf = MAGAZINES[this.data.scope];
     const BATCH = 6;
-    let done = startAt;
+
     for (let k = 0; k < win.length; k += BATCH) {
       if (token !== this.token) return;
       const batch = win.slice(k, k + BATCH);
       await Promise.all(batch.map((it) => search.loadIssueShard(conf.key, it.y, it.i).then((shard) => {
         if (token !== this.token) return;
-        this.shards[it.y + '-' + it.i] = shard;
-      }).catch(() => {})));
+        const key = it.y + '-' + it.i;
+        this.shards[key] = shard;
+        this.failedIssues.delete(key);
+      }).catch(() => {
+        if (token === this.token) this.failedIssues.set(it.y + '-' + it.i, it);
+      })));
       if (token !== this.token) return;
-      done += batch.length;
-      this.bodyCursor = done;
-      this.setData({ bodyDone: done });
+      if (!retry) this.bodyCursor += batch.length;
+      this.setData({ bodyDone: Object.keys(this.shards).length, failedCount: this.failedIssues.size });
       this.refreshBodyResults();
       this.updateBodyAction();
     }

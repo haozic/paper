@@ -15,7 +15,8 @@
   <view class="state state-error" wx:elif="{{error}}">
     <text class="state-title">无法打开这篇文章</text>
     <text>{{error}}</text>
-    <view class="btn btn-ghost btn-sm state-retry" bindtap="reload">重试</view>
+    <view class="btn btn-ghost btn-sm state-retry" wx:if="{{!invalidLink}}" bindtap="reload">重试</view>
+    <view class="btn btn-ghost btn-sm" bindtap="goCatalog">返回本刊目录</view>
   </view>
 
   <block wx:else>
@@ -31,7 +32,7 @@
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
       <view class="reading-paragraph" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}"><rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text><rich-text nodes="{{item.html}}" user-select="{{true}}"></rich-text></view>
-      <view class="ap-no-body" wx:if="{{!blocks.length}}">这篇文章暂无可读取的正文。</view>
+      <view class="ap-no-body" wx:if="{{!blocks.length}}">{{article.h ? '正文内容未能显示。' : '本条已收录目录，暂无正文。'}}</view>
     </view>
     <view class="reading-end-marker"></view>
 

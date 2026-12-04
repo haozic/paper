@@ -41,7 +41,7 @@
             <view class="ir-header" data-year="{{item.year}}" data-issue="{{issue.issue}}" bindtap="toggleIssue">
               <text class="ir-title">第 {{issue.issue}} 期</text>
               <view class="ir-right">
-                <text class="ir-count">{{issue.total}} 篇</text>
+                <text class="ir-count">{{issue.catalogOnly ? '仅目录 · ' : ''}}{{issue.total}} 篇</text>
                 <text class="ir-chevron {{issue.open ? 'open' : ''}}">›</text>
               </view>
             </view>

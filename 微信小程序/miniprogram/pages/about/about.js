@@ -11,7 +11,7 @@ function issueLabel(pair) {
   return pair[0] + ' 年第 ' + pair[1] + ' 期';
 }
 
-function archiveView(summary) {
+function archiveView(summary, dateLabel = '内置数据截至') {
   const mags = MAGAZINE_ORDER.map((key) => {
     const row = summary.magazines[key];
     const mag = MAGAZINES[key];
@@ -22,7 +22,7 @@ function archiveView(summary) {
       articles: row.articles, issues: row.issues,
     };
   });
-  return { updated: summary.updated, mags };
+  return { dateLabel, updated: summary.updated, mags };
 }
 
 Page({
@@ -42,9 +42,9 @@ Page({
     this.setData({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' });
     try {
       const res = await net.getJSON('data/archive-summary.json', { maxAgeMs: 600000 });
-      this.setData(archiveView(res.data));
+      this.setData(archiveView(res.data, res.stale ? '缓存数据截至' : '最近采集'));
     } catch (e) {
-      // 首次离线进入时沿用包内采集快照。
+      this.setData(archiveView(snapshot));
     }
   },
 });

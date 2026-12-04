@@ -69,8 +69,9 @@ function getObj(key, fallback) {
 function setObj(key, value) {
   try {
     wx.setStorageSync(key, value);
+    return true;
   } catch (e) {
-    // 忽略
+    return false;
   }
 }
 
@@ -91,7 +92,7 @@ function getFavorites() {
  * @param {Array} list 收藏条目数组
  */
 function saveFavorites(list) {
-  setObj(KEY.FAVORITES, list);
+  return setObj(KEY.FAVORITES, list);
 }
 
 /**
@@ -107,7 +108,7 @@ function isFavorite(url) {
 /**
  * 切换收藏状态。
  * @param {object} article 文章条目 {url, t, a, s, y, i, mag}
- * @returns {boolean} 切换后的收藏状态
+ * @returns {boolean|null} 切换后的收藏状态，写入失败返回 null
  */
 function toggleFavorite(article) {
   const list = getFavorites();
@@ -129,8 +130,7 @@ function toggleFavorite(article) {
     });
     now = true;
   }
-  saveFavorites(list);
-  return now;
+  return saveFavorites(list) ? now : null;
 }
 
 /* ===== 阅读设置 ===== */

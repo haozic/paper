@@ -93,7 +93,14 @@ Page({
 
   onLoad(query) {
     const mag = (query && query.mag) || 'qs';
-    const url = decodeURIComponent((query && query.url) || '');
+    let url = (query && query.url) || '';
+    try {
+      if (!/^https?:\/\//i.test(url)) url = decodeURIComponent(url);
+    } catch (e) { url = ''; }
+    if (!url || !MAGAZINES[mag]) {
+      this.setData({ mag: MAGAZINES[mag] ? mag : 'qs', loading: false, invalidLink: true, error: '文章链接无效' });
+      return;
+    }
     const pos = store.getReadPosition(url);
     this.savedPosition = pos;
     this.directEntry = query && (query.resume === '1' || /^\d+$/.test(query.paragraph));
@@ -180,7 +187,7 @@ Page({
       const pos = meta.findIndex((a) => a && a.u === this.data.url);
       if (pos < 0) {
         clearTimeout(this.loadingHintTimer);
-        this.setData({ loading: false, showLoadingHint: false, error: '目录里找不到这篇文章，可能内容已更新' });
+        this.setData({ loading: false, showLoadingHint: false, invalidLink: true, error: '目录里找不到这篇文章，可能内容已更新' });
         return;
       }
       const article = meta[pos];
@@ -449,6 +456,7 @@ Page({
       i: this.data.article.i,
       mag: this.data.mag,
     });
+    if (now === null) return wx.showToast({ title: '保存失败，请重试', icon: 'none' });
     this.setData({ faved: now });
     wx.showToast({ title: now ? '已收藏' : '已取消', icon: 'none' });
   },

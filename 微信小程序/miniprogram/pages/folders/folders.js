@@ -17,7 +17,13 @@ Page({
     this.setData({ swipeKey: '', dragKey: '' });
     this.setData({ themeClass: isDark(store.getReadingSettings().theme) ? 'theme-dark' : '' });
     try {
-      this.refresh(wx.getStorageSync(STORAGE) || [], this.data.folder && this.data.folder.id);
+      const raw = wx.getStorageSync(STORAGE) || [];
+      if (!Array.isArray(raw)) throw new Error('材料夹格式错误');
+      const folders = raw.filter((folder) => folder && folder.id).map((folder) =>
+        Object.assign({}, folder, { items: Array.isArray(folder.items)
+          ? folder.items.filter((item) => item && typeof item.url === 'string' && item.url.trim()) : [] }));
+      this.recoveryCopy = JSON.stringify(raw) !== JSON.stringify(folders) ? raw : null;
+      this.refresh(folders, this.data.folder && this.data.folder.id);
     } catch (e) {
       this.readFailed = true;
       wx.showToast({ title: '材料夹读取失败，请重新进入', icon: 'none' });
@@ -32,7 +38,9 @@ Page({
   save(folders, id) {
     if (this.readFailed) return false;
     try {
+      if (this.recoveryCopy) wx.setStorageSync(STORAGE + '_recovery', this.recoveryCopy);
       wx.setStorageSync(STORAGE, folders);
+      this.recoveryCopy = null;
     } catch (e) {
       wx.showToast({ title: '本机保存失败，请重试', icon: 'none' });
       return false;
