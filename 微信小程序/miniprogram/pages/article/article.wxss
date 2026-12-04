@@ -25,8 +25,11 @@
 }
 .reading-back image { width: 18px; height: 18px; }
 
-.read-progress { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 2px; }
-.read-progress-fill { height: 100%; background: var(--primary); }
+.reading-status-area {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  background: var(--paper-bg); pointer-events: none;
+}
+.read-progress-fill { position: absolute; top: 100%; left: 0; height: 2px; background: var(--primary); }
 
 /* 标题块：网页 .article-page-header / .ap-header-inner / .ap-title / .ap-meta */
 .article-head {

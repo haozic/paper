@@ -122,6 +122,10 @@ Page({
     this.measure();
   },
 
+  onResize() {
+    this.setData(nav.metrics(), () => this.measure());
+  },
+
   /**
    * 读本地阅读设置并套用到界面。
    */

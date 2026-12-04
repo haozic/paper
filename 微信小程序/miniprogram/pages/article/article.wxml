@@ -1,6 +1,6 @@
 <page-meta page-style="{{showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view bindtouchstart="onReaderTouch" class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
-  <view class="read-progress">
+  <view class="reading-status-area" style="height:{{navTop}}px;" aria-hidden="true">
     <view class="read-progress-fill" style="width:{{progress}}%"></view>
   </view>
 
