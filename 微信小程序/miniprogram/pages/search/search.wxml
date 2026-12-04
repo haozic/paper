@@ -28,6 +28,7 @@
       <text class="state-title">检索中…</text>
     </view>
 
+    <view class="state" wx:elif="{{searchError}}"><button class="btn btn-ghost btn-sm" bindtap="doSearch">重试</button></view>
     <view class="state" wx:elif="{{searched && !bodyRunning && !groups.length && !results.length && !(match === 'body' && bodyAction && !bodyDone)}}">
       <text class="state-title">没有找到匹配的文章</text>
       <text>试试更短的关键词，或切换检索范围</text>
@@ -52,7 +53,7 @@
 
     <!-- 单刊结果 -->
     <view class="card" wx:if="{{results.length}}">
-      <view class="result-item" wx:for="{{results}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticle">
+      <view class="result-item" wx:for="{{results}}" wx:key="url" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
         <text class="result-title">{{item.title}}</text>
         <view class="passage" wx:if="{{item.passage}}"><text>{{item.passage.before}}</text><text class="mark">{{item.passage.match}}</text><text>{{item.passage.after}}</text></view>
         <view class="result-meta">

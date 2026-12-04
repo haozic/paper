@@ -262,6 +262,8 @@ Page({
       indent: s.indent,
       headingColor: isDark(s.theme) ? '#e59890' : '#8b0000',
     });
+    this.settledImages = this.settledImages || new Set();
+    this.pendingImages = new Set(out.blocks.filter((b) => b.image && !this.settledImages.has(b.image)).map((b) => b.image));
     this.cleanBlocks = out.blocks;
     this.hits = render.indexMatches(out.blocks, this.keyword);
     const words = out.words || this.data.words;
@@ -272,7 +274,7 @@ Page({
       parts.push('约 ' + words + ' 字');
       parts.push('约 ' + Math.max(1, Math.round(words / 400)) + ' 分钟');
     }
-    this.setData({ blocks: out.blocks.map((b) => ({ id: b.id, html: b.html })), hitCount: this.hits.length, findText: this.keyword || '', words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
+    this.setData({ blocks: out.blocks.map((b) => Object.assign({}, b)), hitCount: this.hits.length, findText: this.keyword || '', words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
     wx.nextTick(() => this.measure());
     (this.layoutTimers || []).forEach(clearTimeout);
     if (this.hits.length) this.selectHit(Math.min(this.hits.length - 1, Math.max(0, this.data.hitNumber - 1)));
@@ -304,7 +306,7 @@ Page({
     this.entryPosition = null;
     this.keyword = '';
     this.hits = [];
-    this.setData({ blocks: this.cleanBlocks.map((b) => ({ id: b.id, html: b.html })), hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '' });
+    this.setData({ blocks: this.cleanBlocks.map((b) => Object.assign({}, b)), hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '' });
   },
 
   /** 以正文末尾为阅读终点；相关阅读不计入文章进度。 */
@@ -321,6 +323,7 @@ Page({
       .selectViewport().scrollOffset()
       .selectAll('.reading-paragraph').boundingClientRect()
       .select('.hit-probe').boundingClientRect()
+      .select('.reading-dock').boundingClientRect()
       .exec(function (result) {
         that._measuring = false;
         const marker = result && result[0];
@@ -330,6 +333,7 @@ Page({
         that.paragraphs = (result[2] || []).map((rect) => ({
           id: Number(rect.id.slice(5)), top: rect.top + viewport.scrollTop, height: rect.height,
         }));
+        that.readableHeight = result[4] && result[4].top > 0 ? result[4].top : wx.getSystemInfoSync().windowHeight;
         that.updateProgress(viewport.scrollTop);
         if (that.entryPosition && that.entryPosition.searchHit && result[3]) {
           const margin = that.data.fontSize * (that.data.lineHeight + (that.data.indent ? 0.67 : 0.9));
@@ -351,7 +355,7 @@ Page({
     const line = this.data.navTop + 16;
     const anchor = position.anchor;
     const rect = anchor && (this.paragraphs || []).find((p) => p.id === anchor.id);
-    const total = Math.max(0, this.contentHeight - wx.getSystemInfoSync().windowHeight);
+    const total = Math.max(0, this.contentHeight - (this.readableHeight || wx.getSystemInfoSync().windowHeight));
     const top = rect ? rect.top - line + rect.height * anchor.fraction : total * (position.ratio || 0);
     if (Math.abs(top - currentTop) > 2) wx.pageScrollTo({ scrollTop: Math.max(0, Math.round(top)), duration: 0 });
   },
@@ -372,11 +376,19 @@ Page({
     }
   },
 
+  imageSettled(e) {
+    const src = e.currentTarget.dataset.src;
+    this.settledImages.add(src);
+    this.pendingImages.delete(src);
+    this.measure();
+  },
+
   updateProgress(scrollTop) {
-    const win = wx.getSystemInfoSync().windowHeight;
+    const win = this.readableHeight || wx.getSystemInfoSync().windowHeight;
     const total = this.contentHeight - win;
-    if (total <= 0) return;
-    const ratio = Math.max(0, Math.min(1, scrollTop / total));
+    if (!this.contentHeight) return;
+    const reached = total <= 0 ? 1 : Math.max(0, Math.min(1, scrollTop / total));
+    const ratio = this.pendingImages && this.pendingImages.size ? Math.min(0.99, reached) : reached;
     // 正文尚有内容时不提前显示 100%。
     const progress = ratio >= 1 ? 100 : Math.floor(ratio * 100);
     const showBackTop = scrollTop > 360;

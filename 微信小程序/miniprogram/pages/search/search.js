@@ -22,7 +22,7 @@ Page({
     results: [],
     status: '',
     loading: false,
-    searched: false,
+    searchError: false, searched: false,
     bodyAction: '',
     bodyHint: '',
     bodyRunning: false,
@@ -56,7 +56,7 @@ Page({
   },
 
   clearResults() {
-    this.setData({ loading: false, groups: [], results: [], searched: false, status: '', page: 1 });
+    this.setData({ loading: false, groups: [], results: [], searchError: false, searched: false, status: '', page: 1 });
     this.resetBody();
   },
 
@@ -74,14 +74,14 @@ Page({
 
   setScope(e) {
     const v = e.currentTarget.dataset.v;
-    this.setData({ scope: v, groups: [], results: [], searched: false, status: '', page: 1 });
+    this.setData({ scope: v, groups: [], results: [], searchError: false, searched: false, status: '', page: 1 });
     this.resetBody();
     if (this.data.query) this.doSearch();
   },
 
   setMatch(e) {
     const v = e.currentTarget.dataset.v;
-    this.setData({ match: v, groups: [], results: [], searched: false, status: '', page: 1 });
+    this.setData({ match: v, groups: [], results: [], searchError: false, searched: false, status: '', page: 1 });
     this.resetBody();
     if (this.data.query) this.doSearch();
   },
@@ -111,9 +111,14 @@ Page({
     }
     if (wx.hideKeyboard) wx.hideKeyboard();
     this.setData({ focus: false });
+    if (this.bodyKey === this.data.query + '|' + this.data.scope + '|' + this.data.match) {
+      this.setData({ page: 1 });
+      this.refreshBodyResults();
+      return;
+    }
     this.token++;
     const token = this.token;
-    this.setData({ loading: true, searched: false, groups: [], results: [], status: '' });
+    this.setData({ loading: true, searchError: false, searched: false, groups: [], results: [], status: '' });
 
     try {
       if (this.data.scope === 'all') {
@@ -146,6 +151,7 @@ Page({
       const meta = await this.loadMeta(conf);
       if (token !== this.token) return;
       this.meta = meta;
+      this.metaMag = conf.metaUrl;
 
       const q = query.toLowerCase();
       let hits = search.searchMeta(meta, q);
@@ -162,7 +168,7 @@ Page({
       this.applyHits(hits, true);
     } catch (err) {
       if (token !== this.token) return;
-      this.setData({ loading: false, searched: true, status: '检索失败：' + ((err && err.message) || '网络不可用') });
+      this.setData({ loading: false, searched: true, searchError: true, status: '检索失败：' + ((err && err.message) || '网络不可用') });
     }
   },
 
@@ -174,9 +180,7 @@ Page({
   async loadMeta(conf) {
     if (this.meta && this.metaMag === conf.metaUrl) return this.meta;
     const res = await net.getJSON(conf.metaUrl, { timeout: 30000 });
-    this.meta = res.data || [];
-    this.metaMag = conf.metaUrl;
-    return this.meta;
+    return res.data || [];
   },
 
   /**
@@ -188,6 +192,7 @@ Page({
     const start = (this.data.page - 1) * PAGE_SIZE;
     const page = hits.slice(start, start + PAGE_SIZE);
     return page.map((a) => ({
+      mag: this.data.scope,
       url: a.u,
       title: a.t,
       author: a.a || '',

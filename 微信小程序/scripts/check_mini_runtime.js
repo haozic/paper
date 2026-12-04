@@ -421,6 +421,9 @@ async function main() {
     ok('F12 正文搜索推进了期数', page.data.bodyDone > 0, page.data.bodyDone + '/' + page.data.bodyTotal + ' 期');
     ok('F13 正文命中不少于标题命中', page.data.results.length >= titleOnly, page.data.results.length + ' ≥ ' + titleOnly);
     ok('F14 跑完出现续跑按钮', page.data.bodyAction.indexOf('继续搜索更早年份') === 0, page.data.bodyAction);
+    const initialStatus = page.data.status;
+    await page.doSearch();
+    eq('同条件重搜保留已加载命中', page.data.status, initialStatus);
     const loader = search.loadIssueShard;
     let failedOnce = false;
     search.loadIssueShard = async (...args) => {
@@ -486,6 +489,7 @@ async function main() {
     page.applySettings();
     ok('G15c 页宽宽档留白 6px', page.data.bodyStyle.indexOf('padding-left:6px') >= 0 && page.data.bodyStyle.indexOf('padding-right:6px') >= 0, page.data.bodyStyle);
     ok('G16 缩进变化会重渲染正文', page.data.blocks.every((b) => !b.html.includes('text-indent')));
+    for (const src of page.pendingImages || []) page.imageSettled({ currentTarget: { dataset: { src } } });
     page.contentHeight = 1400;
     page.updateProgress(366);
     eq('G17 正文中段进度', page.data.progress, 49);
@@ -690,6 +694,44 @@ async function main() {
     ok('M4 日间恢复原纸张', page.data.rootStyle.includes('#f3ecd7'));
     eq('M5 手动日间优先', apply('light', 'dark'), '');
     eq('M6 手动夜间优先', apply('dark', 'light'), 'theme-dark');
+  }
+
+  {
+    const page = loadPage('pages/search/search.js');
+    page.onLoad({ mag: 'qs' });
+    page.setData({ query: '中国' });
+    const net = require(path.join(MINI, 'utils/net.js'));
+    const original = net.getJSON;
+    let release;
+    try {
+      net.getJSON = (url) => new Promise((resolve) => {
+        const finish = () => resolve({ data: require(path.join(REPO, url)) });
+        if (url.includes('/qs/')) release = finish;
+        else finish();
+      });
+      const slow = page.doSearch();
+      page.setData({ scope: 'hqwg' });
+      await page.doSearch();
+      release();
+      await slow;
+      page.nextPage();
+      ok('慢响应不会覆盖当前刊目录', page.metaMag.includes('/hqwg/') && page.data.results.every(r => r.mag === 'hqwg'));
+      page.setData({ scope: 'djyj' });
+      net.getJSON = async () => { throw new Error('断网'); };
+      await page.doSearch();
+      ok('断网进入可重试状态', page.data.searchError);
+    } finally { net.getJSON = original; }
+    const short = loadPage('pages/article/article.js');
+    short.contentHeight = 300;
+    short.readableHeight = 600;
+    short.updateProgress(0);
+    eq('一屏短文进度', short.data.progress, 100);
+    short.pendingImages = new Set(['图']);
+    short.updateProgress(0);
+    ok('图片未完成布局时不提前读完', short.data.progress < 100);
+    const photo = '![](https://www.qstheory.cn/photo.jpg)\n\n';
+    const caption = render.renderBody(photo + '图为会议现场。 新华社记者 王某/摄\n\n第一段正文。');
+    ok('图片说明单独排版，普通段落沿用正文', caption.blocks[0].image && caption.blocks[1].html.includes('.85em') && !caption.blocks[2].html.includes('.85em'));
   }
 
   /* ===== 汇总 ===== */

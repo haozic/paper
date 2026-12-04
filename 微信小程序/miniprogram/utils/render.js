@@ -138,12 +138,25 @@ function renderBody(body, opts) {
 
   const blocks = [];
 
+  let followsImage = false;
   paragraphs(body).forEach((p, index) => {
     const raw = p.trim();
     if (!raw) return;
 
     if (index === 0 && title && cleanTitle(raw) === cleanTitle(title)) return;
-    blocks.push({ id: index, html: renderParagraph(raw) });
+    const text = raw.replace(/<[^>]*>/g, '').replace(/\*\*/g, '').trim();
+    const image = raw.match(/^(?:<div[^>]*>)?\s*!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)\s*(?:<\/div>)?$/i);
+    const caption = followsImage && !image && text.length <= 400 &&
+      /图为|图中|^(?:图[：:注片]|摄影[：:])|(?:供图|提供|制图|摄)[。）)]?$/.test(text);
+    const block = { id: index, html: caption
+      ? '<p style="font-size:.85em;line-height:1.55;color:var(--paper-text-2);text-align:left;margin:0 0 1em;">' + escapeHtml(text) + '</p>'
+      : renderParagraph(raw) };
+    if (image) {
+      block.image = imageUrl(image[2]);
+      block.alt = image[1];
+    }
+    blocks.push(block);
+    followsImage = /!\[[^\]]*\]\(|<img\b/i.test(raw);
   });
   const plain = String(body).replace(/<[^>]*>/g, '');
   return { blocks, html: blocks.map((block) => block.html).join(''), plain, words: plain.replace(/\s+/g, '').length };

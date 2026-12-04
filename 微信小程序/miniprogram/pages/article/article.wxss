@@ -62,6 +62,7 @@
   color: var(--paper-text);
   font-family: var(--font-serif);
 }
+.reading-image { display: block; width: 100%; margin: 16px auto 8px; }
 .article-body-wrap rich-text { display: block; text-align: justify; }
 .ap-end { padding: 46px 0 24px; text-align: center; color: var(--paper-text-3); font-size: 12px; }
 .ap-no-body { color: var(--paper-text-2); font-size: 14px; line-height: 1.8; }

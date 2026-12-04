@@ -29,6 +29,13 @@ Page({
     this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics(16)));
     const app = getApp();
     const mag = (query && query.mag) || app.globalData.pendingMag || app.globalData.mag || 'qs';
+    if (!Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) {
+      app.globalData.pendingMag = null;
+      app.globalData.mag = 'qs';
+      this.loadCatalog('qs');
+      wx.switchTab({ url: '/pages/index/index' });
+      return;
+    }
     this.setData({ mag: mag, magName: MAGAZINES[mag].name });
     wx.setNavigationBarTitle({ title: MAGAZINES[mag].name });
     this.loadCatalog(mag);
@@ -39,6 +46,11 @@ Page({
     const app = getApp();
     const mag = app.globalData.pendingMag;
     app.globalData.pendingMag = null;
+    if (mag && !Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) {
+      app.globalData.mag = 'qs';
+      wx.switchTab({ url: '/pages/index/index' });
+      return;
+    }
     if (mag && mag !== this.data.mag) {
       this.setData({
         mag: mag,
