@@ -9,8 +9,9 @@ function citation(item) {
   return [item.a, mag && mag.fullName, item.y && item.i && (item.y + ' 年第 ' + item.i + ' 期')].filter(Boolean).join(' · ');
 }
 
-Page({
-  ...require('../../utils/swipe.js'),
+const swipe = require('../../utils/swipe.js');
+
+Page(Object.assign({}, swipe, {
   data: { folders: [], folder: null, adding: false, choices: [], themeClass: '' },
 
   onShow() {
@@ -145,4 +146,4 @@ Page({
     ].filter(Boolean).join('\n'));
     wx.setClipboardData({ data: [folder.name].concat(lines).join('\n\n') });
   },
-});
+}));

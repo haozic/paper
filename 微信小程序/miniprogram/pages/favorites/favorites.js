@@ -5,8 +5,9 @@ const tabbar = require('../../utils/tabbar.js');
 
 const nav = require('../../utils/nav.js');
 
-Page({
-  ...require('../../utils/swipe.js'),
+const swipe = require('../../utils/swipe.js');
+
+Page(Object.assign({}, swipe, {
   data: {
     themeClass: '',
     favorites: [],
@@ -86,4 +87,4 @@ Page({
       },
     });
   },
-});
+}));
