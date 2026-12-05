@@ -4,7 +4,7 @@ const store = require('../../utils/store.js');
 const render = require('../../utils/render.js');
 const related = require('../../utils/related.js');
 const { MAGAZINES } = require('../../utils/config.js');
-const { issueLabel, countWords } = require('../../utils/format.js');
+const { issueLabel } = require('../../utils/format.js');
 const nav = require('../../utils/nav.js');
 
 /** 纸张配色，与网站 assets/js/app.js 的 PAPER_PRESETS 一致。深色模式下不生效。 */
@@ -57,6 +57,7 @@ Page({
     metaText: '',
     words: 0,
     blocks: [],
+    failedImages: {},
     findText: '', hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '',
     bodyStyle: '',
     rootStyle: '',
@@ -222,7 +223,6 @@ Page({
         article: article,
         magName: MAGAZINES[this.data.mag].name,
         issueLabel: issueLabel(article.y, article.i),
-        words: countWords(body),
         prevUrl: prev ? prev.u : '',
         prevTitle: prev ? prev.t : '没有了',
         nextUrl: next ? next.u : '',
@@ -266,10 +266,11 @@ Page({
     this.pendingImages = new Set(out.blocks.filter((b) => b.image && !this.settledImages.has(b.image)).map((b) => b.image));
     this.cleanBlocks = out.blocks;
     this.hits = render.indexMatches(out.blocks, this.keyword);
-    const words = out.words || this.data.words;
+    const words = out.words;
     const parts = [issueLabel(article.y, article.i)];
     if (article.s) parts.push(article.s);
     if (article.a) parts.push(article.a);
+    if (!words && out.blocks.some((block) => block.image)) parts.push('图表');
     if (words) {
       parts.push('约 ' + words + ' 字');
       parts.push('约 ' + Math.max(1, Math.round(words / 400)) + ' 分钟');
@@ -374,6 +375,18 @@ Page({
     } else if (this.data.progress < 99) {
       this.nearEndMeasured = false;
     }
+  },
+
+  imageFailed(e) {
+    const { id } = e.currentTarget.dataset;
+    this.setData({ ['failedImages.p' + id]: true }, () => this.imageSettled(e));
+  },
+
+  retryImage(e) {
+    const { id, src } = e.currentTarget.dataset;
+    this.settledImages.delete(src);
+    this.pendingImages.add(src);
+    this.setData({ ['failedImages.p' + id]: false });
   },
 
   imageSettled(e) {

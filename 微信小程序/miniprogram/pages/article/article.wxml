@@ -31,7 +31,14 @@
     </view>
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
-      <view class="reading-paragraph" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}"><image wx:if="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-src="{{item.image}}" bindload="imageSettled" binderror="imageSettled"></image><rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text><rich-text wx:if="{{!item.image}}" nodes="{{item.html}}" user-select="{{true}}"></rich-text></view>
+      <view class="reading-paragraph" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
+        <button wx:if="{{item.image && failedImages['p' + item.id]}}" class="reading-image-retry" data-id="{{item.id}}" data-src="{{item.image}}" bindtap="retryImage">图片加载失败 · 点按重试</button>
+        <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"></image>
+        <block wx:else>
+          <rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text>
+          <rich-text nodes="{{item.html}}" user-select="{{true}}"></rich-text>
+        </block>
+      </view>
       <view class="ap-no-body" wx:if="{{!blocks.length}}">{{article.h ? '正文内容未能显示。' : '本条已收录目录，暂无正文。'}}</view>
     </view>
     <view class="reading-end-marker"></view>

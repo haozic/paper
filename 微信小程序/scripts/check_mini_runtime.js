@@ -739,6 +739,45 @@ async function main() {
     ok('图片说明单独排版，普通段落沿用正文', caption.blocks[0].image && caption.blocks[1].html.includes('.85em') && !caption.blocks[2].html.includes('.85em'));
   }
 
+  {
+    let articles = 0;
+    let pictures = 0;
+    const problems = [];
+    for (const dir of ['data/qs', 'data/hqwg', 'data']) {
+      const shards = new Map();
+      for (const article of require(path.join(REPO, dir, 'meta.json'))) {
+        if (!article.h) continue;
+        const issue = article.y + '-' + article.i;
+        if (!shards.has(issue)) shards.set(issue, require(path.join(REPO, dir, 'issues', issue + '.json')));
+        const body = shards.get(issue)[article.u];
+        const out = render.renderBody(body, { title: article.t, author: article.a });
+        const expected = Array.from(body.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g), m =>
+          m[1].replace(/^http:\/\/(www\.)?qstheory\.cn\//i, 'https://$1qstheory.cn/'));
+        const actual = out.blocks.filter(b => b.image).map(b => b.image);
+        if (JSON.stringify(expected) !== JSON.stringify(actual) ||
+            /!\[[^\]]*\]\(|\*\*[^\n]{1,60}\*\*|https?:\/\/[^\s<>]+\.(?:jpe?g|png|webp|gif)\b/i.test(out.plain)) problems.push(article.t);
+        pictures += actual.length;
+        articles++;
+      }
+    }
+    ok('三刊全文的图片顺序、地址与可见标记检查', !problems.length, articles + ' 篇，' + pictures + ' 张图；' + problems.slice(0, 5).join('、'));
+    const src = 'https://www.qstheory.cn/example.jpg';
+    const image = '<div style="text-align:center">**![](' + src + ')**</div>';
+    const reader = loadPage('pages/article/article.js');
+    reader.renderBody(image, { t: '统计图表', y: 2025, i: 1 });
+    ok('纯图表不计网址字数或阅读时间', reader.data.words === 0 && reader.data.metaText.endsWith('图表') && !reader.data.metaText.includes('分钟'));
+    const e = { currentTarget: { dataset: { id: 0, src } } };
+    reader.imageFailed(e);
+    ok('失败时在原段落提供重试', reader.data.failedImages.p0);
+    reader.retryImage(e);
+    ok('重试时重新挂载原图', !reader.data.failedImages.p0 && reader.pendingImages.has(src));
+    reader.imageSettled(e);
+    reader.onUnload();
+    const caption = render.renderBody(image + '\n\n图为现场。');
+    eq('图注文字单独计数并留在图后', caption.words, 5);
+    ok('图注保留原段落编号和小字号', caption.blocks[1].id === 1 && caption.blocks[1].html.includes('.85em'));
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
