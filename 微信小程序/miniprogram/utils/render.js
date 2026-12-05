@@ -172,8 +172,14 @@ function renderBody(body, opts) {
       const marker = text.match(/^([一二三四五六七八九十百]+、|[（(][一二三四五六七八九十百]+[）)])/);
       const hanging = marker ? marker[0].length : 0;
       const inset = indent + hanging;
-      const alignment = sourceCentered ? 'text-align:center;' : 'text-align:left;' +
-        (inset ? 'padding-left:' + inset + 'em;' : '') + (hanging ? 'text-indent:-' + hanging + 'em;' : '');
+      let alignment = 'text-align:center;';
+      if (!sourceCentered) {
+        alignment = 'text-align:left;' + indentStyle;
+        if (!primary) {
+          alignment = 'text-align:left;' + (inset ? 'padding-left:' + inset + 'em;' : '') +
+            (hanging ? 'text-indent:-' + hanging + 'em;' : '');
+        }
+      }
       const style = (primary ? headingStyle : subheadingStyle) + 'font-size:1em;' + alignment;
       return '<p class="' + (primary ? 'md-heading' : 'md-subheading') + '" style="' + style + '">' + processInline(text) + '</p>';
     }

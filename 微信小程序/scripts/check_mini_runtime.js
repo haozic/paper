@@ -232,7 +232,12 @@ async function main() {
     const headings = render.renderBody('# 大标题\n\n### 小标题\n\n一、编号标题\n\n正文段落', { indent: 2, headingColor: '#8b0000' });
     ok('A13 大标题使用网页版红色', headings.html.indexOf('color:#8b0000') >= 0);
     ok('A14 小标题保持正文颜色', /class="md-subheading"/.test(headings.html));
-    ok('A15 编号章标题采用悬挂缩进', (headings.html.match(/class="md-subheading"/g) || []).length === 1 && headings.html.includes('text-indent:-2em'));
+    ok('A15 左对齐一级标题只缩进首行', [0, 2].every(i => {
+      const html = headings.blocks[i].html;
+      return html.includes('text-align:left;text-indent:2em;') && !html.includes('padding-left');
+    }));
+    const flushHeading = render.renderBody('一、编号标题', { indent: 0 }).html;
+    ok('关闭缩进时一级标题各行齐左', flushHeading.includes('text-align:left;') && !/padding-left|text-indent/.test(flushHeading));
     ok('A16 有缩进时正文段距约十二像素', headings.html.indexOf('margin:0 0 .67em') >= 0);
     const center = (label) => '<div style="text-align:center">' + label + '</div>';
     const section = render.renderBody(center('**推动产业向全球价值链中高端迈进**'), {});
