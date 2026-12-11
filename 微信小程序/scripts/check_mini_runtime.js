@@ -938,6 +938,42 @@ async function main() {
     eq(mag + ' 分享直达原文', share.path, '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(article.u));
   }
 
+  {
+    const reader = loadPage('pages/article/article.js');
+    reader.setData({selection:{start:0,end:1}, navTop:24});
+    reader.selectionRects = [{left:10,right:25,top:120,bottom:140},{left:25,right:40,top:120,bottom:140},{left:10,right:25,top:155,bottom:175}];
+    reader.selectionAnchor=0; reader.selectionOrigin=1;
+    reader.selectionTouchMove({touches:[{clientX:22,clientY:151}]});
+    eq('跨行拖到行间也能扩选', reader.data.selection.end, 2);
+    const note={id:'test-saved',text:'引文',note:'想法'};
+    reader.notesByParagraph={0:[note]};
+    reader.setData({selection:null});
+    reader.viewMarks({currentTarget:{dataset:{index:0}}});
+    eq('点已划线段落可查看想法', reader.data.viewedNotes[0].note, '想法');
+    const fav=loadPage('pages/favorites/favorites.js');
+    const navigate=wx.navigateTo;
+    let route='';
+    try {
+      wx.navigateTo=opts => {route=opts.url;};
+      fav.openArticle({currentTarget:{dataset:{mag:'hqwg',url:'https://example.org/a'}}});
+      ok('收藏文章与笔记标题可直达对应刊物正文',route.endsWith('mag=hqwg&url=https%3A%2F%2Fexample.org%2Fa'));
+      fav.setData({excerpts:[{...note,mag:'hqwg',url:'https://example.org/a'}]});
+      fav.openClip({currentTarget:{dataset:{id:note.id}}});
+      ok('想法预览可定位到原文摘录',route.includes('excerpt=test-saved'));
+    } finally {wx.navigateTo=navigate;}
+  }
+
+  {
+    const reader=loadPage('pages/article/article.js');
+    reader.cleanBlocks=[{id:0,html:'<p style="margin:0 0 .67em;text-align:justify;text-indent:2em;"><strong>开头</strong>后续文字。</p>'}];
+    reader.beginSelection({currentTarget:{dataset:{index:0}},touches:[]});
+    ok('进入选区沿用原段落缩进和段距',reader.data.selection.style.includes('text-indent:2em') && reader.data.selection.style.includes('margin:0 0 .67em'));
+    ok('选区保留局部粗体',reader.data.selection.glyphs[0].style.includes('bold') && !reader.data.selection.glyphs[2].style.includes('bold'));
+    reader.cleanBlocks=[{id:0,html:'<p style="margin:0 0 .9em;">未设置缩进。</p>'}];
+    reader.beginSelection({currentTarget:{dataset:{index:0}},touches:[]});
+    ok('原文无缩进时选区也无缩进',!reader.data.selection.style.includes('text-indent'));
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');

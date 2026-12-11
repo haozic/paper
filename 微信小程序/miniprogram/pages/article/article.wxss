@@ -267,9 +267,6 @@
 .selection-target { position:absolute; inset:0; }
 .select-char.chosen { background:rgba(44,132,243,.20); }
 .sel-start,.sel-end { position:relative; }
-.sel-start::before,.sel-end::after { content:""; position:absolute; width:7px; height:7px; border-radius:50%; background:#387fda; }
-.sel-start::before { top:-4px; left:-3px; }
-.sel-end::after { bottom:-4px; right:-3px; }
 .select-menu {
   position: fixed;
   z-index: 100;
@@ -299,3 +296,22 @@
 .select-menu .menu-tip { position:absolute; bottom:-5px; width:10px; height:10px; margin-left:-5px; transform:rotate(45deg); background:#303034; pointer-events:none; }
 .select-menu.menu-below .menu-tip { top:-5px; bottom:auto; }
 .select-menu button:active { background:rgba(255,255,255,.12); }
+.drag-handle { position:fixed; width:44px; height:44px; z-index:98; transform:translate(-50%,-50%); }
+.handle-start { margin-top:-12px; }
+.handle-end { margin-top:12px; }
+.drag-handle::after { content:""; position:absolute; left:17px; top:17px; width:10px; height:10px; border-radius:50%; background:#387fda; }
+.drag-handle::before { content:""; position:absolute; left:21px; width:2px; height:12px; background:#387fda; }
+.handle-start::before { top:22px; }
+.handle-end::before { bottom:22px; }
+.mark-shade { position:fixed; inset:0; background:rgba(20,22,25,.25); z-index:110; }
+.mark-sheet { position:fixed; bottom:0; left:0; right:0; z-index:111; padding:18px 22px max(20px,env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; background:var(--paper-bg); color:var(--paper-text); }
+.mark-head,.mark-actions { display:flex; align-items:center; justify-content:space-between; }
+.mark-head { font-size:18px; font-weight:600; margin-bottom:12px; }
+.mark-sheet button { width:auto; margin:0; padding:4px 8px; background:transparent; color:var(--text-2); font-size:14px; }
+.mark-sheet button::after { border:none; }
+.mark-scroll { max-height:50vh; }
+.mark-entry { padding:12px 0; }
+.mark-quote,.mark-thought { display:block; line-height:1.65; }
+.mark-quote { border-left:2px solid #70a58b; padding-left:10px; font-size:15px; }
+.mark-thought { margin-top:12px; font-size:17px; }
+.mark-actions { margin-top:12px; justify-content:flex-end; gap:12px; }

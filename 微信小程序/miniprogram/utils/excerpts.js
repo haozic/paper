@@ -39,9 +39,39 @@ function underline(html, clips) {
     }).join('');
   });
 }
+function interactiveParagraph(block, notes) {
+  const match = /^<p style="([^"]*)">([\s\S]*)<\/p>$/.exec(block.html);
+  if (!match || /<(?!\/?(?:strong|em)>)/.test(match[2])) return null;
+  const runs = [];
+  let offset = 0, bold = false, italic = false;
+  for (const token of match[2].split(/(<\/?(?:strong|em)>)/)) {
+    if (token.startsWith('<')) {
+      if (token.includes('strong')) bold = token === '<strong>';
+      else italic = token === '<em>';
+      continue;
+    }
+    const text = token.replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+    const end = offset + text.length;
+    const cuts = new Set([offset,end]);
+    for (const c of notes) {
+      if (!c.paragraphText) continue;
+      for (const edge of [c.start,c.start+c.text.length]) if (edge > offset && edge < end) cuts.add(edge);
+    }
+    const points = Array.from(cuts).sort((a,b) => a-b);
+    for (let i=1; i<points.length; i++) {
+      const from = points[i-1];
+      const marks = notes.filter(c => !c.paragraphText || (from >= c.start && from < c.start+c.text.length));
+      let style = (bold ? 'font-weight:bold;' : '') + (italic ? 'font-style:italic;' : '');
+      if (marks.length) style += 'border-bottom:1px ' + (marks.some(c=>c.note) ? 'dotted' : 'solid') + ' #70a58b;';
+      runs.push({offset:from,text:text.slice(from-offset,points[i]-offset),style,ids:marks.map(c=>c.id)});
+    }
+    offset = end;
+  }
+  return {style:match[1],runs};
+}
 function citation(item) { return [item.a, '《' + item.magName + '》', item.y + ' 年第 ' + item.i + ' 期', item.t].filter(Boolean).join(' · '); }
 function open(item) {
   getApp().globalData.pendingExcerpt = item;
   wx.navigateTo({ url: '/pages/article/article?mag=' + item.mag + '&url=' + encodeURIComponent(item.url) + '&excerpt=' + item.id });
 }
-module.exports = { all, write, visible, locate, underline, citation, open };
+module.exports = { all, write, visible, locate, underline, interactiveParagraph, citation, open };

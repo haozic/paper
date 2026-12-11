@@ -38,7 +38,7 @@ Page(Object.assign({}, swipe, {
     for (const clip of this.data.excerpts) {
       if (this.data.thoughtsOnly && !clip.note) continue;
       if (query && ![clip.text,clip.note,clip.t,clip.magName].filter(Boolean).join(" ").toLowerCase().includes(query)) continue;
-      if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
+      if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, mag:clip.mag, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
       groups.get(clip.url).items.push(clip);
     }
     this.setData({groups:Array.from(groups.values()), noteCount:excerpts.length});
@@ -138,7 +138,6 @@ Page(Object.assign({}, swipe, {
 
   openArticle(e) {
     if (this.closeBeforeTap()) return;
-    if (this.data.managing) return;
     const { url, mag } = e.currentTarget.dataset;
     wx.navigateTo({ url: '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(url) });
   },

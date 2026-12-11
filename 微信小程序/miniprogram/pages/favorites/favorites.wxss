@@ -93,3 +93,19 @@
 .note-source { margin:4px 0; }
 .note-preview { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:14px; color:var(--text-2); margin-top:7px; }
 .note-group .swipe-row { margin-top:8px; }
+
+.fav-tabs { margin:2px 0 14px; padding:3px; gap:2px; background:var(--bg-2); border:0; border-radius:12px; }
+.fav-tabs button { flex:1; padding:7px 0; border:0; border-radius:9px; font-size:15px; line-height:22px; }
+.fav-tabs .selected { background:var(--card); border:0; box-shadow:0 1px 3px rgba(0,0,0,.09); }
+.article-list,.notebook-list { overflow:hidden; background:var(--card); border-radius:16px; }
+.article-list .result-item,.note-group { padding:16px; box-sizing:border-box; }
+.article-list .result-item.editing { padding-right:60px; }
+.article-list .result-title,.note-heading { line-height:1.5; font-size:16px; font-weight:600; }
+.notes-link { display:inline-block; padding:4px 8px; color:var(--primary); }
+.note-group:last-child { border:0; }
+.group-header { gap:8px; align-items:center; }
+.group-label { padding:4px 0; }
+.group-toggle { flex:none; margin:0; padding:0 10px; width:auto; font-size:12px; line-height:36px; background:var(--bg-2); color:var(--text-2); border-radius:12px; }
+.group-toggle::after { border:0; }
+.note-preview { padding:8px 10px; border-left:2px solid var(--border); }
+.row-pressed { opacity:.65; }

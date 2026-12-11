@@ -25,14 +25,15 @@
     <view class="article-list" wx:else>
       <view class="swipe-row" wx:for="{{visibleArticles}}" wx:key="url">
         <button wx:if="{{swipeKey === item.url || dragKey === item.url}}" class="swipe-delete" data-url="{{item.url}}" catchtap="removeFavorite">取消收藏</button>
-        <view data-key="{{item.url}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.url ? shift : (swipeKey === item.url ? -74 : 0)}}px); transition-duration:{{dragKey === item.url ? 0 : 160}}ms;" class="swipe-face result-item {{managing ? 'editing' : ''}}"  data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
+        <view data-key="{{item.url}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.url ? shift : (swipeKey === item.url ? -74 : 0)}}px); transition-duration:{{dragKey === item.url ? 0 : 160}}ms;" hover-class="row-pressed" aria-role="button" class="swipe-face result-item {{managing ? 'editing' : ''}}"  data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
         <view wx:if="{{managing}}" class="fav-remove" data-url="{{item.url}}" catchtap="removeFavorite" aria-label="移除{{item.t}}">移除</view>
         <text class="result-title">{{item.t}}</text>
-        <text wx:if="{{item.count}}" class="fav-manage" data-tab="excerpts" data-url="{{item.url}}" catchtap="switchView">{{item.count}} 条笔记 ›</text>
+
         <view class="result-meta">
           <text>{{item.magName}}</text>
           <text wx:if="{{item.y}}"> · {{item.y}} 年第 {{item.i}} 期</text>
           <text wx:if="{{item.a}}"> · {{item.a}}</text>
+          <text wx:if="{{item.count}}" class="notes-link" data-tab="excerpts" data-url="{{item.url}}" catchtap="switchView">{{item.count}} 条笔记</text>
         </view>
       </view>
       </view>
@@ -48,11 +49,15 @@
       <button wx:if="{{filterUrl}}" class="fav-manage" data-tab="excerpts" bindtap="switchView">查看全部笔记</button>
       <view wx:if="{{!excerpts.length}}" class="state">长按正文划线或写想法，就能在这里找到。</view>
       <view wx:elif="{{!groups.length}}" class="state">没有匹配的笔记</view>
-      <view wx:else>
+      <view wx:else class="notebook-list">
       <view class="note-group" wx:for="{{groups}}" wx:key="url" wx:for-item="group">
-        <view class="group-header" data-url="{{group.url}}" bindtap="toggleGroup"><view class="group-label"><text class="note-heading">{{group.title}}</text>
-        <text class="note-source">{{group.source}} · {{group.items.length}} 条笔记</text></view><text class="group-chevron">{{openGroup === group.url || noteQuery || filterUrl ? '⌄' : '›'}}</text></view>
-        <view wx:if="{{!(openGroup === group.url || noteQuery || filterUrl)}}" class="note-preview" data-url="{{group.url}}" bindtap="toggleGroup">{{group.items[0].note || group.items[0].text}}</view>
+        <view class="group-header">
+          <view class="group-label" data-url="{{group.url}}" data-mag="{{group.mag}}" bindtap="openArticle" aria-role="button" hover-class="row-pressed">
+            <text class="note-heading">{{group.title}}</text><text class="note-source">{{group.source}}</text>
+          </view>
+          <button wx:if="{{!noteQuery && !filterUrl}}" class="group-toggle" data-url="{{group.url}}" bindtap="toggleGroup">{{openGroup === group.url ? '收起' : group.items.length + ' 条笔记'}}</button>
+        </view>
+        <view wx:if="{{!(openGroup === group.url || noteQuery || filterUrl)}}" class="note-preview" data-id="{{group.items[0].id}}" bindtap="openClip" hover-class="row-pressed">{{group.items[0].note || group.items[0].text}}</view>
         <block wx:if="{{openGroup === group.url || noteQuery || filterUrl}}">
         <view class="swipe-row" wx:for="{{group.items}}" wx:key="id">
           <button wx:if="{{swipeKey === item.id || dragKey === item.id}}" class="swipe-delete" data-id="{{item.id}}" catchtap="removeClip">删除</button>
