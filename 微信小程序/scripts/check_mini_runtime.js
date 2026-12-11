@@ -106,7 +106,7 @@ const wxMock = {
   request(opts) {
     requestLog.push(opts.url);
     if (opts.header && opts.header['If-None-Match']) conditionalRequests.push(opts.header['If-None-Match']);
-    const rel = String(opts.url).replace(HOST, '');
+    const rel = String(opts.url).replace(HOST, '').split('?')[0];
     setImmediate(() => {
       if (serveLocal(rel, opts)) return;
       // 本地没有就回落到线上
@@ -776,6 +776,45 @@ async function main() {
     const caption = render.renderBody(image + '\n\n图为现场。');
     eq('图注文字单独计数并留在图后', caption.words, 5);
     ok('图注保留原段落编号和小字号', caption.blocks[1].id === 1 && caption.blocks[1].html.includes('.85em'));
+  }
+
+  {
+    const issues = require(path.join(MINI, 'utils/issue-state.js'));
+    wx.removeStorageSync('reader_issue_state');
+    const manifest = (issue, version) => ({ qs: { latest: [2026, issue], version } });
+    eq('首次进入建立新刊基线', issues.update(manifest(1, 'a')).qs, false);
+    eq('旧文订正不会误报新刊', issues.update(manifest(1, 'b')).qs, false);
+    eq('新一期显示提示', issues.update(manifest(2, 'c')).qs, true);
+    issues.visit('qs', 2026, 1);
+    eq('浏览旧期保留提示', issues.state().qs.seen, 202601);
+    issues.visit('qs', 2026, '2');
+    eq('浏览最新期清除提示', issues.state().qs.seen, 202602);
+
+    const clips = require(path.join(MINI, 'utils/excerpts.js'));
+    const reader = loadPage('pages/article/article.js');
+    const article = { t: '测试', u: 'https://example.org/test', y: 2026, i: 2 };
+    reader.setData({ article, url: article.u, mag: 'qs', magName: '求是', marking: true });
+    reader.renderBody('第一段。\n\n重复内容。\n\n最后一段。', article);
+    reader.markParagraph({currentTarget: {dataset: {index: 1}}});
+    const clip = clips.all()[0];
+    eq('点段落后收藏摘录', clip.text, '重复内容。');
+    const shifted = [{html: clip.text}].concat(reader.cleanBlocks);
+    eq('重复段落依照前后文定位', clips.locate(clip, shifted), 2);
+    eq('原句改写不跳到错误位置', clips.locate(clip, []), -1);
+    const folders = loadPage('pages/folders/folders.js');
+    folders.onLoad({addClip: clip.id});
+    const folder = {id: 'test', name: '学习', items: []};
+    folders.refresh([folder], folder.id);
+    folders.enterFolder(folder);
+    const fav = loadPage('pages/favorites/favorites.js');
+    fav.onShow();
+    fav.removeClip({currentTarget: {dataset: {id: clip.id}}});
+    eq('取消划线独立于材料夹副本', folders.data.folder.items[0].text, clip.text);
+    eq('取消后清除摘录', clips.all().length, 0);
+    fav.restore();
+    eq('撤销恢复原摘录', clips.all()[0].id, clip.id);
+    fav.onUnload();
+    reader.onUnload();
   }
 
   /* ===== 汇总 ===== */

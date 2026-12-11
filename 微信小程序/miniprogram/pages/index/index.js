@@ -29,7 +29,18 @@ Page({
     this.loadData();
   },
 
+  async refreshIssues() {
+    const issues = require('../../utils/issue-state.js');
+    const saved = issues.state();
+    this.setData({ badges: Object.fromEntries(Object.keys(saved).map(k => [k, saved[k].number > saved[k].seen])) });
+    try {
+      const result = await net.getJSON('data/reader/versions.json', { maxAgeMs: 60000 });
+      if (!result.stale) this.setData({ badges: issues.update(result.data) });
+    } catch (err) { /* 离线时使用上次状态 */ }
+  },
+
   onShow() {
+    this.refreshIssues();
     tabbar.sync(this, 0, true);
     this.loadResume();
     this.loadCovers();

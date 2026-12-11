@@ -135,6 +135,7 @@ Page({
     const i = this.data.years[y].issues.findIndex((row) => row.issue === issue);
     if (i < 0) return;
     const open = !this.data.years[y].issues[i].open;
+    if (open) require('../../utils/issue-state.js').visit(this.data.mag, year, issue);
     const path = 'years[' + y + '].issues[' + i + ']';
     this.setData({ [path + '.open']: open, [path + '.sections']: open ? this.sectionsByIssue.get(year + '-' + issue) : [] });
   },

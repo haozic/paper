@@ -1,3 +1,4 @@
+const clips = require('../../utils/excerpts.js');
 const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES } = require('../../utils/config.js');
@@ -14,7 +15,22 @@ const swipe = require('../../utils/swipe.js');
 Page(Object.assign({}, swipe, {
   data: { folders: [], folder: null, adding: false, choices: [], themeClass: '' },
 
+  onLoad(query) { this.toAdd = query && clips.all().find(x => x.id === query.addClip); },
+  enterFolder(folder) {
+    if (this.toAdd) {
+      const clip = this.toAdd;
+      if (!folder.items.some(x => x.key === clip.id)) {
+        const entry = Object.assign({}, clip, { key: clip.id, cite: clips.citation(clip), note: '' });
+        const updated = Object.assign({}, folder, { items: folder.items.concat(entry) });
+        if (!this.save(this.data.folders.map(f => f.id === folder.id ? updated : f), folder.id)) return;
+      }
+      this.toAdd = null;
+      this.setData({ choosingClip: false });
+    }
+    this.refresh(this.data.folders, folder.id);
+  },
   onShow() {
+    this.setData({ choosingClip: !!this.toAdd });
     this.setData({ swipeKey: '', dragKey: '' });
     this.setData({ themeClass: isDark(store.getReadingSettings().theme) ? 'theme-dark' : '' });
     try {
@@ -22,7 +38,7 @@ Page(Object.assign({}, swipe, {
       if (!Array.isArray(raw)) throw new Error('材料夹格式错误');
       const folders = raw.filter((folder) => folder && folder.id).map((folder) =>
         Object.assign({}, folder, { items: Array.isArray(folder.items)
-          ? folder.items.filter((item) => item && typeof item.url === 'string' && item.url.trim()) : [] }));
+          ? folder.items.filter((item) => item && typeof item.url === 'string' && item.url.trim()).map(item => Object.assign({}, item, { key: item.key || item.url })) : [] }));
       this.recoveryCopy = JSON.stringify(raw) !== JSON.stringify(folders) ? raw : null;
       this.refresh(folders, this.data.folder && this.data.folder.id);
     } catch (e) {
@@ -70,7 +86,7 @@ Page(Object.assign({}, swipe, {
         if (current) this.updateFolder({ name });
         else {
           const folder = { id: Date.now().toString(36), name, items: [] };
-          this.save([folder].concat(this.data.folders), folder.id);
+          if (this.save([folder].concat(this.data.folders), folder.id)) this.enterFolder(folder);
         }
       },
     });
@@ -78,7 +94,7 @@ Page(Object.assign({}, swipe, {
 
   openFolder(e) {
     if (this.closeBeforeTap()) return;
-    this.refresh(this.data.folders, e.currentTarget.dataset.id);
+    this.enterFolder(this.data.folders.find(f => f.id === e.currentTarget.dataset.id));
   },
 
   showList() {
@@ -86,9 +102,10 @@ Page(Object.assign({}, swipe, {
   },
 
   chooseArticles() {
-    const existing = new Set(this.data.folder.items.map((item) => item.url));
+    const existing = new Set(this.data.folder.items.map((item) => item.key || item.url));
     const choices = store.getFavorites().filter((item) => !existing.has(item.url)).map((item) =>
-      Object.assign({}, item, { cite: citation(item), note: '' }));
+      Object.assign({}, item, { key: item.url, cite: citation(item), note: '' })).concat(
+      clips.all().filter(x => !existing.has(x.id)).map(x => Object.assign({}, x, { key: x.id, cite: clips.citation(x), note: '' })));
     this.setData({ swipeKey: '', choices, adding: true });
   },
 
@@ -98,7 +115,7 @@ Page(Object.assign({}, swipe, {
 
   addSelected(e) {
     const urls = new Set(e.detail.value.articles || []);
-    const items = this.data.choices.filter((item) => urls.has(item.url));
+    const items = this.data.choices.filter((item) => urls.has(item.key || item.url));
     if (!items.length) return wx.showToast({ title: '请先选择文章', icon: 'none' });
     if (this.updateFolder({ items: this.data.folder.items.concat(items) })) this.cancelAdd();
   },
@@ -106,19 +123,21 @@ Page(Object.assign({}, swipe, {
   editNote(e) {
     if (this.closeBeforeTap()) return;
     const url = e.currentTarget.dataset.url;
-    const article = this.data.folder.items.find((item) => item.url === url);
+    const article = this.data.folder.items.find((item) => (item.key || item.url) === url);
     wx.showModal({ title: '这篇材料准备用在哪里？', editable: true, content: article.note,
       placeholderText: '例如：用第二段说明调研方法',
       success: (res) => {
         if (res.confirm) this.updateFolder({ items: this.data.folder.items.map((item) =>
-          item.url === url ? Object.assign({}, item, { note: (res.content || '').trim() }) : item) });
+          (item.key || item.url) === url ? Object.assign({}, item, { note: (res.content || '').trim() }) : item) });
       },
     });
   },
 
   openArticle(e) {
     if (this.closeBeforeTap()) return;
-    const { mag, url } = e.currentTarget.dataset;
+    const { mag, url, key } = e.currentTarget.dataset;
+    const entry = this.data.folder.items.find(x => x.key === key);
+    if (entry && entry.text) return clips.open(entry);
     wx.navigateTo({ url: '/pages/article/article?mag=' + (mag || 'qs') + '&url=' + encodeURIComponent(url) });
   },
 
@@ -133,7 +152,7 @@ Page(Object.assign({}, swipe, {
       confirmText: url ? '移出' : '删除',
       success: (res) => {
         if (!res.confirm) return;
-        if (url) this.updateFolder({ items: folder.items.filter((item) => item.url !== url) });
+        if (url) this.updateFolder({ items: folder.items.filter((item) => (item.key || item.url) !== url) });
         else this.save(this.data.folders.filter((item) => item.id !== folder.id), null);
       },
     });
@@ -142,7 +161,7 @@ Page(Object.assign({}, swipe, {
   exportOutline() {
     const folder = this.data.folder;
     const lines = folder.items.map((item, index) => [
-      (index + 1) + '. ' + item.t, item.note, item.cite, item.url,
+      (index + 1) + '. ' + item.t, item.text, item.note, item.cite, item.url,
     ].filter(Boolean).join('\n'));
     wx.setClipboardData({ data: [folder.name].concat(lines).join('\n\n') });
   },

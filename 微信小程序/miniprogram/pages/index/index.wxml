@@ -22,7 +22,7 @@
           <text wx:else class="mag-cover-fallback">{{item.name}}</text>
         </view>
         <view class="mag-info">
-          <text class="mag-name">{{item.name}}</text>
+          <text class="mag-name">{{item.name}}<text wx:if="{{badges[item.key]}}" class="new-issue">新一期</text></text>
           <text class="mag-meta">{{item.articles}} 篇 · {{item.issues}} 期</text>
         </view>
       </view>

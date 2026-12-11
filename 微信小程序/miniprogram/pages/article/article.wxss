@@ -259,3 +259,10 @@
 .article-root.theme-dark .back-to-top image { filter: brightness(1.65); }
 
 .paper-swatch { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(40,36,30,.24); margin-right: 2px; }
+.reading-paragraph.marked rich-text { text-decoration: underline; text-decoration-color: #b59467; text-underline-offset: .22em; }
+.reading-paragraph.flash { background: rgba(185,148,82,.22); }
+.reading-paragraph { position:relative; }
+.mark-tap-area { position:absolute; inset:0; }
+.mark-mode { position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; display:flex; justify-content:center; align-items:center; gap:18px; padding:6px; background:var(--paper-bg); border-radius:12px; font-size:14px; }
+.mark-mode button { margin:0; font-size:14px; color:var(--primary); }
+.asp-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }

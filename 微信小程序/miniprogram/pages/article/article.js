@@ -1,3 +1,5 @@
+const clips = require('../../utils/excerpts.js');
+const { articleId } = require('../../utils/article-id.js');
 const { isDark } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
@@ -102,9 +104,14 @@ Page({
       this.setData({ mag: MAGAZINES[mag] ? mag : 'qs', loading: false, invalidLink: true, error: '文章链接无效' });
       return;
     }
+    const pending = getApp().globalData.pendingExcerpt;
+    if (query.excerpt) {
+      this.targetExcerpt = pending && pending.id === query.excerpt ? pending : clips.all().find(x => x.id === query.excerpt);
+      getApp().globalData.pendingExcerpt = null;
+    }
     const pos = store.getReadPosition(url);
     this.savedPosition = pos;
-    this.directEntry = query && (query.resume === '1' || /^\d+$/.test(query.paragraph));
+    this.directEntry = !!this.targetExcerpt || query && (query.resume === '1' || /^\d+$/.test(query.paragraph));
     if (query && /^\d+$/.test(query.paragraph)) {
       if (query.find) {
         try { this.keyword = decodeURIComponent(query.find); } catch (e) { this.keyword = query.find; }
@@ -121,6 +128,10 @@ Page({
 
   onReady() {
     this.measure();
+  },
+
+  onShow() {
+    if (this.cleanBlocks) this.refreshMarks();
   },
 
   onResize() {
@@ -173,7 +184,7 @@ Page({
   },
 
   /**
-   * 载入文章：先取该刊目录定位文章，再取该期正文分片。
+   * 优先单篇直读，目录和相关阅读在正文之后加载。
    */
   async loadArticle() {
     const conf = MAGAZINES[this.data.mag];
@@ -187,51 +198,32 @@ Page({
       if (this.data.loading) this.setData({ showLoadingHint: true });
     }, 650);
     try {
-      const metaRes = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000 });
-      const meta = metaRes.data || [];
-      const pos = meta.findIndex((a) => a && a.u === this.data.url);
-      if (pos < 0) {
-        clearTimeout(this.loadingHintTimer);
-        this.setData({ loading: false, showLoadingHint: false, invalidLink: true, error: '目录里找不到这篇文章，可能内容已更新' });
-        return;
+      const url = this.data.url;
+      const id = articleId(url);
+      let body, article, stale, meta;
+      try {
+        const result = await net.getJSON('data/reader/' + conf.key + '/' + id + '.json', { maxAgeMs: 300000, timeout: 10000 });
+        if (!result.data.article || result.data.article.u !== url) throw new Error('文章编号不匹配');
+        ({ body, article } = result.data);
+        stale = result.stale;
+      } catch (err) {
+        // 兼容离线设备中已有的整期缓存及尚未部署单篇文件的数据源。
+        meta = (await net.getJSON(conf.metaUrl, { maxAgeMs: 300000 })).data;
+        article = meta.find(a => a.u === url);
+        if (!article) {
+          clearTimeout(this.loadingHintTimer);
+          this.setData({ invalidLink: true, error: '目录里找不到这篇文章', loading: false });
+          return;
+        }
+        body = '';
+        if (article.h) {
+          const issue = await net.getJSON(conf.issuesBase + '/' + article.y + '-' + article.i + '.json', { maxAgeMs: 300000 });
+          body = issue.data[url];
+          stale = issue.stale;
+        }
       }
-      const article = meta[pos];
-      // 阅读顺序：年降、期降，期内沿用官网目录顺序
-      const ordered = meta.slice().sort((a, b) => (b.y - a.y) || (b.i - a.i));
-      const orderPos = ordered.findIndex((a) => a && a.u === this.data.url);
-      const prev = orderPos > 0 ? ordered[orderPos - 1] : null;
-      const next = orderPos >= 0 && orderPos < ordered.length - 1 ? ordered[orderPos + 1] : null;
-
-      const issueList = meta.filter((a) => a && a.y === article.y && a.i === article.i);
-
-      let body = '';
-      let stale = false;
-      if (article.h) {
-        const shardRes = await net.getJSON(conf.issuesBase + '/' + article.y + '-' + article.i + '.json', { timeout: 30000, maxAgeMs: 300000 });
-        stale = !!shardRes.stale;
-        body = (shardRes.data && shardRes.data[this.data.url]) || '';
-      }
-
-      const rel = related.findRelated(meta, pos, 3).map((r) => ({
-        url: r.article.u,
-        t: r.article.t,
-        issueLabel: issueLabel(r.article.y, r.article.i),
-        section: r.article.s || '',
-      }));
-
-      this.setData({
-        article: article,
-        magName: MAGAZINES[this.data.mag].name,
-        issueLabel: issueLabel(article.y, article.i),
-        prevUrl: prev ? prev.u : '',
-        prevTitle: prev ? prev.t : '没有了',
-        nextUrl: next ? next.u : '',
-        nextTitle: next ? next.t : '没有了',
-        related: rel,
-        issueArticles: issueList.map((a, i) => ({ url: a.u, t: a.t, n: twoDigits(i + 1) })),
-        faved: store.isFavorite(this.data.url),
-        stale: stale,
-      });
+      this.setData({ article, issueLabel: issueLabel(article.y, article.i), faved: store.isFavorite(url), stale: !!stale });
+      require('../../utils/issue-state.js').visit(conf.key, article.y, article.i);
       this.rawBody = body;
       clearTimeout(this.loadingHintTimer);
       this.renderBody(body, article);
@@ -243,10 +235,40 @@ Page({
       if (!this.directEntry && saved && saved.ratio > 0.02 && saved.ratio < 0.98) {
         this.setData({ resume: { percent: Math.round(saved.ratio * 100) } });
       }
+      this.loadNeighbors(conf, article, meta).catch(() => {});
     } catch (err) {
       clearTimeout(this.loadingHintTimer);
       this.setData({ loading: false, showLoadingHint: false, error: (err && err.message) || '网络不可用，且本地没有缓存' });
     }
+  },
+
+  async loadNeighbors(conf, article, cached) {
+      const meta = cached || (await net.getJSON(conf.metaUrl, { maxAgeMs: 300000 })).data;
+      const pos = meta.findIndex(a => a.u === article.u);
+      if (pos < 0 || this.closed) return;
+      // 阅读顺序：年降、期降，期内沿用官网目录顺序
+      const ordered = meta.slice().sort((a, b) => (b.y - a.y) || (b.i - a.i));
+      const orderPos = ordered.findIndex((a) => a && a.u === this.data.url);
+      const prev = orderPos > 0 ? ordered[orderPos - 1] : null;
+      const next = orderPos >= 0 && orderPos < ordered.length - 1 ? ordered[orderPos + 1] : null;
+
+      const issueList = meta.filter((a) => a && a.y === article.y && a.i === article.i);
+
+      const rel = related.findRelated(meta, pos, 3).map((r) => ({
+        url: r.article.u,
+        t: r.article.t,
+        issueLabel: issueLabel(r.article.y, r.article.i),
+        section: r.article.s || '',
+      }));
+
+      this.setData({
+        prevUrl: prev ? prev.u : '',
+        prevTitle: prev ? prev.t : '没有了',
+        nextUrl: next ? next.u : '',
+        nextTitle: next ? next.t : '没有了',
+        related: rel,
+        issueArticles: issueList.map((a, i) => ({ url: a.u, t: a.t, n: twoDigits(i + 1) })),
+      });
   },
 
   /**
@@ -265,6 +287,17 @@ Page({
     this.settledImages = this.settledImages || new Set();
     this.pendingImages = new Set(out.blocks.filter((b) => b.image && !this.settledImages.has(b.image)).map((b) => b.image));
     this.cleanBlocks = out.blocks;
+    this.refreshMarks();
+    if (this.targetExcerpt) {
+      const index = clips.locate(this.targetExcerpt, out.blocks);
+      if (index >= 0) {
+        const id = out.blocks[index].id;
+        this.entryPosition = { anchor: { id, fraction: 0 } };
+        this.setData({ flashId: id });
+        this.flashTimer = setTimeout(() => this.setData({ flashId: -1 }), 2500);
+      } else wx.showToast({ title: '原文已调整', icon: 'none' });
+      this.targetExcerpt = null;
+    }
     this.hits = render.indexMatches(out.blocks, this.keyword);
     const words = out.words;
     const parts = [issueLabel(article.y, article.i)];
@@ -377,6 +410,39 @@ Page({
     }
   },
 
+  refreshMarks() {
+    const marks = {};
+    for (const clip of clips.all().filter(x => x.url === this.data.url)) {
+      const index = clips.locate(clip, this.cleanBlocks);
+      if (index >= 0) marks['p' + this.cleanBlocks[index].id] = clip.id;
+    }
+    this.setData({ marks });
+  },
+
+  toggleMarkMode() {
+    const marking = !this.data.marking;
+    this.setData({ marking, showSettings: false });
+    if (marking && !wx.getStorageSync('reader_mark_help')) {
+      wx.showToast({ title: '摘录保存在本机，清除数据后会移除', icon: 'none', duration: 3000 });
+      wx.setStorageSync('reader_mark_help', true);
+    }
+  },
+
+  markParagraph(e) {
+    if (!this.data.marking) return;
+    const index = Number(e.currentTarget.dataset.index);
+    const block = this.cleanBlocks[index];
+    const text = clips.visible(block);
+    if (!text) return;
+    const saved = clips.all();
+    const existing = this.data.marks['p' + block.id];
+    const a = this.data.article;
+    const clip = { id: 'q' + Date.now().toString(36) + '-' + block.id, paragraph: block.id, text,
+      before: clips.visible(this.cleanBlocks[index-1]), after: clips.visible(this.cleanBlocks[index+1]),
+      url: a.u, articleId: articleId(a.u), mag: this.data.mag, magName: this.data.magName, t: a.t, a: a.a, y: a.y, i: a.i, ts: Date.now() };
+    if (clips.write(existing ? saved.filter(x => x.id !== existing) : [clip].concat(saved))) this.refreshMarks();
+  },
+
   imageFailed(e) {
     const { id } = e.currentTarget.dataset;
     this.setData({ ['failedImages.p' + id]: true }, () => this.imageSettled(e));
@@ -430,6 +496,8 @@ Page({
   },
 
   onUnload() {
+    this.closed = true;
+    clearTimeout(this.flashTimer);
     (this.layoutTimers || []).forEach(clearTimeout);
     clearTimeout(this.loadingHintTimer);
     this.flushPosition();

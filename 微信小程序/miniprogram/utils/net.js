@@ -168,7 +168,9 @@ async function getJSON(path, opts) {
   const o = opts || {};
   const key = cacheKey(path);
   const previous = recent.get(path);
-  if (previous && !o.forceRefresh && Date.now() - previous.checkedAt < o.maxAgeMs) {
+  const revision = require('./issue-state.js').revision(path);
+  const changedAt = revision && revision.changedAt || 0;
+  if (previous && previous.checkedAt >= changedAt && !o.forceRefresh && Date.now() - previous.checkedAt < o.maxAgeMs) {
     return { data: previous.data, fromCache: true, stale: false };
   }
   const raw = readCache(key);
@@ -179,7 +181,7 @@ async function getJSON(path, opts) {
   const age = cacheAge(key);
 
   // 本地副本够新，直接用
-  if (cached && !o.forceRefresh && o.maxAgeMs && age < o.maxAgeMs) {
+  if (cached && Date.now() - age >= changedAt && !o.forceRefresh && o.maxAgeMs && age < o.maxAgeMs) {
     remember(path, cached, Date.now() - age);
     return { data: cached, fromCache: true, stale: false, etag: '' };
   }
@@ -188,7 +190,8 @@ async function getJSON(path, opts) {
   const etag = cached ? etags[path] : '';
   let res;
   try {
-    res = await request(path, { etag: etag, timeout: o.timeout });
+    const version = path === 'data/reader/versions.json' ? Math.floor(Date.now() / 60000) : revision && revision.version;
+    res = await request(version ? path + '?v=' + version : path, { etag: etag, timeout: o.timeout });
   } catch (err) {
     if (cached) {
       return { data: cached, fromCache: true, stale: true, etag: etag, error: err };

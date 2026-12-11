@@ -31,12 +31,13 @@
     </view>
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
-      <view class="reading-paragraph" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
+      <view class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" bindtap="markParagraph" data-index="{{index}}" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
         <button wx:if="{{item.image && failedImages['p' + item.id]}}" class="reading-image-retry" data-id="{{item.id}}" data-src="{{item.image}}" bindtap="retryImage">图片加载失败 · 点按重试</button>
         <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"></image>
         <block wx:else>
           <rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text>
-          <rich-text nodes="{{item.html}}" user-select="{{true}}"></rich-text>
+            <rich-text nodes="{{item.html}}" user-select="{{!marking}}"></rich-text>
+            <view wx:if="{{marking}}" class="mark-tap-area"></view>
         </block>
       </view>
       <view class="ap-no-body" wx:if="{{!blocks.length}}">{{article.h ? '正文内容未能显示。' : '本条已收录目录，暂无正文。'}}</view>
@@ -65,7 +66,8 @@
 
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->
   <view class="reading-dock">
-    <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings}}">
+      <view wx:if="{{marking}}" class="mark-mode">点段落划线 <button bindtap="toggleMarkMode">完成</button></view>
+    <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings && !marking}}">
       <text class="find-word">{{findText}}</text><text>{{hitNumber}}/{{hitCount}}</text>
       <button disabled="{{hitNumber === 1}}" data-step="-1" bindtap="stepHit" aria-label="上一处命中">↑</button>
       <button disabled="{{hitNumber === hitCount}}" data-step="1" bindtap="stepHit" aria-label="下一处命中">↓</button>
@@ -150,6 +152,7 @@
           </view>
         </view>
         <view class="asp-actions">
+          <button class="asp-action" bindtap="toggleMarkMode">段落划线</button>
           <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
           <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
         </view>

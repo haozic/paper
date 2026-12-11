@@ -58,3 +58,13 @@
 
 .favorites-page .card { overflow: hidden; }
 .swipe-row + .swipe-row { border-top: 1rpx solid var(--border); }
+.fav-tabs { display:flex; padding:3px; margin:4px 0 16px; background:var(--border); border-radius:12px; }
+.fav-tabs button { flex:1; background:transparent; color:var(--text-2); font-size:15px; border-radius:9px; }
+.fav-tabs button::after { border:0; }
+.fav-tabs .selected { background:var(--card); color:var(--text); font-weight:600; }
+.clip-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; line-height:1.65; }
+.clip-text.expanded { display:block; }
+.clip-tools { display:flex; gap:18px; justify-content:flex-end; color:var(--primary); font-size:13px; }
+.clip-tools text { padding:8px; }
+.undo-bar { position:fixed; bottom:calc(86px + env(safe-area-inset-bottom)); left:16px; padding:10px 18px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
+.undo-bar text { padding:8px; color:var(--primary); }
