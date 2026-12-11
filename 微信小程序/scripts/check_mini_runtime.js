@@ -928,6 +928,16 @@ async function main() {
     const normal = reader.menuPlacement(180,230,256);
     ok('正文中部选词菜单紧贴选区上方', !normal.menuBelow && normal.menuWidth === 168 && normal.menuTop < 230);
   }
+  for (const mag of ['qs', 'hqwg', 'djyj']) {
+    const reader = loadPage('pages/article/article.js');
+    const article = require(path.join(MINI, 'packs', mag, 'snapshot.js')).meta[0];
+    reader.setData({mag, article, url:article.u});
+    const share = reader.onShareAppMessage();
+    eq(mag + ' 分享卡片使用文章全名', share.title, article.t);
+    ok(mag + ' 分享卡片使用随包书法图', share.imageUrl === '/assets/share/' + mag + '.jpg' && fs.existsSync(path.join(MINI, share.imageUrl)));
+    eq(mag + ' 分享直达原文', share.path, '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(article.u));
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
