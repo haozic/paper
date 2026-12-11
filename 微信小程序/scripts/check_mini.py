@@ -248,6 +248,8 @@ def check_wxss(ck):
 
 def check_package_size(ck):
     total = 0
+    roots = [p['root'].rstrip('/') + '/' for p in load_json(os.path.join(MINI_ROOT, 'app.json')).get('subPackages', [])]
+    sizes = {'main': 0, **dict.fromkeys(roots, 0)}
     biggest = []
     media_total = 0
     for rel in mini_files():
@@ -258,11 +260,12 @@ def check_package_size(ck):
             media_total += size
         if not rel.endswith(PACKAGE_SUFFIX):
             continue
+        sizes[next((root for root in roots if rel.startswith(root)), "main")] += size
         total += size
         biggest.append((size, rel))
     biggest.sort(reverse=True)
     detail = '包体 %.2f MB（上限 2 MB）' % (total / 1024 / 1024)
-    ck.check('S6', total <= PACKAGE_LIMIT, detail)
+    ck.check('S6', all(n <= PACKAGE_LIMIT for n in sizes.values()) and total <= 20 * 1024 * 1024, str(sizes))
     ck.check('S6b', media_total <= MEDIA_LIMIT,
              '图片和音频 %.1f KB（质量检查上限 200 KB）' % (media_total / 1024))
     print('       最大文件：' + '、'.join('%s %.0fKB' % (r, s / 1024) for s, r in biggest[:3]))

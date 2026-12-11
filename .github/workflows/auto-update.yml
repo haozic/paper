@@ -57,7 +57,7 @@ jobs:
       - name: Commit and publish verified changes
         id: publish
         run: |
-          git add -- 微信小程序/miniprogram/data/ README.md data/ articles/ assets/img/ index.html assets/js/app.js sw.js speeches/shell.txt speeches/speeches.js scripts/build_search_index.py
+          git add -- 微信小程序/miniprogram/packs/ 微信小程序/miniprogram/data/ README.md data/ articles/ assets/img/ index.html assets/js/app.js sw.js speeches/shell.txt speeches/speeches.js scripts/build_search_index.py
           if git diff --cached --quiet; then
             echo 'Official sources have no new content.'
             echo 'updated=false' >> "$GITHUB_OUTPUT"

@@ -76,7 +76,11 @@ Page({
     clearTimeout(this.loadingTimer);
     const snapshot = require('../../data/mini_catalog.js').mags.find(item => item.key === mag);
     const preview = snapshot && search.buildCatalog(snapshot.latestArticles);
-    if (preview && preview.length) {
+    const packs = require('../../utils/packs.js');
+    const savedCatalog = snapshot && !packs.matches(mag, snapshot) && net.cachedCatalog(conf.metaUrl);
+    if (savedCatalog) {
+      this.displayCatalog(savedCatalog, false);
+    } else if (preview && preview.length) {
       const year = preview[0];
       const issue = year.issues[0];
       year.open = issue.open = true;
@@ -86,9 +90,32 @@ Page({
     } else this.setData({ loading:true, showLoadingHint:false, error:'' });
     this.loadingTimer = setTimeout(() => this.setData({ showLoadingHint: true }), 650);
     try {
+      const pack = await packs.load(mag);
+      if (requestId !== this.catalogRequest) return;
+      const cached = (!pack || !packs.matches(mag, pack)) && net.cachedCatalog(conf.metaUrl);
+      if (!savedCatalog && (cached || pack)) this.displayCatalog(cached || pack.meta, false);
+      if (pack && !forceRefresh) {
+        const versions = await net.getJSON('data/reader/versions.json', {maxAgeMs:60000});
+        if (requestId !== this.catalogRequest) return;
+        if (!versions.stale) require('../../utils/issue-state.js').update(versions.data);
+        if (packs.matches(mag, pack)) return;
+      }
       const res = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000, forceRefresh });
       if (requestId !== this.catalogRequest) return;
-      const meta = res.data || [];
+      this.displayCatalog(res.data, res.stale);
+    } catch (err) {
+      if (requestId !== this.catalogRequest) return;
+      this.setData({
+        loading: false,
+        stale: !!this.data.years.length,
+        error: this.data.years.length ? '' : (err && err.message) || '网络不可用，且本地没有缓存',
+      });
+    } finally {
+      if (requestId === this.catalogRequest) clearTimeout(this.loadingTimer);
+    }
+  },
+
+  displayCatalog(meta, stale) {
       const years = search.buildCatalog(meta);
       this.sectionsByIssue = new Map();
       years.forEach((year) => year.issues.forEach((issue) => {
@@ -116,18 +143,8 @@ Page({
         totalArticles: meta.length,
         totalIssues: totalIssues,
         loading: false,
-        stale: !!res.stale,
+        stale: !!stale,
       });
-    } catch (err) {
-      if (requestId !== this.catalogRequest) return;
-      this.setData({
-        loading: false,
-        stale: !!this.data.preview,
-        error: this.data.preview ? '' : (err && err.message) || '网络不可用，且本地没有缓存',
-      });
-    } finally {
-      if (requestId === this.catalogRequest) clearTimeout(this.loadingTimer);
-    }
   },
 
   onUnload() {

@@ -131,6 +131,17 @@ def main():
         (os.path.join(OUT_DIR, CATALOG_NAME), catalog),
     ]
 
+    versions = load_json(os.path.join(ROOT, 'data', 'reader', 'versions.json'))
+    for key, rel, _ in MAGAZINES:
+        next(m for m in catalog['mags'] if m['key'] == key)['version'] = versions[key]['version']
+        year, issue = versions[key]['latest']
+        shard = os.path.join(ROOT, os.path.dirname(rel), 'issues', f'{year}-{issue}.json')
+        bodies = load_json(shard) if os.path.exists(shard) else {}
+        if any(a['u'] not in bodies for a in metas[key] if a['y'] == year and a['i'] == issue and a['h']):
+            raise ValueError(f'{key} 最新期正文不完整')
+        targets.append((os.path.join(APP_ROOT, 'packs', key, 'snapshot.js'),
+                        dict(version=versions[key]['version'], meta=metas[key], bodies=bodies)))
+
     if args.check:
         bad = 0
         for path, obj in targets:

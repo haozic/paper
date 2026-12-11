@@ -10,6 +10,11 @@
     "pages/folders/folders",
     "pages/about/about"
   ],
+  "subPackages": [
+    {"root":"packs/qs", "pages":[]},
+    {"root":"packs/hqwg", "pages":[]},
+    {"root":"packs/djyj", "pages":[]}
+  ],
   "window": {
     "backgroundTextStyle": "@loading",
     "navigationBarBackgroundColor": "@surface",

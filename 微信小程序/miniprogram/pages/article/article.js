@@ -243,7 +243,10 @@ Page({
   },
 
   async loadNeighbors(conf, article, cached) {
-      const meta = cached || (await net.getJSON(conf.metaUrl, { maxAgeMs: 300000 })).data;
+      const packs = require('../../utils/packs.js');
+      const pack = cached ? null : await packs.load(conf.key);
+      const local = pack && packs.matches(conf.key, pack) ? pack.meta : net.cachedCatalog(conf.metaUrl);
+      const meta = cached || (local && local.some(a => a.u === article.u) ? local : (await net.getJSON(conf.metaUrl, { maxAgeMs: 300000 })).data);
       const pos = meta.findIndex(a => a.u === article.u);
       if (pos < 0 || this.closed) return;
       // 阅读顺序：年降、期降，期内沿用官网目录顺序

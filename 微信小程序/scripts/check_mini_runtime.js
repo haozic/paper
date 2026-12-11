@@ -196,6 +196,15 @@ const tick = () => new Promise((r) => setImmediate(r));
 /* ===== 用例 ===== */
 
 async function main() {
+  const packs = require(path.join(MINI, 'utils/packs.js'));
+  for (const mag of Object.keys(packs.loaders)) {
+    packs.loaders[mag] = () => Promise.resolve(require(path.join(MINI, 'packs', mag, 'snapshot.js')));
+    const pack = await packs.load(mag);
+    const url = Object.keys(pack.bodies)[0];
+    const before = requestLog.length;
+    const result = await require(path.join(MINI,'utils/net.js')).readArticle(mag, url);
+    ok(mag + ' 当期正文直接从分包读取', result.data.body === pack.bodies[url] && requestLog.length === before);
+  }
   console.log('========================================================================');
   console.log('微信小程序运行时体检');
   console.log('========================================================================');
@@ -818,6 +827,24 @@ async function main() {
     eq('撤销恢复原摘录', clips.all()[0].id, clip.id);
     fav.onUnload();
     reader.onUnload();
+  }
+
+  {
+    const net = require(path.join(MINI, 'utils/net.js'));
+    const issues = require(path.join(MINI, 'utils/issue-state.js'));
+    const pack = await packs.load('qs');
+    const newer = Object.assign({}, pack.meta[0], {y:2099, i:1, t:'新版目录', u:'https://example.org/new'});
+    issues.update({qs:{latest:[2099,1],version:'new'}});
+    net.writeCache(net.cacheKey('data/qs/meta.json'), JSON.stringify([newer].concat(pack.meta)));
+    const online = net.getJSON;
+    net.getJSON = async () => { throw new Error('offline'); };
+    try {
+      const page = loadPage('pages/catalog/catalog.js');
+      const ready = page.loadCatalog('qs');
+      eq('离线首屏优先显示已同步的新期', page.data.years[0].year, 2099);
+      await ready;
+      eq('版本查询失败仍保留完整新目录', page.data.totalArticles, pack.meta.length + 1);
+    } finally { net.getJSON = online; }
   }
 
   /* ===== 汇总 ===== */

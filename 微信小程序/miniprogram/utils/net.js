@@ -255,13 +255,35 @@ function readArticle(mag, url) {
   const id = require('./article-id.js').articleId(url);
   const path = 'data/reader/' + mag + '/' + id + '.json';
   if (openingArticles.has(path)) return openingArticles.get(path);
-  const pending = getJSON(path, { maxAgeMs: 7 * 86400000, timeout: 10000 })
+  const pending = packageOrRemoteArticle(mag, url, path)
     .finally(() => openingArticles.delete(path));
   openingArticles.set(path, pending);
   return pending;
 }
 
+async function packageOrRemoteArticle(mag, url, path) {
+  const latest = require('../data/mini_catalog.js').mags.find(item => item.key === mag);
+  const article = latest && latest.latestArticles.find(item => item.u === url);
+  const packs = require('./packs.js');
+  const pack = article && await packs.load(mag);
+  const bundled = pack && (pack.bodies[url] || !article.h) && {data:{article, body:pack.bodies[url] || ''}};
+  if (bundled && packs.matches(mag, pack)) return bundled;
+  try { return await getJSON(path, {maxAgeMs:7 * 86400000, timeout:10000}); }
+  catch (err) {
+    if (bundled) return Object.assign({stale:true}, bundled);
+    throw err;
+  }
+}
+
+function cachedCatalog(path) {
+  try {
+    const data = JSON.parse(readCache(cacheKey(path)));
+    return Array.isArray(data) && data.length ? data : null;
+  } catch (err) { return null; }
+}
+
 module.exports = {
+  cachedCatalog,
   readArticle,
   CACHE_DIR,
   cacheKey,
