@@ -464,9 +464,13 @@ Page({
     if (!text) return;
     const chars = Array.from(text);
     const point = (e.touches || [])[0];
+    const viewport = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const width = Math.min(176, viewport.windowWidth - 16);
+    const x = point ? point.clientX : viewport.windowWidth / 2;
+    const left = Math.max(8, Math.min(x - width / 2, viewport.windowWidth - width - 8));
     const y = point && point.clientY || 160;
-    const top = y > this.data.navTop + 68 ? y - 62 : y + 30;
-    this.setData({ menuTop:top, selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
+    const top = y > this.data.navTop + 68 ? y - 54 : y + 24;
+    this.setData({ menuTop:top, menuLeft:left, menuWidth:width, selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
       if (!point) return;
       wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => {
         if (!this.data.selection || this.data.selection.index !== index) return;

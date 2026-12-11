@@ -66,8 +66,8 @@
 
   </view>
 
-  <view wx:if="{{selection && !editor}}" class="select-menu" style="top:{{menuTop}}px">
-    <button wx:for="{{selectionActions}}" wx:key="*this" data-action="{{item}}" bindtap="selectionAction"><view class="tool-icon tool-{{index}}"></view>{{item}}</button>
+  <view wx:if="{{selection && !editor}}" class="select-menu" style="top:{{menuTop}}px;left:{{menuLeft}}px;width:{{menuWidth}}px">
+    <button wx:for="{{selectionActions}}" wx:key="*this" data-action="{{item}}" bindtap="selectionAction">{{item}}</button>
     <button class="select-close" bindtap="selectionAction" aria-label="结束选词">×</button>
   </view>
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->

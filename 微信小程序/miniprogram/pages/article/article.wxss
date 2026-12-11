@@ -270,17 +270,29 @@
 .sel-start::before,.sel-end::after { content:""; position:absolute; width:7px; height:7px; border-radius:50%; background:#45876e; }
 .sel-start::before { top:-4px; left:-3px; }
 .sel-end::after { bottom:-4px; right:-3px; }
-.select-menu { position:fixed; left:50%; transform:translateX(-50%); z-index:100; display:flex; align-items:center; padding:3px 5px; border-radius:12px; background:#292c30; box-shadow:0 3px 12px rgba(0,0,0,.16); white-space:nowrap; }
-.select-menu button { background:transparent; color:white; font-size:14px; line-height:38px; margin:0; padding:0 13px; }
-.select-menu button::after { border:0; }
-.select-menu .select-close { color:#cad0cf; font-size:19px; padding:0 11px; }
-
-.select-menu { gap:2px; padding:4px 7px; border-radius:14px; }
-.select-menu button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:48px; min-height:46px; padding:1px 7px; font-size:11px; line-height:16px; }
-.select-menu .select-close { min-width:29px; border-left:1px solid #515458; border-radius:0; }
-.tool-icon { height:12px; width:15px; position:relative; margin:1px 0 3px; }
-.tool-0 { border-bottom:2px solid #9ccdb7; }
-.tool-0::before,.tool-1::before { content:""; position:absolute; width:11px; height:3px; background:#ebedec; transform:rotate(-42deg); left:2px; top:5px; }
-.tool-1 { border:1px solid #ebedec; border-radius:3px; }
-.tool-2::before,.tool-2::after { content:""; position:absolute; width:8px; height:10px; border:1px solid #ebedec; border-radius:2px; }
-.tool-2::after { left:4px; top:2px; background:#292c30; }
+.select-menu {
+  position: fixed;
+  z-index: 100;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 3px;
+  border-radius: 10px;
+  background: #303336;
+  box-shadow: 0 2px 7px rgba(0,0,0,.14);
+}
+.select-menu button {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: white;
+  font-size: 13px;
+  line-height: 38px;
+  white-space: nowrap;
+}
+.select-menu button::after { border: 0; }
+.select-menu .select-close { flex: 0 0 26px; padding: 0; color: #cad0cf; font-size: 18px; }
