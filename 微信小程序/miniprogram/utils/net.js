@@ -83,7 +83,9 @@ function writeCache(key, text) {
 function cacheAge(key) {
   try {
     const st = fs.statSync(cacheFile(key));
-    return Date.now() - (st.mtimeMs || st.lastModifiedTime || Date.now());
+    const modified = st.mtimeMs || st.lastModifiedTime;
+    if (!modified) return Infinity;
+    return Date.now() - (modified < 1e12 ? modified * 1000 : modified);
   } catch (e) {
     return 0;
   }
@@ -93,6 +95,7 @@ function cacheAge(key) {
  * 清空全部缓存。
  */
 function clearCache() {
+  recent.clear();
   try {
     const files = fs.readdirSync(CACHE_DIR);
     files.forEach((f) => {
@@ -144,6 +147,15 @@ function request(path, opts) {
   });
 }
 
+// 只驻留最近打开的目录与期次，连续阅读时复用已经解析的对象。
+const recent = new Map();
+function remember(path, data, checkedAt) {
+  if (!/\/(?:meta|issues\/\d+-\d+)\.json$/.test(path)) return;
+  recent.delete(path);
+  recent.set(path, { data, checkedAt });
+  if (recent.size > 4) recent.delete(recent.keys().next().value);
+}
+
 /**
  * 取一个 JSON 数据文件，带缓存与 ETag 校验。
  *
@@ -155,6 +167,10 @@ function request(path, opts) {
 async function getJSON(path, opts) {
   const o = opts || {};
   const key = cacheKey(path);
+  const previous = recent.get(path);
+  if (previous && !o.forceRefresh && Date.now() - previous.checkedAt < o.maxAgeMs) {
+    return { data: previous.data, fromCache: true, stale: false };
+  }
   const raw = readCache(key);
   let cached = null;
   if (raw) {
@@ -164,6 +180,7 @@ async function getJSON(path, opts) {
 
   // 本地副本够新，直接用
   if (cached && !o.forceRefresh && o.maxAgeMs && age < o.maxAgeMs) {
+    remember(path, cached, Date.now() - age);
     return { data: cached, fromCache: true, stale: false, etag: '' };
   }
 
@@ -181,6 +198,7 @@ async function getJSON(path, opts) {
 
   // 304：服务端说没变，用本地副本
   if (res.notModified && cached) {
+    remember(path, cached, Date.now());
     return { data: cached, fromCache: true, stale: false, etag: res.etag || etag };
   }
 
@@ -195,6 +213,7 @@ async function getJSON(path, opts) {
     throw new Error('数据格式异常');
   }
   writeCache(key, text);
+  remember(path, data, Date.now());
   if (res.etag) store.saveEtag(path, res.etag);
   return { data: data, fromCache: false, stale: false, etag: res.etag };
 }

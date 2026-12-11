@@ -33,7 +33,7 @@ OFFICIAL_HOSTS = {
 
 
 def has_bad_chars(text):
-    return any(ch == '\ufffd' or 0x80 <= ord(ch) <= 0x9f for ch in text)
+    return text.count('م€') >= 3 or any(ch == '\ufffd' or 0x80 <= ord(ch) <= 0x9f for ch in text)
 
 
 def check_article_quality():

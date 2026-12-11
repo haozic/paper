@@ -57,13 +57,13 @@ function filterMagazines(index) {
  */
 async function loadIndex() {
   if (indexCache) return indexCache;
-  const snapshot = loadSnapshot();
   try {
     const res = await net.getJSON(INDEX_PATH, { timeout: 30000 });
     const full = filterMagazines(res.data);
     indexCache = full;
     return full;
   } catch (e) {
+    const snapshot = loadSnapshot();
     if (snapshot) {
       indexCache = snapshot;
       return snapshot;

@@ -523,8 +523,12 @@ def fetch_article_content(url, mag_type):
         resp = requests.get(url, headers=HEADERS, timeout=20, verify=False)
         if not is_official_article_url(resp.url, mag_type):
             raise ValueError(f'文章跳转到了非该刊官方网站: {resp.url}')
-        resp.encoding = resp.apparent_encoding
-        soup = BeautifulSoup(resp.text, 'html.parser')
+        resp.raise_for_status()
+        try:
+            html = resp.content.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            html = resp.content.decode(resp.apparent_encoding or 'gb18030')
+        soup = BeautifulSoup(html, 'html.parser')
 
         if mag_type in ('qs', 'hqwg'):
             content_el = soup.find('div', id='detailContent') or soup.find('div', class_='highlight')

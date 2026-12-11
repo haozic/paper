@@ -27,7 +27,6 @@ Page({
     const settings = store.getReadingSettings();
     this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics()));
     this.loadData();
-    this.loadResume();
   },
 
   onShow() {
@@ -36,6 +35,7 @@ Page({
     this.loadCovers();
     const app = getApp();
     if (app && app.globalData && app.globalData.indexUpdated) {
+      app.globalData.indexUpdated = false;
       this.loadData();
     }
   },
