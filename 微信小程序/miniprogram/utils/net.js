@@ -150,7 +150,7 @@ function request(path, opts) {
 // 只驻留最近打开的目录与期次，连续阅读时复用已经解析的对象。
 const recent = new Map();
 function remember(path, data, checkedAt) {
-  if (!/\/(?:meta|issues\/\d+-\d+)\.json$/.test(path)) return;
+  if (!/\/(?:meta|issues\/\d+-\d+|reader\/\w+\/[0-9a-f]{8})\.json$/.test(path)) return;
   recent.delete(path);
   recent.set(path, { data, checkedAt });
   if (recent.size > 4) recent.delete(recent.keys().next().value);
@@ -164,7 +164,16 @@ function remember(path, data, checkedAt) {
  *   maxAgeMs：本地副本比这个新就直接用本地，不发请求。默认 0（每次都校验）。
  * @returns {Promise<object>} {data, fromCache, stale, etag}
  */
-async function getJSON(path, opts) {
+const pendingCatalogs = new Map();
+function getJSON(path, opts) {
+  if (!path.endsWith('/meta.json') || (opts && opts.forceRefresh)) return loadJSON(path, opts);
+  if (!pendingCatalogs.has(path)) {
+    pendingCatalogs.set(path, loadJSON(path, opts).finally(() => pendingCatalogs.delete(path)));
+  }
+  return pendingCatalogs.get(path);
+}
+
+async function loadJSON(path, opts) {
   const o = opts || {};
   const key = cacheKey(path);
   const previous = recent.get(path);
@@ -241,7 +250,19 @@ async function isRemoteNewer(path) {
   }
 }
 
+const openingArticles = new Map();
+function readArticle(mag, url) {
+  const id = require('./article-id.js').articleId(url);
+  const path = 'data/reader/' + mag + '/' + id + '.json';
+  if (openingArticles.has(path)) return openingArticles.get(path);
+  const pending = getJSON(path, { maxAgeMs: 7 * 86400000, timeout: 10000 })
+    .finally(() => openingArticles.delete(path));
+  openingArticles.set(path, pending);
+  return pending;
+}
+
 module.exports = {
+  readArticle,
   CACHE_DIR,
   cacheKey,
   readCache,

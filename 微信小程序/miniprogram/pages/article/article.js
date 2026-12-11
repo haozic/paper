@@ -200,10 +200,9 @@ Page({
     }, 650);
     try {
       const url = this.data.url;
-      const id = articleId(url);
       let body, article, stale, meta;
       try {
-        const result = await net.getJSON('data/reader/' + conf.key + '/' + id + '.json', { maxAgeMs: 300000, timeout: 10000 });
+        const result = await net.readArticle(conf.key, url);
         if (!result.data.article || result.data.article.u !== url) throw new Error('文章编号不匹配');
         ({ body, article } = result.data);
         stale = result.stale;
@@ -236,7 +235,7 @@ Page({
       if (!this.directEntry && saved && saved.ratio > 0.02 && saved.ratio < 0.98) {
         this.setData({ resume: { percent: Math.round(saved.ratio * 100) } });
       }
-      this.loadNeighbors(conf, article, meta).catch(() => {});
+      this.neighborsReady = this.loadNeighbors(conf, article, meta).catch(() => {});
     } catch (err) {
       clearTimeout(this.loadingHintTimer);
       this.setData({ loading: false, showLoadingHint: false, error: (err && err.message) || '网络不可用，且本地没有缓存' });

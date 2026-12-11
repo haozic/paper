@@ -299,7 +299,9 @@ async function main() {
     const catalogMarkup = fs.readFileSync(path.join(MINI, 'pages/catalog/catalog.wxml'), 'utf8');
     ok('D0 目录文章绑定真实来源 URL', catalogMarkup.includes('data-url="{{art.u}}"'));
     const page = loadPage('pages/catalog/catalog.js');
-    await page.loadCatalog('qs');
+    const loadingCatalog = page.loadCatalog('qs');
+    ok('目录网络请求返回前可点开包内最新一期文章', !page.data.loading && page.data.preview && page.data.years[0].issues[0].sections[0].items[0].u);
+    await loadingCatalog;
     eq('D1 求是篇数', page.data.totalArticles, 3467);
     ok('D2 目录树有年份', page.data.years.length >= 8, page.data.years.length + ' 个年份');
     eq('D3 默认展开第一年', page.data.years[0].open, true);
@@ -465,6 +467,7 @@ async function main() {
     ok('G4 有期号', page.data.issueLabel.indexOf('年') >= 0, page.data.issueLabel);
     ok('G4b 刊期与作者在同一元信息区', page.data.metaText.indexOf(page.data.issueLabel) === 0 && (!target.a || page.data.metaText.indexOf(target.a) >= 0));
     eq('G4c 正文载入完成后隐藏加载提示', page.data.showLoadingHint, false);
+    await page.neighborsReady;
     ok('G5 有上一篇', page.data.prevUrl !== '', page.data.prevTitle);
     ok('G6 有下一篇', page.data.nextUrl !== '', page.data.nextTitle);
     ok('G7 有相关阅读', page.data.related.length > 0, page.data.related.length + ' 条');

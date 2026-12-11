@@ -24,7 +24,8 @@
     <view wx:else>
       <view class="cat-summary">
         <text>共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>
-        <text class="cat-summary-off" wx:if="{{stale}}">（当前显示的是离线缓存）</text>
+        <text wx:if="{{preview && stale}}" bindtap="reload"> · 重试完整目录</text>
+        <text class="cat-summary-off" wx:elif="{{stale}}">（当前显示的是离线缓存）</text>
       </view>
 
       <view class="year-block" wx:for="{{years}}" wx:key="year">

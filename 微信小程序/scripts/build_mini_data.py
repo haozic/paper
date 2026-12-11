@@ -93,6 +93,7 @@ def build_catalog(metas):
             'key': key,
             'name': name,
             'articles': len(meta),
+            'latestArticles': [a for a in meta if a['y'] == years[0]['y'] and a['i'] == years[0]['issues'][0]['i']] if years else [],
             # 期数是全部年份的期次总数，不是年份数
             'issues': issue_total,
             'years': years,

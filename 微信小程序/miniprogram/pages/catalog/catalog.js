@@ -74,7 +74,16 @@ Page({
     const requestId = (this.catalogRequest || 0) + 1;
     this.catalogRequest = requestId;
     clearTimeout(this.loadingTimer);
-    this.setData({ loading: true, showLoadingHint: false, error: '' });
+    const snapshot = require('../../data/mini_catalog.js').mags.find(item => item.key === mag);
+    const preview = snapshot && search.buildCatalog(snapshot.latestArticles);
+    if (preview && preview.length) {
+      const year = preview[0];
+      const issue = year.issues[0];
+      year.open = issue.open = true;
+      this.sectionsByIssue = new Map([[year.year + '-' + issue.issue, issue.sections]]);
+      this.setData({ years: preview, totalArticles:snapshot.articles, totalIssues:snapshot.issues,
+        loading:false, preview:true, stale:false, error:'' });
+    } else this.setData({ loading:true, showLoadingHint:false, error:'' });
     this.loadingTimer = setTimeout(() => this.setData({ showLoadingHint: true }), 650);
     try {
       const res = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000, forceRefresh });
@@ -89,10 +98,12 @@ Page({
       }));
       // 默认展开第一年的第一期
       if (years.length) {
-        years[0].open = true;
+        const prior = this.data.preview && this.data.years[0];
+        years[0].open = prior && prior.year === years[0].year ? prior.open : true;
         const first = years[0].issues[0];
         if (first) {
-          first.open = true;
+          const previousIssue = prior && prior.year === years[0].year && prior.issues[0];
+          first.open = previousIssue && previousIssue.issue === first.issue ? previousIssue.open : true;
           first.sections = this.sectionsByIssue.get(years[0].year + '-' + first.issue);
         }
       }
@@ -100,6 +111,7 @@ Page({
       let totalIssues = 0;
       years.forEach((y) => { totalIssues += y.issues.length; });
       this.setData({
+        preview: false,
         years: years,
         totalArticles: meta.length,
         totalIssues: totalIssues,
@@ -110,7 +122,8 @@ Page({
       if (requestId !== this.catalogRequest) return;
       this.setData({
         loading: false,
-        error: (err && err.message) || '网络不可用，且本地没有缓存',
+        stale: !!this.data.preview,
+        error: this.data.preview ? '' : (err && err.message) || '网络不可用，且本地没有缓存',
       });
     } finally {
       if (requestId === this.catalogRequest) clearTimeout(this.loadingTimer);
@@ -142,6 +155,7 @@ Page({
 
   openArticle(e) {
     const url = e.currentTarget.dataset.url;
+    net.readArticle(this.data.mag, url).catch(() => {});
     wx.navigateTo({ url: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(url) });
   },
 
