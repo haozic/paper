@@ -24,6 +24,10 @@ Page(Object.assign({}, swipe, {
   onShow() {
     this.setData({ tab: wx.getStorageSync('reader_fav_tab') || 'articles', swipeKey: '', dragKey: '' });
     tabbar.sync(this, 2, false);
+    this.refreshList();
+  },
+
+  refreshList() {
     const settings = store.getReadingSettings();
     const excerpts = clips.all();
     const counts = new Map();
@@ -32,6 +36,7 @@ Page(Object.assign({}, swipe, {
     const groups = new Map();
     const query = (this.data.noteQuery || "").trim().toLowerCase();
     for (const clip of this.data.excerpts) {
+      if (this.data.thoughtsOnly && !clip.note) continue;
       if (query && ![clip.text,clip.note,clip.t,clip.magName].filter(Boolean).join(" ").toLowerCase().includes(query)) continue;
       if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
       groups.get(clip.url).items.push(clip);
@@ -46,18 +51,34 @@ Page(Object.assign({}, swipe, {
       mag: f.mag || 'qs',
       magName: MAGAZINES[f.mag] ? MAGAZINES[f.mag].name : (f.mag || ''),
     }));
-    this.setData(Object.assign(nav.metrics(), { themeClass: isDark(settings.theme) ? 'theme-dark' : '', favorites: list, managing: false }));
+    this.setData(Object.assign(nav.metrics(), { themeClass: isDark(settings.theme) ? 'theme-dark' : '', favorites: list, visibleArticles:list.filter(f => !query || [f.t,f.a,f.magName].join(' ').toLowerCase().includes(query)), managing: false }));
   },
 
   searchNotes(e) {
     this.setData({noteQuery:e.detail.value});
-    this.onShow();
+    this.refreshList();
+  },
+  toggleThoughts() {
+    this.setData({thoughtsOnly:!this.data.thoughtsOnly});
+    this.refreshList();
+  },
+  toggleGroup(e) {
+    const url=e.currentTarget.dataset.url;
+    this.setData({openGroup:this.data.openGroup === url ? '' : url});
+  },
+  closeEditor() { this.setData({editor:null}); },
+  submitThought(e) {
+    const id=this.data.editor.id;
+    if (clips.write(clips.all().map(c => c.id === id ? Object.assign({},c,{note:e.detail.value}) : c))) {
+      this.closeEditor();
+      this.refreshList();
+    }
   },
 
   switchView(e) {
     const { tab, url } = e.currentTarget.dataset;
     wx.setStorageSync('reader_fav_tab', tab);
-    this.setData({ filterUrl: url || '', expanded: '', noteQuery:'' });
+    this.setData({ filterUrl: url || '', expanded: '', noteQuery:'', openGroup:url || '', thoughtsOnly:false });
     this.onShow();
   },
   clipFor(e) { return this.data.excerpts.find(x => x.id === e.currentTarget.dataset.id); },
@@ -71,9 +92,7 @@ Page(Object.assign({}, swipe, {
     wx.showActionSheet({ itemList: [clip.note ? '编辑想法' : '写想法', '复制并附出处', '删除笔记'], success: ({tapIndex}) => {
       if (tapIndex === 1) wx.setClipboardData({ data: clip.text + '\n——' + clips.citation(clip) });
       else if (tapIndex === 2) this.removeClip(e);
-      else wx.showModal({title:'写想法', editable:true, content:clip.note || '', placeholderText:'写下你的想法', success:res => {
-        if (res.confirm && clips.write(clips.all().map(c => c.id === clip.id ? Object.assign({},c,{note:(res.content || '').trim()}) : c))) this.onShow();
-      }});
+      else this.setData({editor:{id:clip.id,quote:clip.text,initial:clip.note || ''}});
     } });
   },
   removeClip(e) {
@@ -114,7 +133,7 @@ Page(Object.assign({}, swipe, {
     }
     if (removed) this.offerUndo('article', removed);
     const favorites = this.data.favorites.filter((item) => item.url !== url);
-    this.setData({ favorites, swipeKey: '', managing: this.data.managing && favorites.length > 0 });
+    this.setData({ favorites, visibleArticles:(this.data.visibleArticles || []).filter(f => f.url !== url), swipeKey: '', managing: this.data.managing && favorites.length > 0 });
   },
 
   openArticle(e) {

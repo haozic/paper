@@ -1,4 +1,7 @@
 {
   "navigationStyle": "custom",
-  "backgroundTextStyle": "light"
+  "backgroundTextStyle": "light",
+  "usingComponents": {
+    "note-editor": "/components/note-editor/index"
+  }
 }

@@ -274,3 +274,13 @@
 .select-menu button { background:transparent; color:white; font-size:14px; line-height:38px; margin:0; padding:0 13px; }
 .select-menu button::after { border:0; }
 .select-menu .select-close { color:#cad0cf; font-size:19px; padding:0 11px; }
+
+.select-menu { gap:2px; padding:4px 7px; border-radius:14px; }
+.select-menu button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:48px; min-height:46px; padding:1px 7px; font-size:11px; line-height:16px; }
+.select-menu .select-close { min-width:29px; border-left:1px solid #515458; border-radius:0; }
+.tool-icon { height:12px; width:15px; position:relative; margin:1px 0 3px; }
+.tool-0 { border-bottom:2px solid #9ccdb7; }
+.tool-0::before,.tool-1::before { content:""; position:absolute; width:11px; height:3px; background:#ebedec; transform:rotate(-42deg); left:2px; top:5px; }
+.tool-1 { border:1px solid #ebedec; border-radius:3px; }
+.tool-2::before,.tool-2::after { content:""; position:absolute; width:8px; height:10px; border:1px solid #ebedec; border-radius:2px; }
+.tool-2::after { left:4px; top:2px; background:#292c30; }

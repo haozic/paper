@@ -489,12 +489,15 @@ Page({
     const text = s.chars.slice(s.start, s.end + 1).join('');
     if (action === '复制') wx.setClipboardData({data:text});
     if (action === '写想法') {
-      wx.showModal({ title:'写想法', editable:true, placeholderText:'写下你的想法', success:res => {
-        if (res.confirm && (res.content || '').trim()) this.saveSelection(s, '标注', res.content.trim());
-      } });
+      const start = s.chars.slice(0,s.start).join('').length;
+      const block = this.cleanBlocks[s.index];
+      const previous = clips.all().find(c => c.url === this.data.url && c.paragraph === block.id && c.start === start && c.text === text);
+      this.setData({editor:{quote:text,initial:previous && previous.note || ''}});
     } else if (action === '划线') this.saveSelection(s, action, '');
     else this.setData({selection:null});
   },
+  closeEditor() { this.setData({editor:null}); },
+  submitThought(e) { this.saveSelection(this.data.selection, '标注', e.detail.value); },
   saveSelection(s, kind, note) {
     const index = s.index;
     const paragraphText = s.chars.join('');
@@ -508,7 +511,7 @@ Page({
       before:clips.visible(this.cleanBlocks[index-1]), after:clips.visible(this.cleanBlocks[index+1]),
       url:a.u, articleId:articleId(a.u), mag:this.data.mag, magName:this.data.magName, t:a.t, a:a.a, y:a.y, i:a.i, ts:Date.now() };
     if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {
-      this.setData({selection:null});
+      this.setData({selection:null,editor:null});
       this.refreshMarks();
       wx.showToast({title:kind === '标注' ? '已保存想法' : '已划线', icon:'none'});
     }

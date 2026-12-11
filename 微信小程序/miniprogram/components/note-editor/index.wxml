@@ -1,0 +1,7 @@
+<view class="veil {{dark ? 'night' : ''}}" catchtouchmove="noop">
+  <view class="sheet" style="bottom:{{keyboard}}px">
+    <view class="row"><button bindtap="cancel">取消</button><text>写想法</text><button class="save" disabled="{{!draft}}" bindtap="save">保存</button></view>
+    <text class="quote">{{quote}}</text>
+    <textarea focus="{{true}}" adjust-position="{{false}}" bindkeyboardheightchange="resize" maxlength="-1" placeholder="记下此刻的想法…" value="{{draft}}" bindinput="input"></textarea>
+  </view>
+</view>

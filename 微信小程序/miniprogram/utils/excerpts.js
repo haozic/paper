@@ -32,7 +32,10 @@ function underline(html, clips) {
     return cuts.slice(1).map((end,i) => {
       const from = cuts[i];
       const part = entity ? token : token.slice(from-start,end-start);
-      return clips.some(c => from >= c.start && from < c.start+c.text.length) ? '<span style="text-decoration:underline">' + part + '</span>' : part;
+      const mark = clips.find(c => from >= c.start && from < c.start + c.text.length);
+      if (!mark) return part;
+      const line = mark.note ? 'dotted' : 'solid';
+      return '<span style="border-bottom:1px ' + line + ' #70a58b">' + part + '</span>';
     }).join('');
   });
 }

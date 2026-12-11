@@ -77,3 +77,19 @@
 .undo-bar { position:fixed; bottom:calc(86px + env(safe-area-inset-bottom)); left:16px; padding:10px 18px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
 .undo-bar text { padding:8px; color:var(--primary); }
 .note-search { background:var(--card); color:var(--text); border:1rpx solid var(--border); border-radius:12px; height:40px; padding:0 14px; margin-bottom:20px; font-size:14px; }
+
+.library-search { display:flex; align-items:center; gap:9px; background:var(--bg-2); border-radius:11px; padding:0 13px; margin-bottom:16px; }
+.library-search image { width:17px; height:17px; opacity:.75; }
+.library-search input { flex:1; height:40px; font-size:14px; color:var(--text); }
+.article-list .result-item { padding:16px 4px; }
+.article-list .result-title { font-size:17px; font-weight:550; line-height:1.5; }
+.note-filter,.group-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.note-filter { color:var(--text-3); font-size:13px; margin:4px 0 10px; }
+.note-filter button { padding:3px 12px; border-radius:20px; font-size:13px; margin:0; background:var(--bg-2); color:var(--text-2); }
+.note-filter .active { color:var(--primary); }
+.note-group { padding:15px 2px; margin:0; border-bottom:1rpx solid var(--border); }
+.group-label { flex:1; min-width:0; }
+.group-chevron { color:var(--text-3); font-size:21px; }
+.note-source { margin:4px 0; }
+.note-preview { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:14px; color:var(--text-2); margin-top:7px; }
+.note-group .swipe-row { margin-top:8px; }
