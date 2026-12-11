@@ -1,7 +1,6 @@
 <page-meta page-style="{{showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view bindtouchstart="onReaderTouch" class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
   <view class="reading-status-area" style="height:{{navTop}}px;" aria-hidden="true">
-    <view class="read-progress-fill" style="width:{{progress}}%"></view>
   </view>
 
   <view class="article-pending" wx:if="{{loading}}" style="padding-top:{{navTop + 68}}px;">
@@ -31,13 +30,16 @@
     </view>
 
     <view class="article-body-wrap" style="{{bodyStyle}}">
-      <view class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" bindtap="markParagraph" data-index="{{index}}" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
+      <view class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" bindlongpress="beginSelection" data-index="{{index}}" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
         <button wx:if="{{item.image && failedImages['p' + item.id]}}" class="reading-image-retry" data-id="{{item.id}}" data-src="{{item.image}}" bindtap="retryImage">图片加载失败 · 点按重试</button>
         <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"></image>
         <block wx:else>
           <rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text>
-            <rich-text nodes="{{item.html}}" user-select="{{!marking}}"></rich-text>
-            <view wx:if="{{marking}}" class="mark-tap-area"></view>
+          <view wx:if="{{selection && selection.index === index}}" class="selectable-line" catchtouchstart="selectionTouchStart" catchtouchmove="selectionTouchMove">
+            <text wx:for="{{selection.glyphs}}" wx:for-item="ch" wx:for-index="n" wx:key="id" data-n="{{n}}" catchtap="adjustSelection" class="select-char {{n >= selection.start && n <= selection.end ? 'chosen' : ''}}">{{ch.value}}</text>
+          </view>
+          <rich-text wx:else nodes="{{markedHtml['p' + item.id] && hitBlock !== item.id ? markedHtml['p' + item.id] : item.html}}" user-select="{{!item.selectable}}"></rich-text>
+          <view wx:if="{{item.selectable && !(selection && selection.index === index)}}" class="selection-target"></view>
         </block>
       </view>
       <view class="ap-no-body" wx:if="{{!blocks.length}}">{{article.h ? '正文内容未能显示。' : '本条已收录目录，暂无正文。'}}</view>
@@ -59,15 +61,18 @@
     <view class="safe-bottom"></view>
   </block>
 
-  <view class="back-to-top" wx:if="{{showBackTop && !(hitCount > 1)}}" bindtap="scrollToTop" aria-label="返回顶部">
+  <view class="back-to-top" wx:if="{{showBackTop && !(hitCount > 1)}}" bindtap="scrollToTop" style="--sweep:{{progress * 3.6}}deg" aria-label="返回顶部，已读{{progress}}%">
     <image src="/assets/icons/up-gray.png" mode="aspectFit"></image>
-    <text>{{progress}}%</text>
+
   </view>
 
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->
   <view class="reading-dock">
-      <view wx:if="{{marking}}" class="mark-mode">点段落划线 <button bindtap="toggleMarkMode">完成</button></view>
-    <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings && !marking}}">
+    <view wx:if="{{selection}}" class="select-menu">
+      <text>拖动调整选区</text>
+      <button wx:for="{{selectionActions}}" wx:key="*this" data-action="{{item}}" bindtap="selectionAction">{{item}}</button>
+    </view>
+    <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings && !selection}}">
       <text class="find-word">{{findText}}</text><text>{{hitNumber}}/{{hitCount}}</text>
       <button disabled="{{hitNumber === 1}}" data-step="-1" bindtap="stepHit" aria-label="上一处命中">↑</button>
       <button disabled="{{hitNumber === hitCount}}" data-step="1" bindtap="stepHit" aria-label="下一处命中">↓</button>
@@ -152,7 +157,6 @@
           </view>
         </view>
         <view class="asp-actions">
-          <button class="asp-action" bindtap="toggleMarkMode">段落划线</button>
           <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
           <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
         </view>

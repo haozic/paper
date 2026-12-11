@@ -12,14 +12,33 @@ function visible(block) {
   return block.html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
 }
 function locate(item, blocks) {
-  const matches = blocks.map((block,i) => visible(block) === item.text ? i : -1).filter(i => i >= 0);
+  const matches = blocks.map((block,i) => visible(block) === (item.paragraphText || item.text) ? i : -1).filter(i => i >= 0);
   if (matches.length === 1) return matches[0];
   const contextual = matches.filter(i => visible(blocks[i-1]) === item.before && visible(blocks[i+1]) === item.after);
   return contextual.length === 1 ? contextual[0] : -1;
+}
+function underline(html, clips) {
+  let offset = 0;
+  return html.replace(/<[^>]*>|&(?:amp|lt|gt|quot);|[^<&]+|[<&]/g, token => {
+    if (token.startsWith('<') && token.endsWith('>')) return token;
+    const entity = /^&(?:amp|lt|gt|quot);$/.test(token);
+    const start = offset;
+    offset += entity ? 1 : token.length;
+    const cuts = [start, offset];
+    for (const clip of clips) {
+      for (const edge of [clip.start, clip.start + clip.text.length]) if (edge > start && edge < offset) cuts.push(edge);
+    }
+    cuts.sort((a,b) => a-b);
+    return cuts.slice(1).map((end,i) => {
+      const from = cuts[i];
+      const part = entity ? token : token.slice(from-start,end-start);
+      return clips.some(c => from >= c.start && from < c.start+c.text.length) ? '<span style="text-decoration:underline">' + part + '</span>' : part;
+    }).join('');
+  });
 }
 function citation(item) { return [item.a, '《' + item.magName + '》', item.y + ' 年第 ' + item.i + ' 期', item.t].filter(Boolean).join(' · '); }
 function open(item) {
   getApp().globalData.pendingExcerpt = item;
   wx.navigateTo({ url: '/pages/article/article?mag=' + item.mag + '&url=' + encodeURIComponent(item.url) + '&excerpt=' + item.id });
 }
-module.exports = { all, write, visible, locate, citation, open };
+module.exports = { all, write, visible, locate, underline, citation, open };

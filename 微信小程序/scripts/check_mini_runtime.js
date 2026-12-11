@@ -795,10 +795,10 @@ async function main() {
     const article = { t: '测试', u: 'https://example.org/test', y: 2026, i: 2 };
     reader.setData({ article, url: article.u, mag: 'qs', magName: '求是', marking: true });
     reader.renderBody('第一段。\n\n重复内容。\n\n最后一段。', article);
-    reader.markParagraph({currentTarget: {dataset: {index: 1}}});
+    reader.saveSelection({index:1, chars:Array.from('重复内容。'), start:1, end:2}, '标注', '笔记');
     const clip = clips.all()[0];
-    eq('点段落后收藏摘录', clip.text, '重复内容。');
-    const shifted = [{html: clip.text}].concat(reader.cleanBlocks);
+    eq('保存选中的字和标注', clip.text + clip.note, '复内笔记');
+    const shifted = [{html: clip.paragraphText}].concat(reader.cleanBlocks);
     eq('重复段落依照前后文定位', clips.locate(clip, shifted), 2);
     eq('原句改写不跳到错误位置', clips.locate(clip, []), -1);
     const folders = loadPage('pages/folders/folders.js');

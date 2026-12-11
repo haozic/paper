@@ -67,6 +67,7 @@ Page({
     showLoadingHint: false,
     error: '',
     stale: false,
+    selection: null, selectionActions: ['复制','划线','标注','收藏','完成'],
     progress: 0,
     showBackTop: false,
     resume: null,
@@ -308,7 +309,7 @@ Page({
       parts.push('约 ' + words + ' 字');
       parts.push('约 ' + Math.max(1, Math.round(words / 400)) + ' 分钟');
     }
-    this.setData({ blocks: out.blocks.map((b) => Object.assign({}, b)), hitCount: this.hits.length, findText: this.keyword || '', words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
+    this.setData({ blocks: out.blocks.map((b) => Object.assign({selectable: !!clips.visible(b)}, b)), hitCount: this.hits.length, findText: this.keyword || '', words: words, metaText: parts.join(' ｜ '), loading: false, showLoadingHint: false });
     wx.nextTick(() => this.measure());
     (this.layoutTimers || []).forEach(clearTimeout);
     if (this.hits.length) this.selectHit(Math.min(this.hits.length - 1, Math.max(0, this.data.hitNumber - 1)));
@@ -340,7 +341,7 @@ Page({
     this.entryPosition = null;
     this.keyword = '';
     this.hits = [];
-    this.setData({ blocks: this.cleanBlocks.map((b) => Object.assign({}, b)), hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '' });
+    this.setData({ blocks: this.cleanBlocks.map((b) => Object.assign({selectable: !!clips.visible(b)}, b)), hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '' });
   },
 
   /** 以正文末尾为阅读终点；相关阅读不计入文章进度。 */
@@ -412,35 +413,89 @@ Page({
 
   refreshMarks() {
     const marks = {};
+    const ranges = {};
+    const markedHtml = {};
     for (const clip of clips.all().filter(x => x.url === this.data.url)) {
       const index = clips.locate(clip, this.cleanBlocks);
-      if (index >= 0) marks['p' + this.cleanBlocks[index].id] = clip.id;
+      if (index < 0) continue;
+      const block = this.cleanBlocks[index];
+      const key = 'p' + block.id;
+      if (!clip.paragraphText) marks[key] = clip.id;
+      else if (clip.kind !== '收藏') (ranges[index] || (ranges[index] = [])).push(clip);
     }
-    this.setData({ marks });
+    for (const index of Object.keys(ranges)) {
+      const block = this.cleanBlocks[index];
+      markedHtml['p' + block.id] = clips.underline(block.html, ranges[index]);
+    }
+    this.setData({ marks, markedHtml });
   },
 
-  toggleMarkMode() {
-    const marking = !this.data.marking;
-    this.setData({ marking, showSettings: false });
-    if (marking && !wx.getStorageSync('reader_mark_help')) {
-      wx.showToast({ title: '摘录保存在本机，清除数据后会移除', icon: 'none', duration: 3000 });
-      wx.setStorageSync('reader_mark_help', true);
-    }
+  selectionTouchStart(e) {
+    this.selectionOrigin = Number(e.target.dataset.n);
+    this.selectionRects = null;
+    const s = this.data.selection;
+    if (!s || !Number.isInteger(this.selectionOrigin)) return;
+    this.selectionAnchor = Math.abs(this.selectionOrigin - s.start) <= Math.abs(this.selectionOrigin - s.end) ? s.end : s.start;
+    wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => { this.selectionRects = rects; }).exec();
   },
-
-  markParagraph(e) {
-    if (!this.data.marking) return;
+  selectionTouchMove(e) {
+    const point = e.touches[0];
+    if (!this.selectionRects || !point || !Number.isInteger(this.selectionOrigin)) return;
+    const n = this.selectionRects.findIndex(r => point.clientY >= r.top && point.clientY <= r.bottom && point.clientX >= r.left && point.clientX <= r.right);
+    if (n >= 0) this.setData({ 'selection.start':Math.min(n,this.selectionAnchor), 'selection.end':Math.max(n,this.selectionAnchor) });
+  },
+  beginSelection(e) {
     const index = Number(e.currentTarget.dataset.index);
-    const block = this.cleanBlocks[index];
-    const text = clips.visible(block);
+    const text = clips.visible(this.cleanBlocks[index]);
     if (!text) return;
-    const saved = clips.all();
-    const existing = this.data.marks['p' + block.id];
+    const chars = Array.from(text);
+    const point = (e.touches || [])[0];
+    this.setData({ selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
+      if (!point) return;
+      wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => {
+        if (!this.data.selection || this.data.selection.index !== index) return;
+        const n = (rects || []).findIndex(r => point.clientY >= r.top && point.clientY <= r.bottom && point.clientX >= r.left && point.clientX <= r.right);
+        if (n >= 0) this.setData({ 'selection.start':n, 'selection.end':n });
+      }).exec();
+    });
+  },
+  adjustSelection(e) {
+    const n = Number(e.currentTarget.dataset.n);
+    const s = this.data.selection;
+    if (!s) return;
+    if (n < s.start || Math.abs(n - s.start) < Math.abs(n - s.end)) this.setData({ 'selection.start':n });
+    else this.setData({ 'selection.end':n });
+  },
+  selectionAction(e) {
+    const s = this.data.selection;
+    if (!s) return;
+    const action = e.currentTarget.dataset.action;
+    const text = s.chars.slice(s.start, s.end + 1).join('');
+    if (action === '复制') wx.setClipboardData({data:text});
+    if (action === '标注') {
+      wx.showModal({ title:'添加标注', editable:true, placeholderText:'写下你的想法', success:res => {
+        if (res.confirm) this.saveSelection(s, action, res.content || '');
+      } });
+    } else if (action === '划线' || action === '收藏') this.saveSelection(s, action, '');
+    else this.setData({selection:null});
+  },
+  saveSelection(s, kind, note) {
+    const index = s.index;
+    const paragraphText = s.chars.join('');
+    const text = s.chars.slice(s.start, s.end + 1).join('');
+    const start = s.chars.slice(0, s.start).join('').length;
     const a = this.data.article;
-    const clip = { id: 'q' + Date.now().toString(36) + '-' + block.id, paragraph: block.id, text,
-      before: clips.visible(this.cleanBlocks[index-1]), after: clips.visible(this.cleanBlocks[index+1]),
-      url: a.u, articleId: articleId(a.u), mag: this.data.mag, magName: this.data.magName, t: a.t, a: a.a, y: a.y, i: a.i, ts: Date.now() };
-    if (clips.write(existing ? saved.filter(x => x.id !== existing) : [clip].concat(saved))) this.refreshMarks();
+    const saved = clips.all();
+    const old = saved.find(c => c.url === a.u && c.paragraph === this.cleanBlocks[index].id && c.paragraphText === paragraphText && c.start === start && c.text === text);
+    const clip = { id:old ? old.id : 'q'+Date.now().toString(36)+'-'+index, paragraph:this.cleanBlocks[index].id,
+      kind:old && kind === '收藏' ? old.kind : kind, note:note || old && old.note || '', paragraphText, text, start,
+      before:clips.visible(this.cleanBlocks[index-1]), after:clips.visible(this.cleanBlocks[index+1]),
+      url:a.u, articleId:articleId(a.u), mag:this.data.mag, magName:this.data.magName, t:a.t, a:a.a, y:a.y, i:a.i, ts:Date.now() };
+    if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {
+      this.setData({selection:null});
+      this.refreshMarks();
+      wx.showToast({title:'已存入摘录', icon:'none'});
+    }
   },
 
   imageFailed(e) {

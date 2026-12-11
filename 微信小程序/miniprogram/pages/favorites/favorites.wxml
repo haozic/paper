@@ -42,12 +42,12 @@
     </block>
     <block wx:else>
       <button wx:if="{{filterUrl}}" class="fav-manage" data-tab="excerpts" bindtap="switchView">查看全部摘录</button>
-      <view wx:if="{{!excerpts.length}}" class="state">还没有摘录，可在阅读设置中开启段落划线。</view>
+      <view wx:if="{{!excerpts.length}}" class="state">还没有摘录，可长按正文选择文字。</view>
       <view wx:else class="card">
         <view class="swipe-row" wx:for="{{excerpts}}" wx:key="id">
           <button wx:if="{{swipeKey === item.id || dragKey === item.id}}" class="swipe-delete" data-id="{{item.id}}" catchtap="removeClip">取消划线</button>
           <view class="swipe-face result-item" data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px)">
-            <view data-id="{{item.id}}" bindtap="openClip"><text class="clip-text {{expanded === item.id ? 'expanded' : ''}}">{{item.text}}</text>
+            <view data-id="{{item.id}}" bindtap="openClip"><text class="clip-text {{expanded === item.id ? 'expanded' : ''}}">{{item.text}}</text><view wx:if="{{item.note}}" class="result-meta">{{item.note}}</view>
               <text class="result-meta">{{item.t}} · {{item.magName}} {{item.y}} 年第 {{item.i}} 期</text></view>
             <view class="clip-tools"><text wx:if="{{item.text.length > 48}}" data-id="{{item.id}}" bindtap="expandClip">{{expanded === item.id ? '收起' : '展开'}}</text><text data-id="{{item.id}}" bindtap="clipMenu">更多</text></view>
           </view>
