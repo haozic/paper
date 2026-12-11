@@ -34,7 +34,12 @@ App({
       this.applyTheme(store.getReadingSettings().theme);
     });
 
+    let networkChanged = false;
+    if (wx.getNetworkType) wx.getNetworkType({success:res => {
+      if (!networkChanged) this.globalData.online = res.networkType !== 'none';
+    }});
     wx.onNetworkStatusChange((res) => {
+      networkChanged = true;
       this.globalData.online = !!res.isConnected;
       const pages = getCurrentPages();
       pages.forEach((p) => {

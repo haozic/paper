@@ -42,6 +42,8 @@ function eq(name, actual, expected) {
 
 const storage = new Map();
 const files = new Map();
+let failRename = false;
+let quotaFailure = false;
 const requestLog = [];
 const conditionalRequests = [];
 
@@ -83,7 +85,7 @@ const wxMock = {
   getFileSystemManager() {
     return {
       mkdirSync() {},
-      writeFileSync(p, data) { files.set(p, { content: String(data), mtime: Date.now() }); },
+      writeFileSync(p, data) { if (quotaFailure) { quotaFailure = false; throw new Error("ENOSPC"); } files.set(p, { content: String(data), mtime: Date.now() }); },
       readFileSync(p) {
         const f = files.get(p);
         if (!f) throw new Error('ENOENT: ' + p);
@@ -100,6 +102,7 @@ const wxMock = {
           .filter((k) => k.indexOf(p + '/') === 0)
           .map((k) => k.slice(p.length + 1));
       },
+      renameSync(src, dst) { if (failRename) throw new Error("write interrupted"); files.set(dst, files.get(src)); files.delete(src); },
       unlinkSync(p) { files.delete(p); },
     };
   },
@@ -838,6 +841,75 @@ async function main() {
       await ready;
       eq('版本查询失败仍保留完整新目录', page.data.totalArticles, pack.meta.length + 1);
     } finally { net.getJSON = online; }
+  }
+
+  {
+    const net = require(path.join(MINI,'utils/net.js'));
+    const pathName = 'data/reader/versions.json';
+    net.clearCache();
+    const count = requestLog.length;
+    await Promise.all([net.getJSON(pathName), net.getJSON(pathName)]);
+    eq('并发版本检查共用一次请求', requestLog.length - count, 1);
+    const original = net.record(pathName);
+    net.writeCache(net.cacheKey(pathName), JSON.stringify(Object.assign({}, original, {checkedAt:1})));
+    await net.getJSON(pathName);
+    ok('304 校验时间已持久保存', net.record(pathName).checkedAt > 1);
+    const request = wxMock.request;
+    try {
+      wxMock.request = opts => opts.success({statusCode:200, data:'{"fresh":true}', header:{ETag:'new'}});
+      failRename = true;
+      await net.getJSON(pathName);
+      eq('替换失败保留原版本标签', net.record(pathName).etag, original.etag);
+      ok('替换失败保留原数据', !net.record(pathName).data.fresh);
+    } finally { failRename = false; wxMock.request = request; }
+
+    const mag = 'qs', url = 'https://example.org/offline-article';
+    const id = require(path.join(MINI,'utils/article-id.js')).articleId(url);
+    const file = 'data/reader/qs/' + id + '.json';
+    const data = {article:{u:url},body:'已保存的文字'};
+    net.writeCache(net.cacheKey(file), JSON.stringify({cacheFormat:1, data, checkedAt:1, etag:'old'}));
+    appInstance.globalData.online = false;
+    const requests = requestLog.length;
+    try {
+      eq('过期文章断网立即可读', (await net.readArticle(mag,url)).data.body, data.body);
+      eq('已知离线不会发正文请求', requestLog.length, requests);
+    } finally { appInstance.globalData.online = true; }
+    let finish;
+    try {
+      wxMock.request = opts => {finish = () => opts.success({statusCode:200, header:{ETag:'revised'},data:JSON.stringify({article:data.article,body:'修订文字'})});};
+      const opened = await net.readArticle(mag,url);
+      eq('弱网校验期间先显示旧正文', opened.data.body, data.body);
+      finish();
+      await new Promise(resolve => setImmediate(resolve));
+      eq('后台修订供下次打开', (await net.readArticle(mag,url)).data.body, '修订文字');
+      eq('后台修订不替换当前阅读内容', opened.data.body, data.body);
+    } finally { wxMock.request = request; }
+  }
+
+  {
+    const net = require(path.join(MINI,'utils/net.js'));
+    net.clearCache();
+    net.writeCache('data_reader_qs_12345678.json','{}');
+    net.writeCache('data_qs_meta.json','[]');
+    quotaFailure = true;
+    ok('空间不足时清理旧正文后重试成功', net.writeCache('data_reader_qs_23456789.json','{}'));
+    eq('空间回收只淘汰正文副本', net.readCache('data_reader_qs_12345678.json'), null);
+    eq('回收后保留完整目录', net.readCache('data_qs_meta.json'), '[]');
+    const reader = loadPage('pages/article/article.js');
+    reader.retryOnReconnect = true;
+    reader.data.loading = false;
+    let retries = 0;
+    reader.loadArticle = () => retries++;
+    const stack = global.getCurrentPages;
+    try {
+      global.getCurrentPages = () => [reader,{}];
+      reader.onNetworkChange(true);
+      eq('后台阅读页不重试', retries, 0);
+      global.getCurrentPages = () => [reader];
+      reader.onNetworkChange(true);
+      reader.onNetworkChange(true);
+      eq('网络恢复时仅当前失败阅读页重试一次', retries, 1);
+    } finally { global.getCurrentPages = stack; }
   }
 
   /* ===== 汇总 ===== */

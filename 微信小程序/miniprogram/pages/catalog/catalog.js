@@ -94,11 +94,11 @@ Page({
       if (requestId !== this.catalogRequest) return;
       const cached = (!pack || !packs.matches(mag, pack)) && net.cachedCatalog(conf.metaUrl);
       if (!savedCatalog && (cached || pack)) this.displayCatalog(cached || pack.meta, false);
-      if (pack && !forceRefresh) {
-        const versions = await net.getJSON('data/reader/versions.json', {maxAgeMs:60000});
+      if (pack) {
+        const versions = await net.getJSON('data/reader/versions.json', {maxAgeMs:60000, forceRefresh});
         if (requestId !== this.catalogRequest) return;
         if (!versions.stale) require('../../utils/issue-state.js').update(versions.data);
-        if (packs.matches(mag, pack)) return;
+        if (!forceRefresh && packs.matches(mag, pack)) return;
       }
       const res = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000, forceRefresh });
       if (requestId !== this.catalogRequest) return;

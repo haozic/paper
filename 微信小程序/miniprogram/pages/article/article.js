@@ -208,22 +208,33 @@ Page({
         stale = result.stale;
       } catch (err) {
         // 兼容离线设备中已有的整期缓存及尚未部署单篇文件的数据源。
-        meta = (await net.getJSON(conf.metaUrl, { maxAgeMs: 300000 })).data;
+        const missing = err.status === 404 || err.status === 410;
+        meta = net.cachedCatalog(conf.metaUrl);
+        if (!meta) {
+          const pack = await require('../../utils/packs.js').load(conf.key);
+          meta = pack && pack.meta;
+        }
+        if (missing && (!meta || !meta.some(a => a.u === url))) meta = (await net.getJSON(conf.metaUrl, {maxAgeMs:300000})).data;
+        if (!meta) throw err;
         article = meta.find(a => a.u === url);
         if (!article) {
+          if (!missing) throw err;
           clearTimeout(this.loadingHintTimer);
           this.setData({ invalidLink: true, error: '目录里找不到这篇文章', loading: false });
           return;
         }
         body = '';
         if (article.h) {
-          const issue = await net.getJSON(conf.issuesBase + '/' + article.y + '-' + article.i + '.json', { maxAgeMs: 300000 });
+          const path = conf.issuesBase + '/' + article.y + '-' + article.i + '.json';
+          const issue = net.record(path) || (missing && await net.getJSON(path, {maxAgeMs:300000}));
+          if (!issue || !issue.data[url]) throw err;
           body = issue.data[url];
           stale = issue.stale;
         }
       }
       this.setData({ article, issueLabel: issueLabel(article.y, article.i), faved: store.isFavorite(url), stale: !!stale });
       require('../../utils/issue-state.js').visit(conf.key, article.y, article.i);
+      this.retryOnReconnect = false;
       this.rawBody = body;
       clearTimeout(this.loadingHintTimer);
       this.renderBody(body, article);
@@ -237,6 +248,7 @@ Page({
       }
       this.neighborsReady = this.loadNeighbors(conf, article, meta).catch(() => {});
     } catch (err) {
+      this.retryOnReconnect = !!err.network;
       clearTimeout(this.loadingHintTimer);
       this.setData({ loading: false, showLoadingHint: false, error: (err && err.message) || '网络不可用，且本地没有缓存' });
     }
@@ -552,6 +564,14 @@ Page({
 
   onHide() {
     this.flushPosition();
+  },
+
+  onNetworkChange(online) {
+    const pages = getCurrentPages();
+    if (online && this.retryOnReconnect && !this.data.loading && pages[pages.length-1] === this) {
+      this.retryOnReconnect = false;
+      this.loadArticle();
+    }
   },
 
   onUnload() {

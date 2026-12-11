@@ -66,15 +66,55 @@ function readCache(key) {
  * @param {string} key 缓存键
  * @param {string} text 内容
  */
-function writeCache(key, text) {
-  try {
-    ensureDir();
-    fs.writeFileSync(cacheFile(key), text, 'utf8');
-  } catch (e) {
-    // 缓存写失败不影响本次使用
+function evictionCandidates(exclude) {
+  const reads = new Map();
+  for (const [url, pos] of Object.entries(store.getPositions())) {
+    const id = require('./article-id.js').articleId(url);
+    reads.set(cacheKey('data/reader/' + pos.mag + '/' + id + '.json') + '.json', pos.ts);
   }
+  return fs.readdirSync(CACHE_DIR)
+    .filter(name => /^data_reader_(qs|hqwg|djyj)_[0-9a-f]{8}\.json\.json$/.test(name) && name !== exclude)
+    .map(name => ({name, lastRead:reads.get(name) || 0}))
+    .sort((a,b) => a.lastRead - b.lastRead);
 }
 
+function writeCache(key, text) {
+  const file = cacheFile(key);
+  const temp = file + '.tmp';
+  let candidates;
+  try {
+    ensureDir();
+    while (true) {
+      try {
+        fs.writeFileSync(temp, text, 'utf8');
+        fs.renameSync(temp, file);
+        return true;
+      } catch (err) {
+        if (!/quota|space|storage limit|size limit|ENOSPC|exceed.*limit/i.test(String(err.errMsg || err.message))) throw err;
+        if (!candidates) candidates = evictionCandidates(key + '.json');
+        const oldest = candidates.shift();
+        if (!oldest) throw err;
+        fs.unlinkSync(CACHE_DIR + '/' + oldest.name);
+      }
+    }
+  } catch (err) { return false; }
+  finally { try { fs.unlinkSync(temp); } catch (ignored) {} }
+}
+
+function record(path) {
+  const key = cacheKey(path);
+  try {
+    const value = JSON.parse(readCache(key));
+    if (!value) return null;
+    if (value.cacheFormat === 1) return value;
+    // Older installations stored the raw payload. Revalidate without a legacy ETag.
+    return {data:value, checkedAt:Date.now() - cacheAge(key), etag:''};
+  } catch (err) { return null; }
+}
+function offline() {
+  const app = getApp();
+  return !!(app && app.globalData && app.globalData.online === false);
+}
 /**
  * 缓存文件的修改时间（毫秒）。
  * @param {string} key 缓存键
@@ -135,13 +175,13 @@ function request(path, opts) {
           return;
         }
         if (res.statusCode !== 200) {
-          reject(new Error('HTTP ' + res.statusCode));
+          reject(Object.assign(new Error('HTTP ' + res.statusCode), {status:res.statusCode}));
           return;
         }
         resolve({ statusCode: 200, text: res.data || '', etag: etag, notModified: false });
       },
       fail(err) {
-        reject(new Error((err && err.errMsg) || '网络请求失败'));
+        reject(Object.assign(new Error((err && err.errMsg) || '网络请求失败'), {network:true}));
       },
     });
   });
@@ -166,7 +206,7 @@ function remember(path, data, checkedAt) {
  */
 const pendingCatalogs = new Map();
 function getJSON(path, opts) {
-  if (!path.endsWith('/meta.json') || (opts && opts.forceRefresh)) return loadJSON(path, opts);
+  if (path !== 'data/reader/versions.json' && (!path.endsWith('/meta.json') || (opts && opts.forceRefresh))) return loadJSON(path, opts);
   if (!pendingCatalogs.has(path)) {
     pendingCatalogs.set(path, loadJSON(path, opts).finally(() => pendingCatalogs.delete(path)));
   }
@@ -179,24 +219,20 @@ async function loadJSON(path, opts) {
   const previous = recent.get(path);
   const revision = require('./issue-state.js').revision(path);
   const changedAt = revision && revision.changedAt || 0;
-  if (previous && previous.checkedAt >= changedAt && !o.forceRefresh && Date.now() - previous.checkedAt < o.maxAgeMs) {
+  if (previous && (!o.validate || o.validate(previous.data)) && previous.checkedAt >= changedAt && !o.forceRefresh && Date.now() - previous.checkedAt < o.maxAgeMs) {
     return { data: previous.data, fromCache: true, stale: false };
   }
-  const raw = readCache(key);
-  let cached = null;
-  if (raw) {
-    try { cached = JSON.parse(raw); } catch (e) { /* 无效副本需重新下载。 */ }
+  const saved = record(path);
+  const cached = saved && (!o.validate || o.validate(saved.data)) && saved.data;
+  if (cached && saved.checkedAt >= changedAt && !o.forceRefresh && Date.now() - saved.checkedAt < o.maxAgeMs) {
+    remember(path, cached, saved.checkedAt);
+    return {data:cached, fromCache:true, stale:false};
   }
-  const age = cacheAge(key);
-
-  // 本地副本够新，直接用
-  if (cached && Date.now() - age >= changedAt && !o.forceRefresh && o.maxAgeMs && age < o.maxAgeMs) {
-    remember(path, cached, Date.now() - age);
-    return { data: cached, fromCache: true, stale: false, etag: '' };
+  if (offline()) {
+    if (cached) return {data:cached, fromCache:true, stale:true};
+    throw Object.assign(new Error('当前离线，本机尚未保存这篇内容'), {network:true});
   }
-
-  const etags = store.getEtags();
-  const etag = cached ? etags[path] : '';
+  const etag = cached && saved.etag;
   let res;
   try {
     const version = path === 'data/reader/versions.json' ? Math.floor(Date.now() / 60000) : revision && revision.version;
@@ -210,6 +246,7 @@ async function loadJSON(path, opts) {
 
   // 304：服务端说没变，用本地副本
   if (res.notModified && cached) {
+    writeCache(key, JSON.stringify({cacheFormat:1,data:cached,etag:res.etag || etag,checkedAt:Date.now()}));
     remember(path, cached, Date.now());
     return { data: cached, fromCache: true, stale: false, etag: res.etag || etag };
   }
@@ -224,9 +261,10 @@ async function loadJSON(path, opts) {
     }
     throw new Error('数据格式异常');
   }
-  writeCache(key, text);
-  remember(path, data, Date.now());
-  if (res.etag) store.saveEtag(path, res.etag);
+  if (o.validate && !o.validate(data)) throw new Error("文章数据异常");
+  const persisted = writeCache(key, JSON.stringify({cacheFormat:1,data,etag:res.etag,checkedAt:Date.now()}));
+  if (persisted) remember(path, data, Date.now());
+  else recent.delete(path);
   return { data: data, fromCache: false, stale: false, etag: res.etag };
 }
 
@@ -238,8 +276,8 @@ async function loadJSON(path, opts) {
 async function isRemoteNewer(path) {
   const key = cacheKey(path);
   if (!cacheAge(key)) return false;
-  const etags = store.getEtags();
-  const etag = etags[path] || '';
+  const saved = record(path);
+  const etag = saved && saved.etag || '';
   try {
     const res = await request(path, { method: 'HEAD', etag: etag, timeout: 12000 });
     if (res.notModified) return false;
@@ -261,28 +299,46 @@ function readArticle(mag, url) {
   return pending;
 }
 
+const refreshingArticles = new Map();
 async function packageOrRemoteArticle(mag, url, path) {
+  const options = {maxAgeMs:7 * 86400000, timeout:10000,
+    validate:data => !!(data && data.article && data.article.u === url && typeof data.body === 'string')};
+  const saved = record(path);
+  const revision = require('./issue-state.js').revision(path);
+  const stale = !saved || Date.now() - saved.checkedAt >= options.maxAgeMs || saved.checkedAt < (revision && revision.changedAt || 0);
+  const refresh = () => {
+    if (!refreshingArticles.has(path)) {
+      const request = getJSON(path, options).finally(() => refreshingArticles.delete(path));
+      refreshingArticles.set(path, request);
+    }
+    return refreshingArticles.get(path);
+  };
+  if (saved && options.validate(saved.data)) {
+    if (stale && !offline()) refresh().catch(() => {});
+    return {data:saved.data, fromCache:true, stale:offline()};
+  }
   const latest = require('../data/mini_catalog.js').mags.find(item => item.key === mag);
   const article = latest && latest.latestArticles.find(item => item.u === url);
   const packs = require('./packs.js');
   const pack = article && await packs.load(mag);
   const bundled = pack && (pack.bodies[url] || !article.h) && {data:{article, body:pack.bodies[url] || ''}};
   if (bundled && packs.matches(mag, pack)) return bundled;
-  try { return await getJSON(path, {maxAgeMs:7 * 86400000, timeout:10000}); }
-  catch (err) {
-    if (bundled) return Object.assign({stale:true}, bundled);
-    throw err;
+  if (bundled) {
+    if (!offline()) refresh().catch(() => {});
+    return bundled;
   }
+  return refresh();
 }
 
 function cachedCatalog(path) {
   try {
-    const data = JSON.parse(readCache(cacheKey(path)));
+    const data = (record(path) || {}).data;
     return Array.isArray(data) && data.length ? data : null;
   } catch (err) { return null; }
 }
 
 module.exports = {
+  record,
   cachedCatalog,
   readArticle,
   CACHE_DIR,
