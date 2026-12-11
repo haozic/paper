@@ -12,6 +12,7 @@ function visible(block) {
   return block.html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
 }
 function locate(item, blocks) {
+  if (item.segments && item.segments.length) item = item.segments[0];
   const matches = blocks.map((block,i) => visible(block) === (item.paragraphText || item.text) ? i : -1).filter(i => i >= 0);
   if (matches.length === 1) return matches[0];
   const contextual = matches.filter(i => visible(blocks[i-1]) === item.before && visible(blocks[i+1]) === item.after);
@@ -69,9 +70,51 @@ function interactiveParagraph(block, notes) {
   }
   return {style:match[1],runs};
 }
+
+function selectionBlocks(blocks) {
+  const paragraphs = {};
+  const chars = [];
+  const positions = [];
+  blocks.forEach((block,index) => {
+    const text = visible(block);
+    if (!text) return;
+    const paragraph = interactiveParagraph(block, []);
+    const fallback = /^<(?:p|div)\b[^>]*style=["']([^"']*)["']/.exec(block.html);
+    let offset = 0;
+    const glyphs = Array.from(text).map(value => {
+      const id = chars.length;
+      const run = paragraph && paragraph.runs.find(r => offset >= r.offset && offset < r.offset+r.text.length);
+      positions.push({index,offset});
+      chars.push(value);
+      offset += value.length;
+      return {value,id,style:run ? run.style : ''};
+    });
+    paragraphs['p'+block.id] = {style:paragraph ? paragraph.style : fallback ? fallback[1] : '',glyphs};
+  });
+  return {paragraphs,chars,positions};
+}
+function selectedSegments(selection, blocks) {
+  if (!selection.positions) {
+    const text = selection.chars.slice(selection.start,selection.end+1).join('');
+    return [{index:selection.index, start:selection.chars.slice(0,selection.start).join('').length,
+      paragraphText:selection.chars.join(''),text}];
+  }
+  const pieces = [];
+  for (let n=selection.start; n<=selection.end; n++) {
+    const position = selection.positions[n];
+    let piece = pieces[pieces.length-1];
+    if (!piece || piece.index !== position.index) {
+      piece = {index:position.index,start:position.offset,paragraphText:visible(blocks[position.index]),text:''};
+      pieces.push(piece);
+    }
+    piece.text += selection.chars[n];
+  }
+  return pieces;
+}
+
 function citation(item) { return [item.a, '《' + item.magName + '》', item.y + ' 年第 ' + item.i + ' 期', item.t].filter(Boolean).join(' · '); }
 function open(item) {
   getApp().globalData.pendingExcerpt = item;
   wx.navigateTo({ url: '/pages/article/article?mag=' + item.mag + '&url=' + encodeURIComponent(item.url) + '&excerpt=' + item.id });
 }
-module.exports = { all, write, visible, locate, underline, interactiveParagraph, citation, open };
+module.exports = { all, write, visible, locate, selectionBlocks, selectedSegments, underline, interactiveParagraph, citation, open };

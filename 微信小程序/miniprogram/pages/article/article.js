@@ -441,18 +441,21 @@ Page({
     const markedHtml = {};
     const interactive = {};
     for (const clip of clips.all().filter(x => x.url === this.data.url)) {
-      const index = clips.locate(clip, this.cleanBlocks);
-      if (index < 0) continue;
-      const block = this.cleanBlocks[index];
-      const key = 'p' + block.id;
-      if (clip.kind !== '收藏' || !clip.paragraphText) (this.notesByParagraph[index] || (this.notesByParagraph[index] = [])).push(clip);
-      if (!clip.paragraphText) marks[key] = clip.id;
-      else if (clip.kind !== '收藏') (ranges[index] || (ranges[index] = [])).push(clip);
+      for (const segment of clip.segments || [clip]) {
+        const index = clips.locate(segment, this.cleanBlocks);
+        if (index < 0) continue;
+        const block = this.cleanBlocks[index];
+        const key = 'p' + block.id;
+        const range = {...clip,...segment};
+        if (clip.kind !== '收藏' || !clip.paragraphText) (this.notesByParagraph[index] || (this.notesByParagraph[index] = [])).push(clip);
+        if (!segment.paragraphText) marks[key] = clip.id;
+        else if (clip.kind !== '收藏') (ranges[index] || (ranges[index] = [])).push(range);
+      }
     }
     for (const index of Object.keys(ranges)) {
       const block = this.cleanBlocks[index];
       const key = 'p' + block.id;
-      const paragraph = clips.interactiveParagraph(block, this.notesByParagraph[index]);
+      const paragraph = clips.interactiveParagraph(block, ranges[index]);
       if (paragraph) interactive[key] = paragraph;
       else markedHtml[key] = clips.underline(block.html, ranges[index]);
     }
@@ -575,23 +578,17 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const text = clips.visible(this.cleanBlocks[index]);
     if (!text) return;
-    const block = this.cleanBlocks[index];
-    const paragraph = clips.interactiveParagraph(block, []);
-    const fallbackStyle = /^<(?:p|div)\b[^>]*style=["']([^"']*)["']/.exec(block.html);
-    const style = paragraph ? paragraph.style : fallbackStyle ? fallbackStyle[1] : '';
-    const chars = Array.from(text);
-    let offset = 0;
-    const glyphs = chars.map((value,id) => {
-      const run = paragraph && paragraph.runs.find(r => offset >= r.offset && offset < r.offset+r.text.length);
-      offset += value.length;
-      return {value,id,style:run ? run.style : ''};
-    });
+    const prepared = clips.selectionBlocks(this.cleanBlocks);
+    this.selectionModel = {chars:prepared.chars,positions:prepared.positions};
+    this.selectionRects = null;
+    const paragraph = prepared.paragraphs['p'+this.cleanBlocks[index].id];
+    const start = paragraph.glyphs[0].id;
     const point = (e.touches || [])[0];
     const x = point ? point.clientX : 150;
     const y = point ? point.clientY : 160;
     const placement = this.menuPlacement(x, y - 12, y + 12);
     this.selectionWindowHeight = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight;
-    this.setData({ ...placement, menuOffscreen:false, handles:[], dragging:false, selection: { index, chars, style, glyphs, start:0, end:0 } }, () => {
+    this.setData({ ...placement, menuOffscreen:false, handles:[], dragging:false, selection: { paragraphs:prepared.paragraphs, index, style:paragraph.style, glyphs:paragraph.glyphs, start, end:start } }, () => {
       if (!point) return;
       wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => {
         if (!this.data.selection || this.data.selection.index !== index) return;
@@ -612,11 +609,12 @@ Page({
     const s = this.data.selection;
     if (!s) return;
     const action = e.currentTarget.dataset.action;
-    const text = s.chars.slice(s.start, s.end + 1).join('');
+    const pieces = clips.selectedSegments({...this.selectionModel,...s}, this.cleanBlocks);
+    const text = pieces.map(piece => piece.text).join('\n\n');
     if (action === '复制') wx.setClipboardData({data:text});
     if (action === '写想法') {
-      const start = s.chars.slice(0,s.start).join('').length;
-      const block = this.cleanBlocks[s.index];
+      const start = pieces[0].start;
+      const block = this.cleanBlocks[pieces[0].index];
       const previous = clips.all().find(c => c.url === this.data.url && c.paragraph === block.id && c.start === start && c.text === text);
       this.setData({editor:{quote:text,initial:previous && previous.note || ''}});
     } else if (action === '划线') this.saveSelection(s, action, '');
@@ -632,15 +630,18 @@ Page({
     }
   },
   saveSelection(s, kind, note) {
-    const index = s.index;
-    const paragraphText = s.chars.join('');
-    const text = s.chars.slice(s.start, s.end + 1).join('');
-    const start = s.chars.slice(0, s.start).join('').length;
+    const pieces = clips.selectedSegments({...this.selectionModel,...s}, this.cleanBlocks);
+    const {index,paragraphText,start} = pieces[0];
+    const text = pieces.map(piece => piece.text).join('\n\n');
+    const segments = pieces.map(piece => ({
+      paragraph:this.cleanBlocks[piece.index].id,paragraphText:piece.paragraphText,text:piece.text,start:piece.start,
+      before:clips.visible(this.cleanBlocks[piece.index-1]),after:clips.visible(this.cleanBlocks[piece.index+1])
+    }));
     const a = this.data.article;
     const saved = clips.all();
     const old = saved.find(c => c.url === a.u && c.paragraph === this.cleanBlocks[index].id && c.paragraphText === paragraphText && c.start === start && c.text === text);
     const clip = { id:old ? old.id : 'q'+Date.now().toString(36)+'-'+index, paragraph:this.cleanBlocks[index].id,
-      kind:old && kind === '收藏' ? old.kind : kind, note:note || old && old.note || '', paragraphText, text, start,
+      kind:old && kind === '收藏' ? old.kind : kind, note:note || old && old.note || '', paragraphText, text, start, segments,
       before:clips.visible(this.cleanBlocks[index-1]), after:clips.visible(this.cleanBlocks[index+1]),
       url:a.u, articleId:articleId(a.u), mag:this.data.mag, magName:this.data.magName, t:a.t, a:a.a, y:a.y, i:a.i, ts:Date.now() };
     if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {

@@ -35,12 +35,12 @@
         <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"></image>
         <block wx:else>
           <rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text>
-          <view wx:if="{{selection && selection.index === index}}" class="selectable-line" style="{{selection.style}}">
-            <text wx:for="{{selection.glyphs}}" wx:for-item="ch" wx:for-index="n" wx:key="id" style="{{ch.style}}" data-n="{{n}}" catchtap="adjustSelection" class="select-char {{n >= selection.start && n <= selection.end ? 'chosen' : ''}} {{n === selection.start ? 'sel-start' : ''}} {{n === selection.end ? 'sel-end' : ''}}">{{ch.value}}</text>
+          <view wx:if="{{selection && selection.paragraphs['p' + item.id]}}" class="selectable-line" style="{{selection.paragraphs['p' + item.id].style}}">
+            <text wx:for="{{selection.paragraphs['p' + item.id].glyphs}}" wx:for-item="ch" wx:for-index="n" wx:key="id" style="{{ch.style}}" data-n="{{ch.id}}" catchtap="adjustSelection" class="select-char {{ch.id >= selection.start && ch.id <= selection.end ? 'chosen' : ''}} {{ch.id === selection.start ? 'sel-start' : ''}} {{ch.id === selection.end ? 'sel-end' : ''}}">{{ch.value}}</text>
           </view>
           <view wx:elif="{{interactive['p' + item.id] && hitBlock !== item.id}}" style="{{interactive['p' + item.id].style}}"><text wx:for="{{interactive['p' + item.id].runs}}" wx:for-item="run" wx:for-index="runIndex" wx:key="offset" style="{{run.style}}" data-index="{{index}}" data-ids="{{run.ids}}" catchtap="viewMarks">{{run.text}}</text></view>
           <rich-text wx:else nodes="{{markedHtml['p' + item.id] && hitBlock !== item.id ? markedHtml['p' + item.id] : item.html}}" user-select="{{!item.selectable}}"></rich-text>
-          <view wx:if="{{item.selectable && (!interactive['p' + item.id] || hitBlock === item.id) && !(selection && selection.index === index)}}" class="selection-target" data-index="{{index}}" catchtap="viewMarks"></view>
+          <view wx:if="{{item.selectable && (!interactive['p' + item.id] || hitBlock === item.id) && !(selection && selection.paragraphs['p' + item.id])}}" class="selection-target" data-index="{{index}}" catchtap="viewMarks"></view>
         </block>
       </view>
       <view class="ap-no-body" wx:if="{{!blocks.length}}">{{article.h ? '正文内容未能显示。' : '本条已收录目录，暂无正文。'}}</view>

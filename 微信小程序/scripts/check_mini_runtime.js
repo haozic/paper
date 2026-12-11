@@ -974,6 +974,36 @@ async function main() {
     ok('原文无缩进时选区也无缩进',!reader.data.selection.style.includes('text-indent'));
   }
 
+  {
+    const clips=require(path.join(MINI,'utils/excerpts.js'));
+    const previous=clips.all();
+    const reader=loadPage('pages/article/article.js');
+    reader.cleanBlocks=[
+      {id:10,html:'<p style="text-indent:2em;margin:0 0 .67em;">甲乙丙丁</p>'},
+      {id:11,html:'<p style="text-indent:2em;">戊<strong>己庚</strong>辛</p>'},
+      {id:12,html:'<p style="text-indent:0;">壬癸😀。</p>'}
+    ];
+    reader.setData({url:'multi-paragraph',mag:'qs',magName:'求是',article:{u:'multi-paragraph',t:'跨段文章',y:2026,i:1}});
+    reader.beginSelection({currentTarget:{dataset:{index:1}},touches:[]});
+    eq('长按第二段以全篇字符位置启动',reader.data.selection.start,4);
+    ok('选区位置索引保留在逻辑层',!reader.data.selection.positions && !reader.data.selection.chars);
+    reader.setData({'selection.start':2,'selection.end':10});
+    reader.saveSelection(reader.data.selection,'标注','跨段想法');
+    const clip=clips.all().find(c=>c.url==='multi-paragraph');
+    eq('跨三段只保存一条摘录且保留换段',clip.text,'丙丁\n\n戊己庚辛\n\n壬癸😀');
+    eq('每个段落单独记录范围',JSON.stringify(clip.segments.map(s=>[s.paragraph,s.start,s.text])),JSON.stringify([[10,2,'丙丁'],[11,0,'戊己庚辛'],[12,0,'壬癸😀']]));
+    ok('三段均显示同一条划线',Object.values(reader.data.interactive).every(p=>p.runs.some(r=>r.ids.includes(clip.id))) && Object.keys(reader.data.interactive).length===3);
+    reader.viewMarks({currentTarget:{dataset:{index:2,ids:[clip.id]}}});
+    eq('点末段划线可查看完整跨段想法',reader.data.viewedNotes[0].note,'跨段想法');
+    eq('从收藏返回跨段摘录起始段',clips.locate(clip,reader.cleanBlocks),0);
+    reader.setData({editor:{id:clip.id}});
+    reader.submitThought({detail:{value:'修改后的跨段想法'}});
+    eq('跨段想法编辑后保持完整选区',clips.all().find(c=>c.id===clip.id).segments.length,3);
+    clips.write(previous);
+    reader.refreshMarks();
+    eq('删除跨段摘录移除全部段落划线',Object.keys(reader.data.interactive).length,0);
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
