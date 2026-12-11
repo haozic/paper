@@ -29,6 +29,14 @@ Page(Object.assign({}, swipe, {
     const counts = new Map();
     excerpts.forEach(x => counts.set(x.url, (counts.get(x.url) || 0) + 1));
     this.setData({ excerpts: excerpts.filter(x => !this.data.filterUrl || x.url === this.data.filterUrl) });
+    const groups = new Map();
+    const query = (this.data.noteQuery || "").trim().toLowerCase();
+    for (const clip of this.data.excerpts) {
+      if (query && ![clip.text,clip.note,clip.t,clip.magName].filter(Boolean).join(" ").toLowerCase().includes(query)) continue;
+      if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
+      groups.get(clip.url).items.push(clip);
+    }
+    this.setData({groups:Array.from(groups.values()), noteCount:excerpts.length});
     const list = store.getFavorites().map((f) => ({
       count: counts.get(f.url) || 0, url: f.url,
       t: f.t || '（无标题）',
@@ -41,10 +49,15 @@ Page(Object.assign({}, swipe, {
     this.setData(Object.assign(nav.metrics(), { themeClass: isDark(settings.theme) ? 'theme-dark' : '', favorites: list, managing: false }));
   },
 
+  searchNotes(e) {
+    this.setData({noteQuery:e.detail.value});
+    this.onShow();
+  },
+
   switchView(e) {
     const { tab, url } = e.currentTarget.dataset;
     wx.setStorageSync('reader_fav_tab', tab);
-    this.setData({ filterUrl: url || '', expanded: '' });
+    this.setData({ filterUrl: url || '', expanded: '', noteQuery:'' });
     this.onShow();
   },
   clipFor(e) { return this.data.excerpts.find(x => x.id === e.currentTarget.dataset.id); },
@@ -55,9 +68,12 @@ Page(Object.assign({}, swipe, {
   },
   clipMenu(e) {
     const clip = this.clipFor(e);
-    wx.showActionSheet({ itemList: ['复制并附出处', '加入材料夹'], success: ({tapIndex}) => {
-      if (tapIndex === 0) wx.setClipboardData({ data: clip.text + '\n——' + clips.citation(clip) });
-      else wx.navigateTo({ url: '/pages/folders/folders?addClip=' + clip.id });
+    wx.showActionSheet({ itemList: [clip.note ? '编辑想法' : '写想法', '复制并附出处', '删除笔记'], success: ({tapIndex}) => {
+      if (tapIndex === 1) wx.setClipboardData({ data: clip.text + '\n——' + clips.citation(clip) });
+      else if (tapIndex === 2) this.removeClip(e);
+      else wx.showModal({title:'写想法', editable:true, content:clip.note || '', placeholderText:'写下你的想法', success:res => {
+        if (res.confirm && clips.write(clips.all().map(c => c.id === clip.id ? Object.assign({},c,{note:(res.content || '').trim()}) : c))) this.onShow();
+      }});
     } });
   },
   removeClip(e) {
@@ -85,10 +101,6 @@ Page(Object.assign({}, swipe, {
     this.onShow();
   },
   onUnload() { clearTimeout(this.undoTimer); },
-  openFolders() {
-    wx.navigateTo({ url: '/pages/folders/folders' });
-  },
-
   toggleManage() {
     this.setData({ managing: !this.data.managing, swipeKey: '', dragKey: '' });
   },

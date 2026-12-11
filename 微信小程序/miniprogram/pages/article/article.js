@@ -67,7 +67,7 @@ Page({
     showLoadingHint: false,
     error: '',
     stale: false,
-    selection: null, selectionActions: ['复制','划线','标注','收藏','完成'],
+    selection: null, selectionActions: ['划线','写想法','复制'],
     progress: 0,
     showBackTop: false,
     resume: null,
@@ -452,7 +452,9 @@ Page({
     if (!text) return;
     const chars = Array.from(text);
     const point = (e.touches || [])[0];
-    this.setData({ selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
+    const y = point && point.clientY || 160;
+    const top = y > this.data.navTop + 68 ? y - 62 : y + 30;
+    this.setData({ menuTop:top, selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
       if (!point) return;
       wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => {
         if (!this.data.selection || this.data.selection.index !== index) return;
@@ -474,11 +476,11 @@ Page({
     const action = e.currentTarget.dataset.action;
     const text = s.chars.slice(s.start, s.end + 1).join('');
     if (action === '复制') wx.setClipboardData({data:text});
-    if (action === '标注') {
-      wx.showModal({ title:'添加标注', editable:true, placeholderText:'写下你的想法', success:res => {
-        if (res.confirm) this.saveSelection(s, action, res.content || '');
+    if (action === '写想法') {
+      wx.showModal({ title:'写想法', editable:true, placeholderText:'写下你的想法', success:res => {
+        if (res.confirm && (res.content || '').trim()) this.saveSelection(s, '标注', res.content.trim());
       } });
-    } else if (action === '划线' || action === '收藏') this.saveSelection(s, action, '');
+    } else if (action === '划线') this.saveSelection(s, action, '');
     else this.setData({selection:null});
   },
   saveSelection(s, kind, note) {
@@ -496,7 +498,7 @@ Page({
     if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {
       this.setData({selection:null});
       this.refreshMarks();
-      wx.showToast({title:'已存入摘录', icon:'none'});
+      wx.showToast({title:kind === '标注' ? '已保存想法' : '已划线', icon:'none'});
     }
   },
 

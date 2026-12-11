@@ -679,10 +679,7 @@ async function main() {
     eq('保存失败保留收藏列表', fav.data.favorites.length, 2);
     eq('收藏写入失败不会返回成功', store.toggleFavorite({ url: 'three' }), null);
     wx.setStorageSync = write;
-    const folders = loadPage('pages/folders/folders.js');
-    wx.setStorageSync('djyj_task_folders', [null, { id: 'old', name: '旧夹' }]);
-    folders.onShow();
-    eq('旧材料夹可打开', folders.data.folders[0].items.length, 0);
+
     const brokenLink = loadPage('pages/article/article.js');
     brokenLink.onLoad({ mag: 'qs', url: '%ZZ' });
     eq('异常分享链接进入错误页', brokenLink.data.invalidLink, true);
@@ -813,15 +810,11 @@ async function main() {
     const shifted = [{html: clip.paragraphText}].concat(reader.cleanBlocks);
     eq('重复段落依照前后文定位', clips.locate(clip, shifted), 2);
     eq('原句改写不跳到错误位置', clips.locate(clip, []), -1);
-    const folders = loadPage('pages/folders/folders.js');
-    folders.onLoad({addClip: clip.id});
-    const folder = {id: 'test', name: '学习', items: []};
-    folders.refresh([folder], folder.id);
-    folders.enterFolder(folder);
     const fav = loadPage('pages/favorites/favorites.js');
     fav.onShow();
+    eq('笔记按来源文章聚合', fav.data.groups[0].items[0].id, clip.id);
     fav.removeClip({currentTarget: {dataset: {id: clip.id}}});
-    eq('取消划线独立于材料夹副本', folders.data.folder.items[0].text, clip.text);
+
     eq('取消后清除摘录', clips.all().length, 0);
     fav.restore();
     eq('撤销恢复原摘录', clips.all()[0].id, clip.id);

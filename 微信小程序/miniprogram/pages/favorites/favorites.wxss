@@ -58,13 +58,22 @@
 
 .favorites-page .card { overflow: hidden; }
 .swipe-row + .swipe-row { border-top: 1rpx solid var(--border); }
-.fav-tabs { display:flex; padding:3px; margin:4px 0 16px; background:var(--border); border-radius:12px; }
-.fav-tabs button { flex:1; background:transparent; color:var(--text-2); font-size:15px; border-radius:9px; }
-.fav-tabs button::after { border:0; }
-.fav-tabs .selected { background:var(--card); color:var(--text); font-weight:600; }
+.fav-tabs { display:flex; gap:24px; margin:0 0 20px; border-bottom:1rpx solid var(--border); }
+.fav-tabs button { margin:0; padding:6px 0 10px; font-weight:500; font-size:16px; line-height:24px; border-radius:0; color:var(--text-3); background:transparent; }
+.fav-tabs button::after,.clip-tools button::after { border:0; }
+.fav-tabs .selected { color:var(--text); border-bottom:2px solid currentColor; }
+.note-group { margin:0 0 28px; }
+.note-heading,.note-source { display:block; }
+.note-heading { font-size:17px; font-weight:600; line-height:1.5; }
+.note-source { margin:4px 0 12px; color:var(--text-3); font-size:12px; }
+.note-group .result-item { padding:12px 38px 12px 12px; position:relative; }
+.note-group .clip-text { border-left:2px solid var(--border); padding-left:10px; font-size:15px; color:var(--text-2); }
+.my-thought { padding-top:8px; font-size:15px; line-height:1.6; color:var(--text); }
+.clip-tools button { position:absolute; right:0; top:0; padding:6px; min-width:36px; margin:0; background:transparent; color:var(--text-3); }
 .clip-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; line-height:1.65; }
 .clip-text.expanded { display:block; }
 .clip-tools { display:flex; gap:18px; justify-content:flex-end; color:var(--primary); font-size:13px; }
 .clip-tools text { padding:8px; }
 .undo-bar { position:fixed; bottom:calc(86px + env(safe-area-inset-bottom)); left:16px; padding:10px 18px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
 .undo-bar text { padding:8px; color:var(--primary); }
+.note-search { background:var(--card); color:var(--text); border:1rpx solid var(--border); border-radius:12px; height:40px; padding:0 14px; margin-bottom:20px; font-size:14px; }

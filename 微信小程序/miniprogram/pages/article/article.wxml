@@ -1,4 +1,4 @@
-<page-meta page-style="{{showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
+<page-meta page-style="{{selection || showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view bindtouchstart="onReaderTouch" class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
   <view class="reading-status-area" style="height:{{navTop}}px;" aria-hidden="true">
   </view>
@@ -36,7 +36,7 @@
         <block wx:else>
           <rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text>
           <view wx:if="{{selection && selection.index === index}}" class="selectable-line" catchtouchstart="selectionTouchStart" catchtouchmove="selectionTouchMove">
-            <text wx:for="{{selection.glyphs}}" wx:for-item="ch" wx:for-index="n" wx:key="id" data-n="{{n}}" catchtap="adjustSelection" class="select-char {{n >= selection.start && n <= selection.end ? 'chosen' : ''}}">{{ch.value}}</text>
+            <text wx:for="{{selection.glyphs}}" wx:for-item="ch" wx:for-index="n" wx:key="id" data-n="{{n}}" catchtap="adjustSelection" class="select-char {{n >= selection.start && n <= selection.end ? 'chosen' : ''}} {{n === selection.start ? 'sel-start' : ''}} {{n === selection.end ? 'sel-end' : ''}}">{{ch.value}}</text>
           </view>
           <rich-text wx:else nodes="{{markedHtml['p' + item.id] && hitBlock !== item.id ? markedHtml['p' + item.id] : item.html}}" user-select="{{!item.selectable}}"></rich-text>
           <view wx:if="{{item.selectable && !(selection && selection.index === index)}}" class="selection-target"></view>
@@ -66,12 +66,12 @@
 
   </view>
 
+  <view wx:if="{{selection}}" class="select-menu" style="top:{{menuTop}}px">
+    <button wx:for="{{selectionActions}}" wx:key="*this" data-action="{{item}}" bindtap="selectionAction">{{item}}</button>
+    <button class="select-close" bindtap="selectionAction" aria-label="结束选词">×</button>
+  </view>
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->
   <view class="reading-dock">
-    <view wx:if="{{selection}}" class="select-menu">
-      <text>拖动调整选区</text>
-      <button wx:for="{{selectionActions}}" wx:key="*this" data-action="{{item}}" bindtap="selectionAction">{{item}}</button>
-    </view>
     <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings && !selection}}">
       <text class="find-word">{{findText}}</text><text>{{hitNumber}}/{{hitCount}}</text>
       <button disabled="{{hitNumber === 1}}" data-step="-1" bindtap="stepHit" aria-label="上一处命中">↑</button>
