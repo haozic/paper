@@ -458,24 +458,46 @@ Page({
     const n = this.selectionRects.findIndex(r => point.clientY >= r.top && point.clientY <= r.bottom && point.clientX >= r.left && point.clientX <= r.right);
     if (n >= 0) this.setData({ 'selection.start':Math.min(n,this.selectionAnchor), 'selection.end':Math.max(n,this.selectionAnchor) });
   },
+  dismissSelection() {
+    if (this.data.selection && !this.data.editor) this.setData({selection:null});
+  },
+  menuPlacement(x, firstTop, lastBottom) {
+    const viewport = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const width = Math.min(168, viewport.windowWidth - 16);
+    const left = Math.max(8, Math.min(x - width / 2, viewport.windowWidth - width - 8));
+    const safeTop = (this.data.navTop || 0) + 6;
+    const below = firstTop - 52 < safeTop;
+    const top = below ? lastBottom + 10 : firstTop - 52;
+    return { menuWidth:width, menuLeft:left, menuBelow:below,
+      menuTop:Math.max(safeTop, Math.min(top,(viewport.windowHeight || 700) - 50)),
+      menuTip:Math.max(13,Math.min(x-left,width-13)) };
+  },
+  positionSelectionMenu() {
+    const s = this.data.selection;
+    if (!s || !this.selectionRects) return;
+    const first = this.selectionRects[s.start];
+    const last = this.selectionRects[s.end];
+    if (!first || !last) return;
+    const anchor = first.top - 52 < (this.data.navTop || 0) + 6 ? last : first;
+    const x = first.top === last.top ? (first.left + last.right)/2 : (anchor.left + anchor.right)/2;
+    this.setData(this.menuPlacement(x, first.top, last.bottom));
+  },
   beginSelection(e) {
     const index = Number(e.currentTarget.dataset.index);
     const text = clips.visible(this.cleanBlocks[index]);
     if (!text) return;
     const chars = Array.from(text);
     const point = (e.touches || [])[0];
-    const viewport = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    const width = Math.min(176, viewport.windowWidth - 16);
-    const x = point ? point.clientX : viewport.windowWidth / 2;
-    const left = Math.max(8, Math.min(x - width / 2, viewport.windowWidth - width - 8));
-    const y = point && point.clientY || 160;
-    const top = y > this.data.navTop + 68 ? y - 54 : y + 24;
-    this.setData({ menuTop:top, menuLeft:left, menuWidth:width, selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
+    const x = point ? point.clientX : 150;
+    const y = point ? point.clientY : 160;
+    const placement = this.menuPlacement(x, y - 12, y + 12);
+    this.setData({ ...placement, selection: { index, chars, glyphs:chars.map((value,id) => ({value,id})), start:0, end:0 } }, () => {
       if (!point) return;
       wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => {
         if (!this.data.selection || this.data.selection.index !== index) return;
         const n = (rects || []).findIndex(r => point.clientY >= r.top && point.clientY <= r.bottom && point.clientX >= r.left && point.clientX <= r.right);
-        if (n >= 0) this.setData({ 'selection.start':n, 'selection.end':n });
+        this.selectionRects = rects;
+        if (n >= 0) this.setData({ 'selection.start':n, 'selection.end':n }, () => this.positionSelectionMenu());
       }).exec();
     });
   },
@@ -483,8 +505,8 @@ Page({
     const n = Number(e.currentTarget.dataset.n);
     const s = this.data.selection;
     if (!s) return;
-    if (n < s.start || Math.abs(n - s.start) < Math.abs(n - s.end)) this.setData({ 'selection.start':n });
-    else this.setData({ 'selection.end':n });
+    if (n < s.start || Math.abs(n - s.start) < Math.abs(n - s.end)) this.setData({ 'selection.start':n }, () => this.positionSelectionMenu());
+    else this.setData({ 'selection.end':n }, () => this.positionSelectionMenu());
   },
   selectionAction(e) {
     const s = this.data.selection;

@@ -920,6 +920,14 @@ async function main() {
     } finally { global.getCurrentPages = stack; }
   }
 
+  {
+    const reader = loadPage('pages/article/article.js');
+    reader.setData({navTop:32});
+    const placement = reader.menuPlacement(2,44,68);
+    ok('选区靠近左上角时气泡下移并保留边距', placement.menuBelow && placement.menuLeft === 8 && placement.menuTop > 68);
+    const normal = reader.menuPlacement(180,230,256);
+    ok('正文中部选词菜单紧贴选区上方', !normal.menuBelow && normal.menuWidth === 168 && normal.menuTop < 230);
+  }
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
