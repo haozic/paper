@@ -7,7 +7,8 @@
     "pages/article/article",
     "pages/search/search",
     "pages/favorites/favorites",
-    "pages/about/about"
+    "pages/about/about",
+    "pages/settings/settings"
   ],
   "subPackages": [
     {"root":"packs/qs", "pages":[]},

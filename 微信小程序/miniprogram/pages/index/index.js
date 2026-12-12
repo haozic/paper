@@ -40,6 +40,13 @@ Page({
   },
 
   onShow() {
+    const reminder = require('../../utils/notebook.js').status();
+    this.setData({backupReminder:reminder.remind});
+    if (getApp().globalData.coversCleared) {
+      getApp().globalData.coversCleared = false;
+      this.covers = covers.getCached();
+      this.setData({magazines:this.data.magazines.map(m => ({...m,cover:this.covers[m.key] || ''}))});
+    }
     this.refreshIssues();
     tabbar.sync(this, 0, true);
     this.loadResume();
@@ -171,7 +178,7 @@ Page({
     wx.switchTab({ url: '/pages/favorites/favorites' });
   },
 
-  goAbout() {
-    wx.navigateTo({ url: '/pages/about/about' });
+  goSettings() {
+    wx.navigateTo({ url: '/pages/settings/settings' });
   },
 });

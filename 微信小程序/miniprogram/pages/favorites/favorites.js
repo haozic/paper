@@ -41,10 +41,10 @@ Page(Object.assign({}, swipe, {
     const excerpts = clips.all().filter(c => typeof c.note === 'string' && c.note.trim());
     const counts = new Map();
     excerpts.forEach(x => counts.set(x.url, (counts.get(x.url) || 0) + 1));
-    this.setData({ excerpts: excerpts.filter(x => !this.data.filterUrl || x.url === this.data.filterUrl) });
+    this.excerpts = excerpts.filter(x => !this.data.filterUrl || x.url === this.data.filterUrl);
     const query = (this.data.noteQuery || '').trim().toLowerCase();
     const noteFeed = [];
-    for (const clip of this.data.excerpts) {
+    for (const clip of this.excerpts) {
       if (query && ![clip.text,clip.note,clip.t,clip.magName,clip.a].filter(Boolean).join(' ').toLowerCase().includes(query)) continue;
       const created = clip.noteAt || clip.ts || 0;
       const date = new Date(created);
@@ -55,7 +55,8 @@ Page(Object.assign({}, swipe, {
         source, created, dateLabel, canExpand:clip.text.length > 48 || /[\r\n]/.test(clip.text)});
     }
     noteFeed.sort((a,b)=>b.created-a.created);
-    this.setData({noteFeed,noteCount:excerpts.length});
+    this.feed = noteFeed;
+    this.setData({noteFeed:noteFeed.slice(0,20),noteCount:excerpts.length});
     const list = store.getFavorites().map((f) => ({
       count: counts.get(f.url) || 0, url: f.url,
       t: f.t || '（无标题）',
@@ -68,6 +69,13 @@ Page(Object.assign({}, swipe, {
     this.setData(Object.assign(nav.metrics(), { favorites: list, visibleArticles:list.filter(f => !query || [f.t,f.a,f.magName].join(' ').toLowerCase().includes(query)), managing: false }));
   },
 
+  onReachBottom() {
+    if (this.data.tab !== 'excerpts' || !this.feed) return;
+    const offset = this.data.noteFeed.length;
+    const patch = {};
+    for (let i=offset; i<Math.min(offset+20,this.feed.length); i++) patch['noteFeed['+i+']'] = this.feed[i];
+    if (Object.keys(patch).length) this.setData(patch);
+  },
   searchNotes(e) {
     this.setData({noteQuery:e.detail.value});
     this.refreshList();
@@ -87,7 +95,7 @@ Page(Object.assign({}, swipe, {
     this.setData({ filterUrl: url || '', expanded: '', noteQuery:'' });
     this.onShow();
   },
-  clipFor(e) { return this.data.excerpts.find(x => x.id === e.currentTarget.dataset.id); },
+  clipFor(e) { return (this.excerpts || this.data.excerpts).find(x => x.id === e.currentTarget.dataset.id); },
   openClip(e) { const clip=this.clipFor(e); if (clip && !this.closeBeforeTap()) clips.open(clip); },
   expandClip(e) {
     const id = e.currentTarget.dataset.id;
@@ -128,6 +136,19 @@ Page(Object.assign({}, swipe, {
     this.onShow();
   },
   onUnload() { this.fontRequest = null; clearTimeout(this.undoTimer); },
+  more() {
+    const actions = [];
+    if (this.data.favorites.length) {
+      actions.push([this.data.managing ? '完成管理' : '管理收藏', () => {
+        if (this.data.tab !== 'articles') this.switchView({currentTarget:{dataset:{tab:'articles'}}});
+        this.toggleManage();
+      }], ['复制收藏清单', () => this.exportFavorites()]);
+    }
+    actions.push(['导出读书笔记', () => require('../../utils/transfer.js').exportNotes()],
+      ['备份与恢复', () => wx.navigateTo({url:'/pages/settings/settings?mode=backup'})]);
+    wx.showActionSheet({itemList:actions.map(a=>a[0]),success:({tapIndex}) => actions[tapIndex][1]()});
+  },
+
   toggleManage() {
     this.setData({ managing: !this.data.managing, swipeKey: '', dragKey: '' });
   },
@@ -171,7 +192,7 @@ Page(Object.assign({}, swipe, {
       success: (res) => {
         if (!res.confirm) return;
         if (!store.saveFavorites([])) return wx.showToast({ title: '未能清空，请重试', icon: 'none' });
-        this.setData({ favorites: [], managing: false });
+        this.setData({ favorites: [], visibleArticles: [], managing: false });
         wx.showToast({ title: '已清空', icon: 'none' });
       },
     });

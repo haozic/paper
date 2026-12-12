@@ -26,6 +26,8 @@ App({
   },
 
   onLaunch() {
+    try { require('./utils/backup.js').recover(); }
+    catch (_) { wx.showModal({title:'恢复尚未完成',content:'请检查手机存储空间并重新打开小程序。',showCancel:false}); }
     const settings = store.getReadingSettings();
     this.globalData.settings = settings;
     themeState.syncSystem();

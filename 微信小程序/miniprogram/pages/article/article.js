@@ -487,7 +487,8 @@ Page({
         if (!entries.has(c.id)) entries.set(c.id,c);
       });
     });
-    const items=Array.from(entries.values());
+    // 选区的段落上下文只用于定位，不向视图层重复传输。
+    const items=Array.from(entries.values(), ({id,text,note,magName,y,i,t,a}) => ({id,text,note:note || '',magName,y,i,t,a}));
     const clicked=notes.find(c => !Array.isArray(ids) || ids.includes(c.id));
     const target='note-entry-'+items.findIndex(c=>c.id===clicked.id);
     this.setData({viewedNotes:items,noteTarget:target,activeNoteId:clicked.id});

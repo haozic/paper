@@ -3,6 +3,7 @@
   <view class="favorites-header">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
     <text class="page-heading-title">收藏</text>
+    <view class="heading-actions fav-more"><view class="heading-action" aria-role="button" aria-label="更多操作" bindtap="more"><view class="more-icon"><view></view><view></view><view></view></view></view></view>
   </view>
   <view class="favorites-controls">
     <view class="fav-tabs">
@@ -17,7 +18,7 @@
     <block wx:if="{{tab === 'articles'}}">
     <view class="fav-head" wx:if="{{favorites.length}}">
       <text class="fav-count">{{noteQuery ? "找到" : "已收藏"}} {{visibleArticles.length}} 篇</text>
-      <view class="fav-manage" bindtap="toggleManage" aria-role="button">{{managing ? '完成' : '管理'}}</view>
+      <view wx:if="{{managing}}" class="fav-manage" bindtap="toggleManage" aria-role="button">完成</view>
     </view>
 
     <view class="state" wx:if="{{!favorites.length}}">
@@ -44,7 +45,6 @@
     </view>
 
     <view class="fav-ops" wx:if="{{favorites.length && managing}}">
-      <view class="btn btn-ghost btn-sm" bindtap="exportFavorites">导出为文本</view>
       <view wx:if="{{managing}}" class="btn btn-ghost btn-sm fav-clear" bindtap="clearFavorites">清空收藏</view>
     </view>
     </block>

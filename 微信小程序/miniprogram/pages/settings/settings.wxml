@@ -1,0 +1,56 @@
+<view class="app-root {{themeClass}}">
+  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px;padding-right:{{headingRight}}px;">
+    <view class="back" aria-role="button" aria-label="返回" bindtap="back"><view class="arrow"></view></view>
+    <text class="page-heading-title">{{title}}</text>
+  </view>
+  <view class="preferences">
+    <block wx:if="{{mode === 'settings'}}">
+      <view class="section-name">数据管理</view>
+      <view class="group">
+        <button class="row" bindtap="open" data-mode="backup">
+          <view class="glyph protect"></view>备份与恢复
+          <text class="value {{remind?'attention':''}}">{{remind ? '建议备份' : last ? '已导出' : '未备份'}}</text><view class="arrow"></view>
+        </button>
+        <button class="row" bindtap="exportNotes"><view class="glyph send"></view>导出读书笔记<view class="arrow"></view></button>
+        <button class="row" bindtap="open" data-mode="storage"><view class="glyph disk"></view>存储空间<text class="value">{{cache.total}} 缓存</text><view class="arrow"></view></button>
+      </view>
+      <view class="hint">个人数据仅保存在本机。换机或删除小程序前，请先导出完整备份。</view>
+      <view class="section-name">通用</view>
+      <view class="group">
+        <button class="row" bindtap="appearance"><view class="glyph moon"></view>外观<text class="value">{{appearance}}</text><view class="arrow"></view></button>
+        <button class="row" bindtap="about"><view class="glyph info">i</view>关于知更助手<view class="arrow"></view></button>
+      </view>
+      <view class="version" wx:if="{{version}}">知更助手 {{version}}</view>
+    </block>
+    <block wx:elif="{{mode === 'backup'}}">
+      <view class="section-name">本机阅读数据</view>
+      <view class="group" wx:if="{{!failed}}">
+        <view class="row">收藏文章<text class="value">{{count.favorites}} 篇</text></view>
+        <view class="row">划线<text class="value">{{count.marks}} 条</text></view>
+        <view class="row">其中写有想法<text class="value">{{count.thoughts}} 条</text></view>
+        <view class="row">阅读记录<text class="value">{{count.positions}} 条</text></view>
+      </view>
+      <view class="hint attention" wx:else>无法完整读取本机数据，已暂停合并。请保留原数据并重启小程序。</view>
+      <view class="group" wx:if="{{failed && broken}}"><button class="row" bindtap="recoverCopy">恢复上一份本机笔记<view class="arrow"></view></button></view>
+      <view class="section-name">数据备份</view>
+      <view class="group">
+        <button class="row" disabled="{{failed}}" bindtap="exportBackup">导出完整备份<text class="value">JSON</text><view class="arrow"></view></button>
+        <button class="row" disabled="{{failed}}" bindtap="importBackup">从微信聊天恢复<view class="arrow"></view></button>
+      </view>
+      <view class="hint">{{last ? '上次导出于 '+last : '尚未导出过备份'}}</view>
+      <view class="hint">请将备份另存到安全位置，聊天文件可能过期。</view>
+      <view class="hint">备份含划线、想法、收藏、最近 200 条阅读记录和阅读设置，不含文章全文与图片。恢复时合并去重，优先保留本机记录。</view>
+    </block>
+    <block wx:else>
+      <view class="section-name">本机存储</view>
+      <view class="group">
+        <view class="row">个人阅读数据<text class="value">{{failed?'暂不可用':size}}</text></view>
+        <view class="row">文章与目录缓存<text class="value">{{cache.content}}</text></view>
+        <view class="row">封面缓存<text class="value">{{cache.images}}</text></view>
+      </view>
+      <view class="hint">个人数据为有效内容估算值，不含系统占用和保护副本。</view>
+      <view class="group separate"><button class="row clear" bindtap="clear" disabled="{{!cache.canClear}}">清理阅读缓存</button></view>
+      <view class="hint">不会删除收藏、笔记、阅读记录和偏好。下次打开文章时可能需要联网。</view>
+    </block>
+  </view>
+</view>

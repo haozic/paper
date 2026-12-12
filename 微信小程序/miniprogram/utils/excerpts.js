@@ -1,12 +1,4 @@
-const KEY = 'reader_excerpts';
-function all() {
-  const value = wx.getStorageSync(KEY);
-  return Array.isArray(value) ? value.filter(item => item && item.id && item.url && item.text) : [];
-}
-function write(items) {
-  try { wx.setStorageSync(KEY, items); return true; }
-  catch (err) { wx.showToast({ title: '本机保存失败，请重试', icon: 'none' }); return false; }
-}
+const {all, write} = require('./notebook.js');
 function visible(block) {
   if (!block || block.image || /font-size:\.85em|<img\b/.test(block.html)) return '';
   return block.html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();

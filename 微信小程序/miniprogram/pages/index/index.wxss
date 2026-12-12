@@ -1,3 +1,6 @@
+.theme-dark .heading-action image { filter:brightness(2.4); }
+.settings-button { position:relative; }
+.backup-dot { position:absolute; top:9px; right:9px; width:7px; height:7px; background:#dc423a; border-radius:50%; box-shadow:0 0 0 1px var(--card); }
 .home-body { padding: 20px 20px 18px; }
 
 /* 继续阅读：网页 .home-resume */
