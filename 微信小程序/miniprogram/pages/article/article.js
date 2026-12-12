@@ -202,7 +202,7 @@ Page({
   buildBodyStyle(s) {
     const widthOpt = WIDTHS.filter((w) => w.v === s.width)[0] || WIDTHS[1];
     const paper = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
-    const color = isDark(s.theme) ? '#e4e1da' : paper.text;
+    const color = isDark(s.theme) ? '#c6c2ba' : paper.text;
     return 'color:' + color + ';font-size:' + s.fontSize + 'px;line-height:' + s.lineHeight + ';padding-left:' +
       widthOpt.pad + ';padding-right:' + widthOpt.pad + ';--reader-size:' + s.fontSize + 'px;';
   },
@@ -889,7 +889,7 @@ Page({
     });
   },
 
-  toggleFonts() { this.setData({showFonts:!this.data.showFonts}); },
+  toggleFonts() { this.setData({showFonts:!this.data.showFonts,fontOptions:fonts.inventory()}); },
   chooseFont(e) { return this.requestFont(e.currentTarget.dataset.id,true); },
 
   async requestFont(id, manual) {
@@ -904,6 +904,7 @@ Page({
       if (manual) wx.showToast({title:'字体加载失败，请重试',icon:'none'});
       return;
     }
+    if (!this.closed) this.setData({fontOptions:fonts.inventory()});
     if (this.closed || token !== this.fontRequest) return;
     if (manual) store.saveReadingSettings({fontFace:font.id});
     if (this.data.selection) {

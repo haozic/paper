@@ -3,7 +3,6 @@
     <text class="page-heading-title">{{magName}}</text>
     <view class="heading-actions">
       <view class="heading-action" bindtap="goSearch" aria-role="button" aria-label="搜索文章"><image src="/assets/icons/search-gray.png" mode="aspectFit"></image></view>
-      <view class="heading-action" bindtap="goAbout" aria-role="button" aria-label="关于"><image src="/assets/icons/info-gray.png" mode="aspectFit"></image></view>
     </view>
   </view>
 

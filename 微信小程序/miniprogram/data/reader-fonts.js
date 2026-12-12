@@ -1,1 +1,1 @@
-module.exports = [{"id": "serif", "name": "思源宋体", "family": "ZhigengSerif", "file": "serif.woff?v=1d650f303c4e", "size": "1.4 MB"}, {"id": "kai", "name": "霞鹜文楷", "family": "ZhigengKai", "file": "kai.woff?v=c164b3cb8d21", "size": "1.6 MB"}];
+module.exports = [{"id": "serif", "name": "思源宋体", "family": "ZhigengSerif", "file": "serif.woff?v=1d650f303c4e", "bytes": 1428368, "size": "1.4 MB"}, {"id": "kai", "name": "霞鹜文楷", "family": "ZhigengKai", "file": "kai.woff?v=c164b3cb8d21", "bytes": 1725560, "size": "1.6 MB"}];

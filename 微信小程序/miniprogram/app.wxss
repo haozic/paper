@@ -64,9 +64,9 @@ button, input, textarea {
   --bg: #191c22;
   --bg-2: #252a33;
   --card: #2b3039;
-  --text: #f2f3f5;
-  --text-2: #c6cad3;
-  --text-3: #a4aab5;
+  --text: #c8cbd0;
+  --text-2: #b5b9c1;
+  --text-3: #a1a7b1;
   --border: #404650;
   --border-2: #565c67;
   --glass: rgba(43,48,57,.83);
@@ -79,9 +79,9 @@ button, input, textarea {
   --shadow-md: 0 10rpx 32rpx rgba(0, 0, 0, .4);
 
   --paper-bg: #191c22;
-  --paper-text: #f2f3f5;
-  --paper-text-2: #c6cad3;
-  --paper-text-3: #a4aab5;
+  --paper-text: #c8cbd0;
+  --paper-text-2: #b5b9c1;
+  --paper-text-3: #a1a7b1;
   --paper-border: #404650;
 }
 
@@ -280,6 +280,7 @@ button, input, textarea {
 }
 .heading-action image { width: 19px; height: 19px; }
 .heading-action:active image { opacity: .55; }
+.theme-dark .heading-action image { filter:brightness(1.95); }
 
 .swipe-row { position: relative; overflow: hidden; }
 .swipe-face { position: relative; background: var(--card); transition-property: transform; transition-timing-function: ease-out; }

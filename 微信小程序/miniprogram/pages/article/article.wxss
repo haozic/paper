@@ -246,7 +246,7 @@
 .find-bar button[disabled] { opacity: .35; }
 .find-bar button::after { border: 0; }
 
-.article-root.theme-dark { --paper-bg: #191c22; --paper-text: #e4e1da; --paper-text-2: #c4c1ba; }
+.article-root.theme-dark { --paper-bg: #191c22; --paper-text: #c6c2ba; --paper-text-2: #b4b1aa; }
 .article-root.theme-dark .asp-action,
 .article-root.theme-dark .dock-item:active,
 .article-root.theme-dark .reading-issue-item:active,

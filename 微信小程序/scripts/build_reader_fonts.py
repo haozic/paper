@@ -72,7 +72,7 @@ def build(src, chars):
         print(key, dest.stat().st_size, 'bytes, missing Han:', len(missing))
         version = hashlib.sha256(dest.read_bytes()).hexdigest()[:12]
         manifest.append(dict(id=key,name=label,family=family,file=dest.name+'?v='+version,
-                             size='%.1f MB'%(dest.stat().st_size/1048576)))
+                             bytes=dest.stat().st_size,size='%.1f MB'%(dest.stat().st_size/1048576)))
         # Real glyph outlines for local previews, without loading either full font.
         from fontTools.pens.svgPathPen import SVGPathPen
         from fontTools.pens.transformPen import TransformPen

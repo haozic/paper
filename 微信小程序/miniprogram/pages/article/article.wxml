@@ -162,6 +162,7 @@
             </view>
             <view wx:if="{{fontLoading === item.id}}" class="font-spinner" aria-label="加载中"></view>
             <text wx:elif="{{fontFace === item.id}}" class="font-check" aria-hidden="true">✓</text>
+            <text wx:elif="{{item.cached}}" class="font-size-hint" aria-label="已下载">✓ 已下载</text>
             <text wx:else class="font-size-hint">{{item.size ? item.size + ' ↓' : ''}}</text>
           </view>
         </view>

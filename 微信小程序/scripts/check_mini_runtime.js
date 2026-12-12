@@ -744,7 +744,7 @@ async function main() {
       return page.data.themeClass;
     };
     eq('M1 自动外观读取系统夜间', apply('auto', 'dark'), 'theme-dark');
-    ok('M2 夜间正文使用浅色文字', page.data.bodyStyle.includes('#e4e1da'));
+    ok('M2 夜间正文使用浅色文字', page.data.bodyStyle.includes('#c6c2ba'));
     eq('M3 自动外观恢复日间', apply('auto', 'light'), '');
     ok('M4 日间恢复原纸张', page.data.rootStyle.includes('#f3ecd7'));
     eq('M5 手动日间优先', apply('light', 'dark'), '');
