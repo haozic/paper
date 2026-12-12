@@ -7,7 +7,8 @@ const transfer = require('../../utils/transfer.js');
 const net = require('../../utils/net.js');
 const covers = require('../../utils/covers.js');
 const {formatBytes} = require('../../utils/format.js');
-const titles = {settings:'设置',backup:'备份与恢复',storage:'存储空间'};
+const reminders = require('../../utils/reminders.js');
+const titles = {settings:'设置',backup:'备份与恢复',storage:'存储空间',reminders:'新刊提醒'};
 const themes = {auto:'跟随系统',light:'白天',dark:'夜晚'};
 function storage() {
   const fs = wx.getFileSystemManager();
@@ -27,15 +28,39 @@ function storage() {
 Page({
   data:{title:'设置',mode:'settings',headingTop:24,headingRight:108,themeClass:'',version:'',last:'',count:{},cache:{}},
   onLoad(options = {}) {
-    const mode = ['backup','storage'].includes(options.mode) ? options.mode : 'settings';
+    const mode = ['backup','storage','reminders'].includes(options.mode) ? options.mode : 'settings';
     const version = wx.getAccountInfoSync ? (wx.getAccountInfoSync().miniProgram || {}).version : '';
     this.setData({...nav.metrics(),mode,title:titles[mode],version:version || ''});
   },
   onResize() { this.setData(nav.metrics()); },
-  onShow() { this.refresh(); },
+  onShow() {
+    this.refresh();
+    if (this.data.mode === 'reminders' && reminders.available && !this.data.busy) this.changeSubscription();
+  },
+  toggleBadge(e) {
+    reminders.set(e.currentTarget.dataset.mag,e.detail.value);
+    this.refresh();
+  },
+  async changeSubscription(e) {
+    if (this.data.busy || !reminders.available) return;
+    const mag = e && e.currentTarget.dataset.mag;
+    const action = !mag ? 'status' : this.data.pending.includes(mag) ? 'cancel' : 'subscribe';
+    this.setData({busy:true});
+    try {
+      const pending = await reminders.request(action,mag);
+      if (pending) this.setData({pending,subscribed:Object.fromEntries(pending.map(key=>[key,true])),unavailable:false});
+      else wx.showToast({title:'未获得订阅授权',icon:'none'});
+    } catch (_) {
+      this.setData({unavailable:true});
+      wx.showToast({title:'请重新查询订阅状态',icon:'none'});
+    } finally { this.setData({busy:false}); }
+  },
   refresh() {
     const appearance = store.getReadingSettings().theme;
     theme.syncPage(this,appearance);
+    const journals = reminders.list();
+    this.setData({journals,enabledCount:journals.filter(j=>j.enabled).length,canSubscribe:reminders.available});
+    if (this.data.mode === 'reminders') return;
     const status = notes.status();
     const last = backup.date(status.time,true);
     this.setData({appearance:themes[appearance],last,remind:status.remind,failed:false});

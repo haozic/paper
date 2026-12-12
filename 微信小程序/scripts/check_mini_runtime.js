@@ -596,6 +596,16 @@ async function main() {
     eq('J4 首页可使用下载后的路径', Object.keys(ready).length, 3);
     await covers.ensure();
     eq('J5 再次进入不重复下载', downloads, 3);
+    const previous = wx.getStorageSync('reader_issue_state');
+    const issues = require(path.join(MINI,'utils/issue-state.js'));
+    issues.update({qs:{latest:[2026,23],version:'one',cover:'newpic'}});
+    await Promise.all([covers.ensure(null,['qs']),covers.ensure(null,['qs'])]);
+    eq('首页与目录共用同一次新版图片下载',downloads,4);
+    ok('封面带内容版本',urls[3].endsWith('?v=newpic'));
+    issues.update({qs:{latest:[2026,23],version:'two',cover:'newpic'}});
+    await covers.ensure(null,['qs']);
+    eq('仅修订文章不重复下载封面',downloads,4);
+    wx.setStorageSync('reader_issue_state',previous || {});
     covers.clear();
     eq('J6 清除缓存后封面记录为空', Object.keys(covers.getCached()).length, 0);
   }
@@ -678,6 +688,14 @@ async function main() {
     catalog.onShow();
     eq('L12 从旧期原路返回', back, 1);
     ok('L13 返回保留旧年和旧期的展开状态', tree === catalog.data.years && tree[1].open && tree[1].issues[0].open);
+    catalog.setData({'years[0].open':false,'years[0].issues[0].open':false,'years[0].issues[0].sections':[]});
+    catalog.jumpLatest();
+    ok('点击宽屏封面展开最新期并填充文章',tree[0].open && tree[0].issues[0].open && tree[0].issues[0].sections.length);
+    catalog.onResize({size:{windowWidth:767}});
+    eq('窄屏目录隐藏封面',catalog.data.wide,false);
+    catalog.onResize({size:{windowWidth:1024}});
+    eq('宽屏目录显示封面',catalog.data.wide,true);
+    catalog.onUnload();
     global.getCurrentPages = () => [];
 
     const fav = loadPage('pages/favorites/favorites.js');
@@ -806,6 +824,11 @@ async function main() {
     eq('首次进入建立新刊基线', issues.update(manifest(1, 'a')).qs, false);
     eq('旧文订正不会误报新刊', issues.update(manifest(1, 'b')).qs, false);
     eq('新一期显示提示', issues.update(manifest(2, 'c')).qs, true);
+    const reminders=require(path.join(MINI,'utils/reminders.js'));
+    reminders.set('qs',false);
+    eq('本机关闭指定刊物的新刊标记',reminders.badges(issues.state()).qs,false);
+    reminders.set('qs',true);
+    eq('打开标记不丢失新刊状态',reminders.badges(issues.state()).qs,true);
     issues.visit('qs', 2026, 1);
     eq('浏览旧期保留提示', issues.state().qs.seen, 202601);
     issues.visit('qs', 2026, '2');

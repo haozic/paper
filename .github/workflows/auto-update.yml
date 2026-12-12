@@ -55,6 +55,7 @@ jobs:
           node --check speeches/speeches.js
           node --check sw.js
           node --test scripts/test_reading_progress.js
+          node --experimental-sqlite --test scripts/test_issue_reminders.mjs
           git diff --check
       - name: Commit and publish verified changes
         id: publish
@@ -86,3 +87,8 @@ jobs:
           UPDATE_MAIL_PASSWORD: ${{ secrets.UPDATE_MAIL_PASSWORD }}
           UPDATE_MAIL_TO: ${{ secrets.UPDATE_MAIL_TO }}
         run: python scripts/send_update_email.py --test
+      - name: Deliver pending new issue reminders after deployment
+        if: vars.ISSUE_REMINDERS_ENABLED == 'true' && inputs.test_email != true
+        env:
+          ISSUE_DISPATCH_KEY: ${{ secrets.ISSUE_DISPATCH_KEY }}
+        run: node scripts/dispatch_issues.mjs

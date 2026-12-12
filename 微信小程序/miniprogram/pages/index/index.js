@@ -5,6 +5,7 @@ const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
 const nav = require('../../utils/nav.js');
 const tabbar = require('../../utils/tabbar.js');
 const covers = require('../../utils/covers.js');
+const reminders = require('../../utils/reminders.js');
 
 /** 包内的目录骨架，作为离线兜底。 */
 const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
@@ -34,21 +35,21 @@ Page({
   async refreshIssues() {
     const issues = require('../../utils/issue-state.js');
     const saved = issues.state();
-    this.setData({ badges: Object.fromEntries(Object.keys(saved).map(k => [k, saved[k].number > saved[k].seen])) });
+    this.setData({ badges: reminders.badges(saved) });
     try {
       const result = await net.getJSON('data/reader/versions.json', { maxAgeMs: 60000 });
-      if (!result.stale) this.setData({ badges: issues.update(result.data) });
+      if (!result.stale) {
+        issues.update(result.data);
+        this.setData({ badges: reminders.badges(issues.state()) });
+        this.loadCovers();
+      }
     } catch (err) { /* 离线时使用上次状态 */ }
   },
 
   onShow() {
     const reminder = require('../../utils/notebook.js').status();
     this.setData({backupReminder:reminder.remind});
-    if (getApp().globalData.coversCleared) {
-      getApp().globalData.coversCleared = false;
-      this.covers = covers.getCached();
-      this.setData({magazines:this.data.magazines.map(m => ({...m,cover:this.covers[m.key] || ''}))});
-    }
+    getApp().globalData.coversCleared = false;
     this.refreshIssues();
     tabbar.sync(this, 0, true);
     this.loadResume();
@@ -66,12 +67,13 @@ Page({
   },
 
   loadCovers() {
-    if (this.coverPromise) return;
-    this.coverPromise = covers.ensure((key, path) => {
+    this.covers = covers.getCached();
+    this.setData({ magazines:this.data.magazines.map(m => ({...m,cover:this.covers[m.key] || ''})) });
+    return covers.ensure((key, path) => {
       this.covers[key] = path;
       this.setData({ magazines: this.data.magazines.map((m) =>
         m.key === key ? Object.assign({}, m, { cover: path }) : m) });
-    }).then(() => { this.coverPromise = null; }, () => { this.coverPromise = null; });
+    }).catch(() => {});
   },
 
   /**
@@ -150,6 +152,7 @@ Page({
    */
   onCoverError(e) {
     const key = e.currentTarget.dataset.mag;
+    if (this.covers[key] !== e.currentTarget.dataset.path) return;
     covers.invalidate(key);
     delete this.covers[key];
     const list = this.data.magazines.map((m) => (m.key === key ? Object.assign({}, m, { cover: '' }) : m));

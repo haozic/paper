@@ -204,7 +204,7 @@
         </view>
         <view class="asp-actions">
           <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
-          <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
+          <button class="asp-action asp-share" open-type="share" aria-label="分享"><view class="share-symbol" aria-hidden="true"><view></view></view><text>分享</text></button>
         </view>
         </block>
       </view>

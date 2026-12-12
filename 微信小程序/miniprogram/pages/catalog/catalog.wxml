@@ -7,7 +7,16 @@
     </view>
   </view>
 
-  <view class="page" style="--catalog-heading-height:{{headingTop + 44}}px;">
+  <view class="page catalog-layout" style="--catalog-heading-height:{{headingTop + 44}}px;">
+    <view wx:if="{{wide && years.length && years[0].issues.length}}" class="cover-rail" bindtap="jumpLatest" aria-role="button" aria-label="打开最新一期">
+      <view class="issue-cover">
+        <image wx:if="{{cover}}" src="{{cover}}" mode="aspectFit" binderror="coverFailed" data-path="{{cover}}"></image>
+        <text wx:else>{{magName}}</text>
+      </view>
+      <text class="cover-date">{{years[0].year}} 年第 {{years[0].issues[0].issue}} 期</text>
+      <text class="cover-count">共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>
+    </view>
+    <view class="catalog-main">
     <view wx:if="{{loading}}">
       <view wx:if="{{showLoadingHint}}" class="catalog-pending">
       <text class="state-title">目录加载中…</text>
@@ -23,7 +32,7 @@
 
     <view wx:else>
       <view class="cat-summary">
-        <text>共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>
+        <text wx:if="{{!wide}}">共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>
         <text wx:if="{{preview && stale}}" bindtap="reload"> · 重试完整目录</text>
         <text class="cat-summary-off" wx:elif="{{stale}}">（当前显示的是离线缓存）</text>
       </view>
@@ -62,6 +71,7 @@
           </view>
         </view>
       </view>
+    </view>
     </view>
   </view>
 </view>

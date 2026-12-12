@@ -14,13 +14,31 @@
         <button class="row" bindtap="exportNotes"><view class="glyph send"></view>导出读书笔记<view class="arrow"></view></button>
         <button class="row" bindtap="open" data-mode="storage"><view class="glyph disk"></view>存储空间<text class="value">{{cache.total}} 缓存</text><view class="arrow"></view></button>
       </view>
-      <view class="hint">个人数据仅保存在本机。换机或删除小程序前，请先导出完整备份。</view>
+      <view class="hint">笔记、收藏和阅读记录仅保存在本机。换机或删除小程序前，请先导出完整备份。</view>
       <view class="section-name">通用</view>
       <view class="group">
+        <button class="row" bindtap="open" data-mode="reminders"><view class="glyph bell"></view>新刊提醒<text class="value">{{enabledCount ? enabledCount + ' 本刊物' : '已关闭'}}</text><view class="arrow"></view></button>
         <button class="row" bindtap="appearance"><view class="glyph moon"></view>外观<text class="value">{{appearance}}</text><view class="arrow"></view></button>
         <button class="row" bindtap="about"><view class="glyph info">i</view>关于知更助手<view class="arrow"></view></button>
       </view>
       <view class="version" wx:if="{{version}}">知更助手 {{version}}</view>
+    </block>
+    <block wx:elif="{{mode === 'reminders'}}">
+      <view class="section-name">首页新刊标记</view>
+      <view class="group">
+        <view class="row" wx:for="{{journals}}" wx:key="key">{{item.name}}<switch class="reminder-switch" aria-label="{{item.name}}新刊标记" color="#34c759" checked="{{item.enabled}}" data-mag="{{item.key}}" bindchange="toggleBadge"/></view>
+      </view>
+      <view class="hint">打开首页时检查更新，在刊名旁显示「新一期」。仅在本机生效，不发送微信消息。</view>
+      <block wx:if="{{canSubscribe}}">
+        <view class="section-name">微信一次性提醒</view>
+        <view class="group">
+          <button class="row" wx:if="{{unavailable || !pending}}" disabled="{{busy}}" bindtap="changeSubscription">{{busy?'正在查询…':'重新查询订阅状态'}}</button>
+          <block wx:else>
+            <button class="row" wx:for="{{journals}}" wx:key="key" data-mag="{{item.key}}" disabled="{{busy}}" bindtap="changeSubscription">{{item.name}}<text class="value attention">{{subscribed[item.key]?'取消提醒':'提醒我下一期'}}</text></button>
+          </block>
+        </view>
+        <view class="hint">每次订阅只提醒下一期。服务端通过微信用户标识查询订阅，仅保存待提醒刊物和期次，取消或发送后删除。</view>
+      </block>
     </block>
     <block wx:elif="{{mode === 'backup'}}">
       <view class="section-name">本机阅读数据</view>

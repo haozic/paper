@@ -36,6 +36,8 @@ for (const mag of ['qs', 'hqwg', 'djyj']) {
   for (const file of fs.readdirSync(dir)) {
     if (/^[a-f0-9]{8}\.json$/.test(file) && !ids.has(file.slice(0,-5))) fs.unlinkSync(path.join(dir,file));
   }
-  versions[mag] = { latest: [latest.y, latest.i], version: digest.digest('hex').slice(0,16) };
+  const cover = fs.readFileSync(path.join(root,'..','assets','img','cover_'+mag+'.jpg'));
+  versions[mag] = { latest: [latest.y, latest.i], version: digest.digest('hex').slice(0,16),
+    cover:crypto.createHash('sha256').update(cover).digest('hex').slice(0,16) };
 }
 save(path.join(output,'versions.json'), JSON.stringify(versions));

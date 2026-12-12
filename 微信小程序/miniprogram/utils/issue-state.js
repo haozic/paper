@@ -10,7 +10,7 @@ function update(versions) {
     const seen = saved[mag] ? saved[mag].seen : number;
     const previous = saved[mag];
     const changedAt = previous && previous.version === version ? previous.changedAt || 0 : Date.now();
-    saved[mag] = { number, seen, version, changedAt };
+    saved[mag] = { number, seen, version, changedAt, cover:versions[mag].cover || '' };
     badges[mag] = number > seen;
   }
   wx.setStorageSync(KEY, saved);

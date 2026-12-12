@@ -22,6 +22,9 @@
 .glyph::before,.glyph::after { content:""; position:absolute; }
 .info { font-size:13px; font-weight:650; line-height:15px; text-align:center; }
 .moon { overflow:hidden; }
+.reminder-switch { margin-left:auto; transform:scale(.88); transform-origin:right center; }
+.bell { height:15px; width:16px; margin:0 14px 2px 1px; border-radius:9px 9px 4px 4px; }
+.bell::after { bottom:-5px; left:4px; width:5px; height:2px; background:currentColor; border-radius:0 0 3px 3px; }
 .moon::after { background:currentColor; width:50%; height:100%; left:0; }
 .disk { border-radius:5px; height:15px; }
 .disk::after { left:0; right:0; bottom:4px; border-top:1.5px solid; }

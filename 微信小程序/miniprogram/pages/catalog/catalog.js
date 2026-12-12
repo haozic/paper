@@ -5,6 +5,11 @@ const search = require('../../utils/search.js');
 const { MAGAZINES } = require('../../utils/config.js');
 const nav = require('../../utils/nav.js');
 const tabbar = require('../../utils/tabbar.js');
+const covers = require('../../utils/covers.js');
+function wideWindow(size) {
+  const info = size || (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync());
+  return info.windowWidth >= 768;
+}
 
 Page({
   data: {
@@ -30,13 +35,38 @@ Page({
     };
   },
 
-  onResize() {
-    this.setData(nav.metrics());
+  onResize(e) {
+    const wide = wideWindow(e && e.size);
+    const entering = wide && !this.data.wide;
+    this.setData({...nav.metrics(),wide});
+    if (entering) this.refreshCover();
+  },
+  refreshCover() {
+    const mag = this.data.mag;
+    if (!this.data.wide) return;
+    this.setData({cover:covers.getCached()[mag] || ''});
+    covers.ensure((key, path) => {
+      if (!this.closed && key === this.data.mag) this.setData({cover:path});
+    }, [mag]).catch(() => {});
+  },
+  coverFailed(e) {
+    if (this.data.cover !== e.currentTarget.dataset.path) return;
+    covers.invalidate(this.data.mag);
+    this.setData({cover:''});
+  },
+  jumpLatest() {
+    const year = this.data.years[0], issue = year && year.issues[0];
+    if (!issue) return;
+    const sections = this.sectionsByIssue.get(year.year+'-'+issue.issue);
+    require('../../utils/issue-state.js').visit(this.data.mag,year.year,issue.issue);
+    this.setData({'years[0].open':true,'years[0].issues[0].open':true,'years[0].issues[0].sections':sections || []});
+    wx.pageScrollTo({scrollTop:0,duration:220});
   },
 
   onLoad(query) {
+    this.edition = query && /^\d{6}$/.test(query.edition) ? Number(query.edition) : null;
     const settings = store.getReadingSettings();
-    this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics(16)));
+    this.setData(Object.assign({ wide:wideWindow(),themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics(16)));
     const app = getApp();
     const mag = (query && query.mag) || app.globalData.pendingMag || app.globalData.mag || 'qs';
     if (!Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) {
@@ -52,6 +82,7 @@ Page({
   },
 
   onShow() {
+    this.setData({wide:wideWindow()});
     tabbar.sync(this, 1, false);
     const app = getApp();
     const mag = app.globalData.pendingMag;
@@ -62,6 +93,7 @@ Page({
       return;
     }
     if (mag && mag !== this.data.mag) {
+      this.edition = null;
       this.setData({
         mag: mag,
         magName: MAGAZINES[mag].name,
@@ -71,6 +103,13 @@ Page({
       });
       wx.setNavigationBarTitle({ title: MAGAZINES[mag].name });
       this.loadCatalog(mag);
+    } else {
+      const head = this.data.years[0];
+      const known = require('../../utils/issue-state.js').state()[this.data.mag];
+      if (mag && head && head.issues.length && known && known.number > Number(head.year)*100 + Number(head.issues[0].issue)) {
+        this.edition = null;
+        this.loadCatalog(mag,true);
+      } else this.refreshCover();
     }
   },
 
@@ -83,6 +122,7 @@ Page({
     if (!conf) return;
     const requestId = (this.catalogRequest || 0) + 1;
     this.catalogRequest = requestId;
+    this.refreshCover();
     clearTimeout(this.loadingTimer);
     const snapshot = require('../../data/mini_catalog.js').mags.find(item => item.key === mag);
     const preview = snapshot && search.buildCatalog(snapshot.latestArticles);
@@ -104,11 +144,14 @@ Page({
       if (requestId !== this.catalogRequest) return;
       const cached = (!pack || !packs.matches(mag, pack)) && net.cachedCatalog(conf.metaUrl);
       if (!savedCatalog && (cached || pack)) this.displayCatalog(cached || pack.meta, false);
-      if (pack) {
-        const versions = await net.getJSON('data/reader/versions.json', {maxAgeMs:60000, forceRefresh});
+      if (pack || this.data.wide || this.edition) {
+        const versions = await net.getJSON('data/reader/versions.json', {maxAgeMs:60000, forceRefresh}).catch(() => null);
         if (requestId !== this.catalogRequest) return;
-        if (!versions.stale) require('../../utils/issue-state.js').update(versions.data);
-        if (!forceRefresh && packs.matches(mag, pack)) return;
+        if (versions && !versions.stale) {
+          require('../../utils/issue-state.js').update(versions.data);
+          this.refreshCover();
+        }
+        if (pack && !forceRefresh && packs.matches(mag, pack) && !this.edition) return;
       }
       const res = await net.getJSON(conf.metaUrl, { timeout: 30000, maxAgeMs: 300000, forceRefresh });
       if (requestId !== this.catalogRequest) return;
@@ -147,6 +190,17 @@ Page({
       // 期数是全部年份的期次总数，不是年份数
       let totalIssues = 0;
       years.forEach((y) => { totalIssues += y.issues.length; });
+      if (this.edition) {
+        const target = years.find(y => Number(y.year) === Math.floor(this.edition/100));
+        const issue = target && target.issues.find(i => i.issue === this.edition%100);
+        if (issue) {
+          years.forEach(y => {
+            y.open = y === target;
+            y.issues.forEach(i => { i.open = i === issue; });
+          });
+          issue.sections = this.sectionsByIssue.get(target.year+'-'+issue.issue);
+        }
+      }
       this.setData({
         preview: false,
         years: years,
@@ -158,6 +212,7 @@ Page({
   },
 
   onUnload() {
+    this.closed = true;
     clearTimeout(this.loadingTimer);
     this.catalogRequest++;
   },

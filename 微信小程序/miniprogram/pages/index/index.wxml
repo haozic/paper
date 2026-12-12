@@ -18,7 +18,7 @@
     <view class="magazine-grid">
       <view class="magazine-card" wx:for="{{magazines}}" wx:key="key" data-mag="{{item.key}}" bindtap="openMagazine">
         <view class="mag-cover">
-          <image wx:if="{{item.cover}}" class="mag-cover-img" src="{{item.cover}}" mode="aspectFit" data-mag="{{item.key}}" binderror="onCoverError"></image>
+          <image wx:if="{{item.cover}}" class="mag-cover-img" src="{{item.cover}}" mode="aspectFit" data-mag="{{item.key}}" data-path="{{item.cover}}" binderror="onCoverError"></image>
           <text wx:else class="mag-cover-fallback">{{item.name}}</text>
         </view>
         <view class="mag-info">
