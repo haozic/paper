@@ -477,7 +477,7 @@ Page({
     const items=Array.from(entries.values());
     const clicked=notes.find(c => !Array.isArray(ids) || ids.includes(c.id));
     const target='note-entry-'+items.findIndex(c=>c.id===clicked.id);
-    this.setData({viewedNotes:items,noteTarget:''},()=>this.setData({noteTarget:target}));
+    this.setData({viewedNotes:items,noteTarget:target});
   },
   closeMarks() { this.setData({viewedNotes:null}); },
   markMenu(e) {
