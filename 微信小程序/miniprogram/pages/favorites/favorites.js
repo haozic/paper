@@ -41,7 +41,11 @@ Page(Object.assign({}, swipe, {
       if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, mag:clip.mag, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
       groups.get(clip.url).items.push({...clip,canExpand:clip.text.length > 48 || /[\r\n]/.test(clip.text)});
     }
-    this.setData({groups:Array.from(groups.values()), noteCount:excerpts.length});
+    const groupList=Array.from(groups.values());
+    const noteFeed=[];
+    groupList.forEach(group=>group.items.forEach(clip=>noteFeed.push({...clip,source:group.source})));
+    noteFeed.sort((a,b)=>(b.ts || 0)-(a.ts || 0));
+    this.setData({groups:groupList,noteFeed,noteCount:excerpts.length});
     const list = store.getFavorites().map((f) => ({
       count: counts.get(f.url) || 0, url: f.url,
       t: f.t || '（无标题）',

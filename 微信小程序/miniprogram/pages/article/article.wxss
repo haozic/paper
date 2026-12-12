@@ -309,7 +309,7 @@
 .mark-head { font-size:16px; font-weight:600; }
 .mark-sheet button { width:44px; height:40px; line-height:36px; margin:0 -6px 0 0; padding:0; background:transparent; color:var(--text-3); font-size:21px; }
 .mark-sheet button::after { border:none; }
-.mark-scroll { max-height:50vh; }
+.mark-scroll { height:50vh; }
 .mark-entry { padding:0 0 12px; }
 .mark-entry + .mark-entry { border-top:1rpx solid var(--border); padding-top:4px; }
 .mark-entry-head { height:32px; }

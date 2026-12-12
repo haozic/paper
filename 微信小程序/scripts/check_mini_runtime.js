@@ -1034,6 +1034,7 @@ async function main() {
     const first={id:'a',text:'第一条',start:0}, second={id:'b',text:'第二条',start:0};
     reader.notesByParagraph={0:[first],1:[first],2:[second]};
     reader.viewMarks({currentTarget:{dataset:{index:2,ids:['b']}}});
+    eq('点击后段笔记定位对应条目',reader.data.noteTarget,'note-entry-1');
     eq('点击后段笔记展示本篇全部且跨段不重复',JSON.stringify(reader.data.viewedNotes.map(c=>c.id)),JSON.stringify(['a','b']));
   }
 

@@ -1,9 +1,10 @@
 <page-meta page-style="{{editor ? 'overflow:hidden;' : ''}}"></page-meta>
 <view class="app-root {{themeClass}}">
+  <view class="favorites-header">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
     <text class="page-heading-title">收藏</text>
   </view>
-  <view class="page favorites-page">
+  <view class="favorites-controls">
     <view class="fav-tabs">
       <button class="{{tab === 'articles' ? 'selected' : ''}}" data-tab="articles" bindtap="switchView">文章 {{favorites.length}}</button>
       <button class="{{tab === 'excerpts' ? 'selected' : ''}}" data-tab="excerpts" bindtap="switchView">读书笔记 {{noteCount}}</button>
@@ -11,6 +12,8 @@
     <view class="library-search" wx:if="{{tab === 'articles' ? favorites.length : noteCount}}">
       <image src="/assets/icons/search-gray.png"/><input placeholder="{{tab === 'articles' ? '搜篇名、作者或刊物' : '搜划线、想法或篇名'}}" value="{{noteQuery}}" bindinput="searchNotes" confirm-type="search"/>
     </view>
+  </view></view>
+  <view class="page favorites-page">
     <block wx:if="{{tab === 'articles'}}">
     <view class="fav-head" wx:if="{{favorites.length}}">
       <text class="fav-count">{{noteQuery ? "找到" : "已收藏"}} {{visibleArticles.length}} 篇</text>
@@ -51,31 +54,19 @@
       <view wx:if="{{!excerpts.length}}" class="state">长按正文划线或写想法，就能在这里找到。</view>
       <view wx:elif="{{!groups.length}}" class="state">没有匹配的笔记</view>
       <view wx:else class="notebook-list">
-      <view class="note-group" wx:for="{{groups}}" wx:key="url" wx:for-item="group">
-        <view class="group-header">
-          <view class="group-label" data-url="{{group.url}}" data-mag="{{group.mag}}" bindtap="openArticle" aria-role="button" hover-class="row-pressed">
-            <text class="note-heading">{{group.title}}</text>
-          </view>
-          <view class="group-meta"><text class="note-source">{{group.source}}</text>
-          <button wx:if="{{!noteQuery && !filterUrl}}" class="group-toggle" data-url="{{group.url}}" bindtap="toggleGroup">{{openGroup === group.url ? '收起' : group.items.length + ' 条笔记'}}</button></view>
-        </view>
-        <view wx:if="{{!(openGroup === group.url || noteQuery || filterUrl)}}" class="note-preview" data-id="{{group.items[0].id}}" bindtap="openClip" hover-class="row-pressed">
-          <view class="excerpt-label">原文摘录</view>
-          <text class="clip-text preview-text">{{group.items[0].text}}</text>
-          <view wx:if="{{group.items[0].note}}" class="my-thought"><text class="thought-label">我的想法</text><text class="thought-preview">{{group.items[0].note}}</text></view>
-        </view>
-        <block wx:if="{{openGroup === group.url || noteQuery || filterUrl}}">
-        <view class="swipe-row" wx:for="{{group.items}}" wx:key="id">
+        <view class="swipe-row note-post" wx:for="{{noteFeed}}" wx:key="id">
           <button wx:if="{{swipeKey === item.id || dragKey === item.id}}" class="swipe-delete" data-id="{{item.id}}" catchtap="removeClip">删除</button>
-          <view class="swipe-face result-item" data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px)">
-            <view class="excerpt-heading"><text class="excerpt-label">原文摘录</text><button class="note-more" data-id="{{item.id}}" bindtap="clipMenu" aria-label="笔记操作">···</button></view>
-            <view data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu"><text class="clip-text {{expanded === item.id ? 'expanded' : ''}}">{{item.text}}</text><view wx:if="{{item.note}}" class="my-thought"><text class="thought-label">我的想法</text><text>{{item.note}}</text></view>
-              </view>
-            <view class="clip-tools" wx:if="{{item.canExpand}}"><text data-id="{{item.id}}" bindtap="expandClip">{{expanded === item.id ? '收起' : '展开'}}</text></view>
+          <view class="swipe-face post-body" data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px)">
+            <view class="excerpt-heading"><text class="excerpt-label">{{item.note ? '我的想法' : '划线摘录'}}</text><button class="note-more" data-id="{{item.id}}" bindtap="clipMenu" aria-label="笔记操作">···</button></view>
+            <view data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">
+              <text wx:if="{{item.note}}" class="post-thought">{{item.note}}</text>
+              <text class="clip-text {{expanded === item.id ? 'expanded' : ''}}">{{item.text}}</text>
+            </view>
+            <view class="post-source" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle" hover-class="row-pressed"><text class="post-title">{{item.t}}</text><text class="note-source">{{item.source}}</text></view>
+            <view class="clip-tools" wx:if="{{item.canExpand}}"><text data-id="{{item.id}}" bindtap="expandClip">{{expanded === item.id ? '收起摘录' : '展开摘录'}}</text></view>
           </view>
         </view>
-        </block>
-      </view></view>
+      </view>
     </block>
     <view wx:if="{{undo}}" class="undo-bar">已取消 <text bindtap="restore">撤销</text></view>
   </view>

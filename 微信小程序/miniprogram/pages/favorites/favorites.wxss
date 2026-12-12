@@ -54,3 +54,14 @@
   .fav-tabs,.library-search,.article-list,.notebook-list,.undo-bar { backdrop-filter:blur(20px) saturate(135%); -webkit-backdrop-filter:blur(20px) saturate(135%); }
   .article-list .swipe-face { background:var(--glass); }
 }
+
+.favorites-header { position:sticky; top:0; z-index:20; background:var(--bg); }
+.favorites-header .page-heading-sticky { position:static; background:transparent; }
+.favorites-controls { padding:4px 16px 10px; }
+.favorites-page { padding-top:0; }
+.note-post + .note-post { border-top:1rpx solid var(--border); }
+.post-body { padding:8px 15px 12px; }
+.post-thought { display:block; margin:0 0 10px; font-size:16px; line-height:1.6; color:var(--text); white-space:pre-wrap; }
+.post-source { margin-top:8px; }
+.post-title { display:block; font-size:13px; line-height:1.5; color:var(--text-2); }
+.post-source .note-source { margin-top:2px; font-size:11px; }

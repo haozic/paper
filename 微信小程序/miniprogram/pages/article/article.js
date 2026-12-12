@@ -474,7 +474,10 @@ Page({
         if (!entries.has(c.id)) entries.set(c.id,c);
       });
     });
-    this.setData({viewedNotes:Array.from(entries.values())});
+    const items=Array.from(entries.values());
+    const clicked=notes.find(c => !Array.isArray(ids) || ids.includes(c.id));
+    const target='note-entry-'+items.findIndex(c=>c.id===clicked.id);
+    this.setData({viewedNotes:items,noteTarget:''},()=>this.setData({noteTarget:target}));
   },
   closeMarks() { this.setData({viewedNotes:null}); },
   markMenu(e) {
