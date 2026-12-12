@@ -466,8 +466,15 @@ Page({
     if (this.data.selection) return this.dismissSelection();
     const {index,ids} = e.currentTarget.dataset;
     const notes = (this.notesByParagraph || {})[index] || [];
-    const items = Array.isArray(ids) ? notes.filter(c => ids.includes(c.id)) : notes;
-    if (items && items.length) this.setData({viewedNotes:items});
+    if (!notes.some(c => !Array.isArray(ids) || ids.includes(c.id))) return;
+    // 跨段划线只展示一次，按文章中的首次出现位置排列。
+    const entries = new Map();
+    Object.keys(this.notesByParagraph || {}).map(Number).sort((a,b)=>a-b).forEach(i => {
+      this.notesByParagraph[i].slice().sort((a,b)=>(a.start || 0)-(b.start || 0)).forEach(c => {
+        if (!entries.has(c.id)) entries.set(c.id,c);
+      });
+    });
+    this.setData({viewedNotes:Array.from(entries.values())});
   },
   closeMarks() { this.setData({viewedNotes:null}); },
   markMenu(e) {

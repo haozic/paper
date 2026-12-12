@@ -8,7 +8,7 @@ function write(items) {
   catch (err) { wx.showToast({ title: '本机保存失败，请重试', icon: 'none' }); return false; }
 }
 function visible(block) {
-  if (!block || block.image || /class="md-(?:sub)?heading"|font-size:\.85em|<img\b/.test(block.html)) return '';
+  if (!block || block.image || /font-size:\.85em|<img\b/.test(block.html)) return '';
   return block.html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
 }
 function locate(item, blocks) {
@@ -41,7 +41,7 @@ function underline(html, clips) {
   });
 }
 function interactiveParagraph(block, notes) {
-  const match = /^<p style="([^"]*)">([\s\S]*)<\/p>$/.exec(block.html);
+  const match = /^<p(?: class="[^"]*")? style="([^"]*)">([\s\S]*)<\/p>$/.exec(block.html);
   if (!match || /<(?!\/?(?:strong|em)>)/.test(match[2])) return null;
   const runs = [];
   let offset = 0, bold = false, italic = false;

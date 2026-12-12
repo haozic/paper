@@ -1024,6 +1024,19 @@ async function main() {
     } finally {global.Component=previousComponent;wx.showModal=previousModal;}
   }
 
+  {
+    const clips=require(path.join(MINI,'utils/excerpts.js'));
+    const heading={id:1,html:'<p class="md-heading" style="font-size:1em;color:#8b0000;text-align:center;font-weight:700;">正文一级标题</p>'};
+    eq('正文标题允许划线',clips.visible(heading),'正文一级标题');
+    const model=clips.selectionBlocks([heading]);
+    ok('标题选区保留居中、红色与粗体',model.paragraphs.p1.style.includes('text-align:center') && model.paragraphs.p1.style.includes('#8b0000') && model.paragraphs.p1.style.includes('700'));
+    const reader=loadPage('pages/article/article.js');
+    const first={id:'a',text:'第一条',start:0}, second={id:'b',text:'第二条',start:0};
+    reader.notesByParagraph={0:[first],1:[first],2:[second]};
+    reader.viewMarks({currentTarget:{dataset:{index:2,ids:['b']}}});
+    eq('点击后段笔记展示本篇全部且跨段不重复',JSON.stringify(reader.data.viewedNotes.map(c=>c.id)),JSON.stringify(['a','b']));
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
