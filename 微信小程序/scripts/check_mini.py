@@ -45,9 +45,9 @@ MAG_ORDER = ['qs', 'hqwg', 'djyj']
 FORBIDDEN = ['qz', 'speeches']
 
 # 计入包体的后缀
-PACKAGE_SUFFIX = ('.js', '.json', '.wxml', '.wxss', '.png', '.jpg', '.jpeg', '.webp')
+PACKAGE_SUFFIX = ('.js', '.json', '.wxml', '.wxss', '.png', '.jpg', '.jpeg', '.svg', '.webp')
 PACKAGE_LIMIT = 2 * 1024 * 1024
-MEDIA_SUFFIX = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp3', '.wav', '.m4a', '.aac')
+MEDIA_SUFFIX = ('.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.mp3', '.wav', '.m4a', '.aac')
 MEDIA_LIMIT = 200 * 1024
 
 

@@ -1003,7 +1003,7 @@ async function main() {
     page.setData({resume:{title:'私人记录'},url:'',article:{}});
     const card = page.onShareAppMessage({from:'menu'});
     eq(name+' 菜单分享进入首页',card.path,'/pages/index/index');
-    ok(name+' 使用固定配图且不传个人信息',card.title==='知更助手' && card.imageUrl==='/assets/share/home.jpg' &&
+    ok(name+' 使用固定配图且不传个人信息',card.title==='读三刊，查往期，记想法' && card.imageUrl==='/assets/share/home.jpg' &&
       fs.existsSync(path.join(MINI,card.imageUrl)) && !JSON.stringify(card).includes('私人记录'));
   }
   for (const mag of ['qs', 'hqwg', 'djyj']) {
