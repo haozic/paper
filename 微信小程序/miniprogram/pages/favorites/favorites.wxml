@@ -53,9 +53,10 @@
       <view class="note-group" wx:for="{{groups}}" wx:key="url" wx:for-item="group">
         <view class="group-header">
           <view class="group-label" data-url="{{group.url}}" data-mag="{{group.mag}}" bindtap="openArticle" aria-role="button" hover-class="row-pressed">
-            <text class="note-heading">{{group.title}}</text><text class="note-source">{{group.source}}</text>
+            <text class="note-heading">{{group.title}}</text>
           </view>
-          <button wx:if="{{!noteQuery && !filterUrl}}" class="group-toggle" data-url="{{group.url}}" bindtap="toggleGroup">{{openGroup === group.url ? '收起' : group.items.length + ' 条笔记'}}</button>
+          <view class="group-meta"><text class="note-source">{{group.source}}</text>
+          <button wx:if="{{!noteQuery && !filterUrl}}" class="group-toggle" data-url="{{group.url}}" bindtap="toggleGroup">{{openGroup === group.url ? '收起' : group.items.length + ' 条笔记'}}</button></view>
         </view>
         <view wx:if="{{!(openGroup === group.url || noteQuery || filterUrl)}}" class="note-preview" data-id="{{group.items[0].id}}" bindtap="openClip" hover-class="row-pressed">{{group.items[0].note || group.items[0].text}}</view>
         <block wx:if="{{openGroup === group.url || noteQuery || filterUrl}}">
