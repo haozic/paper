@@ -39,6 +39,11 @@
         </view>
         <view class="hint">每次订阅只提醒下一期。点击管理后通过微信登录查询。订阅时保存微信用户标识、刊物、期次和模板信息，取消或确认送达后删除。</view>
       </block>
+      <block wx:if="{{canTest}}">
+        <view class="section-name">微信真机测试</view>
+        <view class="group"><button class="row" disabled="{{busy}}" bindtap="testReminder">给自己发送一条测试提醒</button></view>
+        <view class="hint">同意后立即发送《求是》本期目录，消耗一次授权。微信弹窗将显示「每日推壁纸更新通知」。</view>
+      </block>
     </block>
     <block wx:elif="{{mode === 'backup'}}">
       <view class="section-name">本机阅读数据</view>

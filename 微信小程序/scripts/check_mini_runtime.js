@@ -340,7 +340,7 @@ async function main() {
     await page.loadCatalog('djyj');
     eq('D9 党建研究篇数（目录文件在 data 根）', page.data.totalArticles, 1773);
     await page.loadCatalog('hqwg');
-    eq('D10 红旗文稿篇数', page.data.totalArticles, 2289);
+    eq('D10 红旗文稿篇数', page.data.totalArticles, require('../../data/counts.json').hqwg.articles);
 
     // 目录头部「共 N 篇 · M 期」的 M 必须是全部期次总数，不是年份数；
     // 每个年份标题上的「X 期」也必须来自该年自己的期数。
@@ -350,7 +350,7 @@ async function main() {
     const yearCountsOk = page.data.years.every((y) => y.issueCount === y.issues.length);
     eq('D13 每个年份都带正确的期数', yearCountsOk, true);
     await page.loadCatalog('hqwg');
-    eq('D14 红旗文稿期数', page.data.totalIssues, 166);
+    eq('D14 红旗文稿期数', page.data.totalIssues, require('../../data/counts.json').hqwg.issues);
     await page.loadCatalog('djyj');
     eq('D15 党建研究期数', page.data.totalIssues, 72);
   }
@@ -359,7 +359,7 @@ async function main() {
   console.log('\n[E] 检索内核');
   {
     const index = await search.loadIndex();
-    eq('E1 索引行数（三刊）', index.rows.length, 7529);
+    eq('E1 索引行数（三刊）', index.rows.length, ['qs','hqwg','djyj'].reduce((sum,key)=>sum+require('../../data/counts.json')[key].articles,0));
     const magSet = Array.from(new Set(index.rows.map((r) => r[0])));
     eq('E2 索引只含三刊', magSet.join(','), 'qs,hqwg,djyj');
 

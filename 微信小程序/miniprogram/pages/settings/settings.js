@@ -41,6 +41,16 @@ Page({
     reminders.set(e.currentTarget.dataset.mag,e.detail.value);
     this.refresh();
   },
+  async testReminder() {
+    if (this.data.busy) return;
+    this.setData({busy:true});
+    try {
+      await reminders.selftest();
+      wx.showModal({title:'微信已接受发送请求',content:'请到微信「服务通知」查看，点开消息检查是否进入《求是》本期目录。',showCancel:false});
+    } catch (e) {
+      wx.showModal({title:'测试未完成',content:e.message || e.errMsg || '请检查网络及订阅权限',showCancel:false});
+    } finally { this.setData({busy:false}); }
+  },
   async changeSubscription(e) {
     if (this.data.busy || !reminders.available) return;
     const mag = e && e.currentTarget.dataset.mag;
@@ -70,6 +80,7 @@ Page({
     const appearance = store.getReadingSettings().theme;
     theme.syncPage(this,appearance);
     const journals = reminders.list();
+    if (this.data.mode==='reminders') this.setData({canTest:['develop','trial'].includes(reminders.version())});
     this.setData({journals,enabledCount:journals.filter(j=>j.enabled).length,canSubscribe:reminders.available});
     if (this.data.mode === 'reminders') return;
     const status = notes.status();

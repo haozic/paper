@@ -64,6 +64,18 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   assert.deepEqual(await (await call('cancel')).json(),{pending:['qs'],processing:['qs']});
   await call('dispatch');
   assert.equal(out.length,4);
+  env.ISSUE_ENABLED='false';
+  env.ISSUE_SELFTEST='true';
+  const self=()=>onRequestPost({env,request:new Request('https://example.org/issue-reminders',{method:'POST',
+    body:JSON.stringify({action:'selftest',mag:'qs',code:'test',template:'sample',version:'trial',touser:'someone-else'})})});
+  errorCode=0;
+  assert.deepEqual(await (await self()).json(),{sent:true});
+  assert.equal(out.at(-1).touser,'user');
+  assert.equal(out.at(-1).miniprogram_state,'trial');
+  assert.match(out.at(-1).data.thing1.value,/测试/);
+  errorCode=43101;
+  assert.deepEqual(await (await self()).json(),{step:'发送',code:43101});
+  env.ISSUE_ENABLED='true';
   env.ISSUE_FIELDS='{"thing1":"magazine","date2":"issue"}';
   assert.equal((await call('dispatch')).status,503);
 });

@@ -65,28 +65,42 @@ async function dispatch(env,versions,fields) {
 
 export async function onRequestPost({request,env}) {
   if (!env.REMINDERS || !env.WX_APP_ID || !env.WX_APP_SECRET || !env.ISSUE_TEMPLATE ||
-      !env.ISSUE_FIELDS || !env.ISSUE_DISPATCH_KEY || env.ISSUE_ENABLED!=='true') return reply({disabled:true},503);
+      !env.ISSUE_FIELDS || !env.ISSUE_DISPATCH_KEY) return reply({disabled:true},503);
   try {
+    const body=await request.json();
+    const {action,mag,code}=body;
+    if (action==='selftest' ? env.ISSUE_SELFTEST!=='true' : env.ISSUE_ENABLED!=='true') return reply({disabled:true},503);
     const fields=JSON.parse(env.ISSUE_FIELDS);
     if (!Object.values(fields).includes('issue') || !Object.values(fields).includes('magazine') ||
       new Set(Object.values(fields)).size !== Object.keys(fields).length ||
       Object.entries(fields).some(([key,v])=>v==='time' ? !/^date[1-9]\d*$/.test(key) :
         !(/^thing[1-9]\d*$/.test(key) && ['magazine','issue'].includes(v)))) return reply({disabled:true},503);
-    const body=await request.json();
-    const {action,mag,code}=body;
     if (action==='dispatch') {
       if (request.headers.get('Authorization')!=='Bearer '+env.ISSUE_DISPATCH_KEY) return reply({},403);
-    } else if (!['subscribe','cancel','status'].includes(action) || body.template!==env.ISSUE_TEMPLATE ||
+    } else if (!['selftest','subscribe','cancel','status'].includes(action) || body.template!==env.ISSUE_TEMPLATE ||
       (action!=='status' && !Object.hasOwn(names,mag)) || typeof code!=='string' || !code || code.length>256) return reply({},400);
     const url=new URL('/data/reader/versions.json',request.url);
-    const versions=['dispatch','subscribe'].includes(action) ? await (await env.ASSETS.fetch(url)).json() : null;
+    const versions=['dispatch','subscribe','selftest'].includes(action) ? await (await env.ASSETS.fetch(url)).json() : null;
     if (action==='dispatch') {
       if (!Object.keys(names).every(k=>issue(versions,k).serial===body.latest[k])) return reply({waiting:true},409);
       return await dispatch(env,versions,fields);
     }
     const params=new URLSearchParams({appid:env.WX_APP_ID,secret:env.WX_APP_SECRET,js_code:code,grant_type:'authorization_code'});
-    const {openid}=await wechat('sns/jscode2session?'+params);
-    if (!openid) return reply({},401);
+    const login=await wechat('sns/jscode2session?'+params);
+    const openid=login.openid;
+    if (!openid) return reply({step:'登录',code:login.errcode},401);
+    if (action==='selftest') {
+      const token=await wechat('cgi-bin/stable_token',{grant_type:'client_credential',appid:env.WX_APP_ID,secret:env.WX_APP_SECRET});
+      if (!token.access_token) return reply({step:'接口凭证',code:token.errcode},502);
+      const data=messageData(versions,mag,fields);
+      const key=Object.keys(fields).find(k=>fields[k]==='issue');
+      data[key].value='测试 · '+issue(versions,mag).title;
+      const result=await wechat('cgi-bin/message/subscribe/send?access_token='+encodeURIComponent(token.access_token),{
+        touser:openid,template_id:env.ISSUE_TEMPLATE,data,page:'pages/catalog/catalog?mag='+mag+'&edition='+issue(versions,mag).serial,
+        miniprogram_state:body.version==='trial'?'trial':'developer'
+      });
+      return result.errcode===0 ? reply({sent:true}) : reply({step:'发送',code:result.errcode},502);
+    }
     const db=env.REMINDERS, template=env.ISSUE_TEMPLATE;
     if (action==='subscribe') {
       await db.prepare('INSERT OR IGNORE INTO issue_reminders(openid,mag,template,baseline) VALUES(?,?,?,?)')
