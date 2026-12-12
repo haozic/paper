@@ -31,3 +31,8 @@
 .send { border-top:0; border-radius:0 0 4px 4px; height:10px; margin-top:7px; }
 .send::before { height:12px; left:7px; top:-7px; border-left:1.6px solid; }
 .send::after { width:7px; height:7px; top:-7px; left:3.5px; border-top:1.6px solid; border-left:1.6px solid; transform:rotate(45deg); }
+
+@media (min-width:680px) {
+  .app-root { --column:340px; }
+  .preferences { max-width:736px; padding:24px 28px 56px; }
+}

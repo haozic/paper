@@ -1,5 +1,6 @@
 {
   "darkmode": true,
+  "resizable": true,
   "themeLocation": "theme.json",
   "pages": [
     "pages/index/index",
@@ -16,6 +17,7 @@
     {"root":"packs/djyj", "pages":[]}
   ],
   "window": {
+    "pageOrientation": "auto",
     "backgroundTextStyle": "@loading",
     "navigationBarBackgroundColor": "@surface",
     "navigationBarTitleText": "知更助手",

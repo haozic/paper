@@ -47,3 +47,21 @@
   .magazine-grid { gap: 20px; }
 }
 .new-issue { margin-left:6px; font-size:11px; font-weight:500; color:var(--primary); }
+
+@media (min-width:680px) {
+  .app-root { --column:540px; }
+  .home-body { padding:clamp(24px,5vh,72px) 32px 100px; }
+  .home-resume { max-width:580px; margin-bottom:clamp(24px,5vh,56px); padding:14px 20px; }
+  .home-resume-title { font-size:16px; }
+  .home-resume-label,.home-resume-progress,.mag-meta { font-size:14px; }
+  .magazine-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:1080px; margin:0 auto; gap:clamp(24px,4vw,56px); align-items:start; }
+  .magazine-card { max-width:330px; justify-self:center; cursor:pointer; }
+  .mag-info { padding-top:20px; }
+  .mag-name { font-size:22px; }
+  .home-foot { font-size:13px; padding-top:44px; }
+}
+@media (min-width:680px) and (max-height:540px) {
+  .magazine-card { max-width:210px; }
+  .home-body { padding-top:12px; }
+  .mag-info { padding-top:8px; }
+}

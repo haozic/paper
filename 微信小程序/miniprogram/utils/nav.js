@@ -11,9 +11,9 @@
 function metrics(fallbackRight) {
   let system = {};
   let capsule = null;
-  try { system = wx.getSystemInfoSync() || {}; } catch (e) { /* 使用默认值 */ }
+  try { system = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) { /* 使用默认值 */ }
   try { capsule = wx.getMenuButtonBoundingClientRect(); } catch (e) { /* 旧基础库 */ }
-  const top = system.statusBarHeight || 24;
+  const top = Number.isFinite(system.statusBarHeight) ? system.statusBarHeight : 24;
   const width = system.windowWidth || 375;
   let right = fallbackRight === undefined ? 20 : fallbackRight;
   if (capsule && capsule.left) {
@@ -23,7 +23,7 @@ function metrics(fallbackRight) {
   const measured = capsule && capsule.left > 0 && capsule.left < width &&
     capsule.top >= 0 && capsule.bottom > capsule.top;
   const headingTop = measured ? Math.max(0, (capsule.top + capsule.bottom) / 2 - 22) : top;
-  const headingRight = measured ? width - capsule.left + 8 : 108;
+  const headingRight = measured ? width - capsule.left + 8 : (top === 0 && width >= 680 ? 24 : 108);
   return { navTop: top, navRight: right, navBottom, headingTop, headingRight };
 }
 

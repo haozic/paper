@@ -967,11 +967,64 @@ async function main() {
 
   {
     const reader = loadPage('pages/article/article.js');
+    const config = JSON.parse(fs.readFileSync(path.join(MINI,'app.json'),'utf8'));
+    ok('允许平板旋转、电脑窗口缩放和手机横屏',config.resizable && config.window.pageOrientation === 'auto');
+    const metrics = require(path.join(MINI,'utils/nav.js')).metrics;
+    const getWindow = wx.getWindowInfo, getMenu = wx.getMenuButtonBoundingClientRect;
+    try {
+      wx.getWindowInfo = () => ({windowWidth:1280,statusBarHeight:0});
+      wx.getMenuButtonBoundingClientRect = () => null;
+      eq('桌面窗口状态栏高度可以为零',metrics().headingTop,0);
+      wx.getMenuButtonBoundingClientRect = () => ({left:1170,top:16,bottom:48});
+      eq('宽屏操作区避开微信胶囊',metrics().headingRight,118);
+    } finally { wx.getWindowInfo=getWindow; wx.getMenuButtonBoundingClientRect=getMenu; }
     reader.setData({selection:{start:0,end:1}, navTop:24});
     reader.selectionRects = [{left:10,right:25,top:120,bottom:140},{left:25,right:40,top:120,bottom:140},{left:10,right:25,top:155,bottom:175}];
     reader.selectionAnchor=0; reader.selectionOrigin=1;
     reader.selectionTouchMove({touches:[{clientX:22,clientY:151}]});
     eq('跨行拖到行间也能扩选', reader.data.selection.end, 2);
+    reader.extendToPoint({clientX:350,clientY:160});
+    eq('短行尾部空白仍命中当前行',reader.data.selection.end,2);
+    const originalSet = reader.setData;
+    let writes = 0;
+    reader.setData = patch => { writes++; originalSet(patch); };
+    reader.selectionWindowHeight = 667;
+    reader.handleStart({currentTarget:{dataset:{edge:'end'}},touches:[{identifier:7,clientX:25,clientY:190}]});
+    writes = 0;
+    for(let i=0;i<50;i++) reader.selectionTouchMove({touches:[{identifier:7,clientX:26,clientY:190}]});
+    await new Promise(resolve => setTimeout(resolve,25));
+    eq('同一字符连续移动无需刷新视图',writes,0);
+    reader.selectionTouchMove({touches:[{identifier:7,clientX:40,clientY:155}]});
+    reader.finishDrag({type:'touchend',changedTouches:[{identifier:7,clientX:40,clientY:155}]});
+    eq('帧间松手保留最后一个触点',reader.data.selection.end,1);
+    ok('松手停止定时任务',!reader.dragTimer && !reader.edgeTimer && !reader.data.dragging);
+    reader.contentHeight = 1500;
+    reader.onPageScroll({scrollTop:32});
+    eq('滚动不改动全篇字符坐标',reader.selectionRects[0].top,120);
+    eq('滚动后手柄位置跟随选区',reader.data.handles[0].y,88);
+    clearTimeout(reader.positionTimer);
+    reader.handleStart({currentTarget:{dataset:{edge:'start'}},touches:[{identifier:5,clientX:10,clientY:73}]});
+    reader.selectionTouchMove({touches:[{identifier:3,clientX:10,clientY:300}]});
+    ok('第二根手指不能抢走正在拖动的手柄',!reader.dragPoint);
+    reader.finishDrag({type:'touchend',changedTouches:[{identifier:5,clientX:10,clientY:108}]});
+    ok('滚动后反向拖动可跨越固定端',reader.data.selection.start===1 && reader.data.selection.end===2);
+    reader.paragraphs = [{id:9,top:52,height:80}];
+    reader.rememberLayoutAnchor();
+    eq('旋转前记录段落内位置',reader.entryPosition.anchor.fraction,0.25);
+    reader.onReaderTouch();
+    const query = wx.createSelectorQuery;
+    try {
+      reader.selectionModel = {chars:['甲','乙','丙']};
+      wx.createSelectorQuery = () => ({
+        in(){return this;},selectAll(){return this;},boundingClientRect(){return this;},
+        selectViewport(){return this;},scrollOffset(){return this;},
+        exec(cb){ cb([[0,1,2].map(i=>({left:20*i,right:20*i+20,top:220,bottom:240})),{scrollTop:32}]); }
+      });
+      reader.measureSelection();
+      ok('重排后保留选中文字并刷新手柄',reader.data.selection.start===1 && reader.data.selection.end===2 &&
+        reader.data.handles[0].x===20 && reader.data.handles[1].y===240);
+    } finally { wx.createSelectorQuery = query; }
+    reader.setData = originalSet;
     const note={id:'test-saved',text:'引文',note:'想法'};
     reader.notesByParagraph={0:[note]};
     reader.setData({selection:null});

@@ -1,7 +1,7 @@
 <page-meta page-style="{{editor ? 'overflow:hidden;' : ''}}"></page-meta>
 <view class="app-root {{themeClass}}">
   <view class="favorites-header">
-  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
+  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px; --capsule-gap:{{headingRight}}px;">
     <text class="page-heading-title">收藏</text>
     <view class="heading-actions fav-more"><view class="heading-action" aria-role="button" aria-label="更多操作" bindtap="more"><view class="more-icon"><view></view><view></view><view></view></view></view></view>
   </view>

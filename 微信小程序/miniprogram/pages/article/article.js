@@ -1,5 +1,6 @@
 const fonts = require('../../utils/reading-fonts.js');
 const clips = require('../../utils/excerpts.js');
+const layout = require('../../utils/selection-layout.js');
 const { articleId } = require('../../utils/article-id.js');
 const { isDark, syncWindow } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
@@ -144,7 +145,17 @@ Page({
   },
 
   onResize() {
-    this.setData(nav.metrics(), () => { this.measure(); this.centerIssue(); });
+    this.stopEdgeScroll();
+    this.rememberLayoutAnchor();
+    this.setData({...nav.metrics(), dragging:false}, () => {
+      clearTimeout(this.resizeTimer);
+      this.resizeTimer = setTimeout(() => {
+        if (this.closed) return;
+        this.measure();
+        this.centerIssue();
+        this.reflowSelection();
+      }, 80);
+    });
   },
 
   /**
@@ -193,7 +204,7 @@ Page({
     const paper = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
     const color = isDark(s.theme) ? '#e4e1da' : paper.text;
     return 'color:' + color + ';font-size:' + s.fontSize + 'px;line-height:' + s.lineHeight + ';padding-left:' +
-      widthOpt.pad + ';padding-right:' + widthOpt.pad + ';';
+      widthOpt.pad + ';padding-right:' + widthOpt.pad + ';--reader-size:' + s.fontSize + 'px;';
   },
 
   /**
@@ -400,7 +411,10 @@ Page({
           const margin = that.data.fontSize * (that.data.lineHeight + (that.data.indent ? 0.67 : 0.9));
           const top = Math.max(0, result[3].bottom + viewport.scrollTop - margin - that.data.navTop - 24);
           if (Math.abs(top - viewport.scrollTop) > 2) wx.pageScrollTo({ scrollTop: top, duration: 0 });
-        } else if (that.entryPosition) that.scrollToPosition(that.entryPosition, viewport.scrollTop);
+        } else if (that.entryPosition) {
+          that.scrollToPosition(that.entryPosition, viewport.scrollTop);
+          if (that.entryPosition.once) that.entryPosition = null;
+        }
         if (that.measureAgain) {
           that.measureAgain = false;
           that.measure();
@@ -425,11 +439,8 @@ Page({
     const delta = e.scrollTop - (this.currentScrollTop || 0);
     this.currentScrollTop = e.scrollTop;
     if (delta && this.data.selection && this.selectionRects) {
-      for (const rect of this.selectionRects) {
-        rect.top -= delta;
-        rect.bottom -= delta;
-      }
-      if (this.dragPoint) this.extendToPoint(this.dragPoint);
+      this.selectionShift = (this.selectionShift || 0) + delta;
+      if (this.dragPoint) this.queueDrag();
       else this.positionSelectionMenu();
     }
     this.hasScrolled = true;
@@ -523,65 +534,96 @@ Page({
     }});
   },
   handleStart(e) {
+    this.entryPosition = null;
     const s = this.data.selection;
     if (!s || !this.selectionRects) return;
     const first = e.currentTarget.dataset.edge === 'start';
     const rect = this.selectionRects[first ? s.start : s.end];
     const point = e.touches[0];
+    if (!point || !rect || this.data.dragging) return;
+    this.dragId = point.identifier;
     this.selectionAnchor = first ? s.end : s.start;
     this.selectionOrigin = first ? s.start : s.end;
-    this.dragOffset = {x:point.clientX - (first ? rect.left+1 : rect.right-1), y:point.clientY - (rect.top + rect.bottom)/2};
+    this.dragOffset = {x:point.clientX - (rect.left+rect.right)/2, y:point.clientY - (rect.top + rect.bottom)/2 + (this.selectionShift || 0)};
     this.setData({dragging:true});
   },
-  finishDrag() {
+  finishDrag(e) {
+    if (!this.data.dragging) return;
+    const last = e && e.changedTouches && Array.from(e.changedTouches).find(t => t.identifier === this.dragId);
+    if (e && e.type === 'touchend' && !last && e.touches && e.touches.length) return;
+    if (last && e.type === 'touchend') this.extendToPoint(last);
+    else if (this.dragPoint) this.extendToPoint(this.dragPoint);
     this.stopEdgeScroll();
-    this.dragOffset = null;
     this.setData({dragging:false});
     this.positionSelectionMenu();
   },
   selectionTouchMove(e) {
-    const point = e.touches[0];
+    const point = Array.from(e.touches).find(t => t.identifier === this.dragId);
     if (!this.selectionRects || !point || !Number.isInteger(this.selectionOrigin)) return;
-    this.extendToPoint(point);
     if (this.data.dragging) {
       this.dragPoint = {clientX:point.clientX, clientY:point.clientY};
+      this.queueDrag();
       this.edgeScroll();
-    }
+    } else this.extendToPoint(point);
+  },
+  queueDrag() {
+    if (this.dragTimer) return;
+    this.dragTimer = setTimeout(() => {
+      this.dragTimer = null;
+      if (this.dragPoint) this.extendToPoint(this.dragPoint, true);
+    }, 16);
   },
   edgeScroll() {
     if (this.edgeTimer || !this.dragPoint || !this.data.selection || !this.selectionRects.length) return;
     const height = this.selectionWindowHeight;
-    const top = this.data.navTop || 24;
+    const top = this.data.navTop || 0;
     const y = this.dragPoint.clientY;
     const depth = y < top+58 ? y-top-58 : Math.max(0,y-height+68);
     if (!depth) return;
     const first = this.selectionRects[0], last = this.selectionRects[this.selectionRects.length-1];
-    if ((depth < 0 && first.top >= top+18) || (depth > 0 && last.bottom <= height-18)) return;
+    const shift = this.selectionShift || 0;
+    if ((depth < 0 && first.top-shift >= top+18) || (depth > 0 && last.bottom-shift <= height-18)) return;
     const current = this.currentScrollTop || 0;
-    const next = Math.max(0,current + Math.sign(depth)*Math.min(22,Math.ceil(Math.abs(depth)/3)));
+    const next = Math.max(0,current + Math.sign(depth)*Math.min(14,Math.ceil(Math.abs(depth)/5)));
     if (next === current) return;
     wx.pageScrollTo({scrollTop:next,duration:0});
     this.edgeTimer = setTimeout(() => {
       this.edgeTimer = null;
       this.edgeScroll();
-    },48);
+    },32);
   },
   stopEdgeScroll() {
+    clearTimeout(this.dragTimer);
+    this.dragTimer = null;
+    this.dragOffset = null;
+    this.selectionOrigin = null;
+    this.dragId = null;
     clearTimeout(this.edgeTimer);
     this.edgeTimer = null;
     this.dragPoint = null;
   },
-  extendToPoint(point) {
+  extendToPoint(point, scrolled) {
+    if (!this.selectionRects || !this.data.selection) return;
     const x = point.clientX - (this.dragOffset ? this.dragOffset.x : 0);
-    const y = point.clientY - (this.dragOffset ? this.dragOffset.y : 0);
-    let distance = Infinity, n = -1;
-    this.selectionRects.forEach((rect,index) => {
-      const dx = Math.max(rect.left-x, 0, x-rect.right);
-      const dy = Math.max(rect.top-y, 0, y-rect.bottom);
-      const score = dx*dx + 4*dy*dy;
-      if (score < distance) { distance = score; n = index; }
-    });
-    if (n >= 0) this.setData({ 'selection.start':Math.min(n,this.selectionAnchor), 'selection.end':Math.max(n,this.selectionAnchor) }, () => this.positionSelectionMenu());
+    const y = point.clientY - (this.dragOffset ? this.dragOffset.y : 0) + (this.selectionShift || 0);
+    if (!this.selectionRows) this.selectionRows = layout.linesFor(this.selectionRects);
+    const n = layout.nearest(this.selectionRects,this.selectionRows,x,y,this.selectionOrigin);
+    if (n < 0) return;
+    const start = Math.min(n,this.selectionAnchor), end = Math.max(n,this.selectionAnchor);
+    this.selectionOrigin = n;
+    const patch = {};
+    if (start !== this.data.selection.start) patch['selection.start'] = start;
+    if (end !== this.data.selection.end) patch['selection.end'] = end;
+    if (!Object.keys(patch).length && !scrolled) return;
+    const handles = this.selectionHandles(start,end);
+    const old = this.data.handles || [];
+    if (!Object.keys(patch).length && handles.every((h,i) => old[i] && h.x === old[i].x && h.y === old[i].y)) return;
+    this.setData({...patch,handles});
+  },
+  selectionHandles(start,end) {
+    const first = this.selectionRects[start], last = this.selectionRects[end];
+    const shift = this.selectionShift || 0;
+    return [{edge:'start',x:first.left,y:first.top-shift},{edge:'end',x:last.right,y:last.bottom-shift}];
   },
   dismissSelection() {
     this.stopEdgeScroll();
@@ -592,8 +634,8 @@ Page({
     const width = Math.min(168, viewport.windowWidth - 16);
     const left = Math.max(8, Math.min(x - width / 2, viewport.windowWidth - width - 8));
     const safeTop = (this.data.navTop || 0) + 6;
-    const below = firstTop - 52 < safeTop;
-    const top = below ? lastBottom + 10 : firstTop - 52;
+    const below = firstTop - 76 < safeTop;
+    const top = below ? lastBottom + 36 : firstTop - 76;
     return { menuWidth:width, menuLeft:left, menuBelow:below,
       menuTop:Math.max(safeTop, Math.min(top,(viewport.windowHeight || 700) - 50)),
       menuTip:Math.max(13,Math.min(x-left,width-13)) };
@@ -601,24 +643,28 @@ Page({
   positionSelectionMenu() {
     const s = this.data.selection;
     if (!s || !this.selectionRects) return;
-    const first = this.selectionRects[s.start];
-    const last = this.selectionRects[s.end];
-    if (!first || !last) return;
-    const anchor = first.top - 52 < (this.data.navTop || 0) + 6 ? last : first;
-    const x = first.top === last.top ? (first.left + last.right)/2 : (anchor.left + anchor.right)/2;
+    if (!this.selectionRects[s.start] || !this.selectionRects[s.end]) return;
+    const shift = this.selectionShift || 0;
+    const local = r => ({top:r.top-shift,bottom:r.bottom-shift,left:r.left,right:r.right});
+    const first = local(this.selectionRects[s.start]), last = local(this.selectionRects[s.end]);
     const height = this.selectionWindowHeight || 700;
     const visible = rect => rect.bottom >= (this.data.navTop || 0) && rect.top <= height;
     const menuAnchor = visible(first) ? first : last;
     const menuEnd = visible(last) ? last : first;
-    this.setData({...this.menuPlacement(x, menuAnchor.top, menuEnd.bottom), menuOffscreen:!visible(first) && !visible(last), handles:[{edge:"start",x:first.left,y:first.top},{edge:"end",x:last.right,y:last.bottom}]});
+    const anchor = menuAnchor.top - 76 < (this.data.navTop || 0) + 6 ? menuEnd : menuAnchor;
+    const x = first.top === last.top ? (first.left + last.right)/2 : (anchor.left + anchor.right)/2;
+    this.setData({...this.menuPlacement(x, menuAnchor.top, menuEnd.bottom), menuOffscreen:!visible(first) && !visible(last), handles:this.selectionHandles(s.start,s.end)});
   },
   beginSelection(e) {
+    this.stopEdgeScroll();
     const index = Number(e.currentTarget.dataset.index);
     const text = clips.visible(this.cleanBlocks[index]);
     if (!text) return;
     const prepared = clips.selectionBlocks(this.cleanBlocks);
     this.selectionModel = {chars:prepared.chars,positions:prepared.positions};
     this.selectionRects = null;
+    this.selectionRows = null;
+    this.selectionShift = 0;
     const paragraph = prepared.paragraphs['p'+this.cleanBlocks[index].id];
     const start = paragraph.glyphs[0].id;
     const point = (e.touches || [])[0];
@@ -626,15 +672,41 @@ Page({
     const y = point ? point.clientY : 160;
     const placement = this.menuPlacement(x, y - 12, y + 12);
     this.selectionWindowHeight = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight;
-    this.setData({ ...placement, menuOffscreen:false, handles:[], dragging:false, selection: { paragraphs:prepared.paragraphs, index, style:paragraph.style, glyphs:paragraph.glyphs, start, end:start } }, () => {
-      if (!point) return;
-      wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect(rects => {
-        if (!this.data.selection || this.data.selection.index !== index) return;
-        const n = (rects || []).findIndex(r => point.clientY >= r.top && point.clientY <= r.bottom && point.clientX >= r.left && point.clientX <= r.right);
-        this.selectionRects = rects;
-        if (n >= 0) this.setData({ 'selection.start':n, 'selection.end':n }, () => this.positionSelectionMenu());
-      }).exec();
+    this.pendingPoint = point && {x,y};
+    this.setData({ ...placement, menuOffscreen:!!point, handles:[], dragging:false, selection: { paragraphs:prepared.paragraphs, index, style:paragraph.style, glyphs:paragraph.glyphs, start, end:start } }, () => {
+      if (point) this.measureSelection();
     });
+  },
+  reflowSelection() {
+    if (!this.data.selection) return;
+    clearTimeout(this.reflowTimer);
+    this.reflowTimer = setTimeout(() => this.measureSelection(),80);
+  },
+  measureSelection() {
+    const model = this.selectionModel;
+    if (this.closed || !model || !this.data.selection) return;
+    const token = this.selectionQuery = (this.selectionQuery || 0) + 1;
+    this.selectionWindowHeight = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight;
+    wx.createSelectorQuery().in(this).selectAll('.select-char').boundingClientRect()
+      .selectViewport().scrollOffset().exec(result => {
+        if (this.closed || token !== this.selectionQuery || this.selectionModel !== model || !this.data.selection) return;
+        const rects = result && result[0];
+        if (!rects || !rects.length || rects.length !== model.chars.length) {
+          this.setData({menuOffscreen:false});
+          return;
+        }
+        this.selectionRects = rects;
+        this.selectionRows = layout.linesFor(rects);
+        this.selectionShift = result[1] ? (this.currentScrollTop || 0) - result[1].scrollTop : 0;
+        const point = this.pendingPoint;
+        this.pendingPoint = null;
+        if (point) {
+          const n = layout.nearest(rects,this.selectionRows,point.x,point.y);
+          this.setData({'selection.start':n,'selection.end':n});
+        }
+        if (this.dragPoint) this.queueDrag();
+        else this.positionSelectionMenu();
+      });
   },
   adjustSelection(e) {
     const n = Number(e.currentTarget.dataset.n);
@@ -706,6 +778,7 @@ Page({
     const src = e.currentTarget.dataset.src;
     this.settledImages.add(src);
     this.pendingImages.delete(src);
+    this.reflowSelection();
     this.measure();
   },
 
@@ -754,6 +827,8 @@ Page({
 
   onUnload() {
     this.stopEdgeScroll();
+    clearTimeout(this.resizeTimer);
+    clearTimeout(this.reflowTimer);
     this.closed = true;
     clearTimeout(this.flashTimer);
     (this.layoutTimers || []).forEach(clearTimeout);
@@ -839,19 +914,26 @@ Page({
     this.applyFont(font);
   },
 
-  applyFont(font) {
-    // 字体替换前记录可见段落，避免整篇重排后跳到另一段。
+  rememberLayoutAnchor() {
+    // 旋转、缩放和换字体时以段落内的位置为准，不复用旧版面的像素距离。
     const line = (this.currentScrollTop || 0) + this.data.navTop + 16;
-    const rect = (this.paragraphs || []).find(p => p.height && p.top + p.height > line);
+    const rect = (this.paragraphs || []).find(p => p.height && p.top <= line && p.top + p.height > line);
     if (!this.entryPosition && rect && this.currentScrollTop > 0) {
-      this.entryPosition = {anchor:{id:rect.id,fraction:(line-rect.top)/rect.height}};
+      this.entryPosition = {once:true,anchor:{id:rect.id,fraction:(line-rect.top)/rect.height}};
     }
+  },
+
+  applyFont(font) {
+    this.rememberLayoutAnchor();
     this.setData({fontFace:font.id,fontLabel:font.name,fontLoading:'',fontStyle:fonts.style(font)});
     wx.nextTick(() => { if (!this.closed) this.measure(); });
   },
 
   endSelection() {
-    this.setData({selection:null,editor:null});
+    this.stopEdgeScroll();
+    clearTimeout(this.reflowTimer);
+    this.selectionModel = this.selectionRows = this.selectionRects = this.pendingPoint = null;
+    this.setData({selection:null,editor:null,dragging:false,handles:[]});
     if (this.deferredFont) this.applyFont(this.deferredFont);
     this.deferredFont = null;
   },

@@ -298,3 +298,12 @@ button.swipe-delete { position: absolute; right: 0; top: 0; bottom: 0; width: 74
 @supports (backdrop-filter:blur(16px)) {
   .note-surface { background:var(--glass); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%); }
 }
+
+/* 按可用窗口宽度排版，分屏时自动退回窄屏。 */
+@media (min-width: 680px) {
+  .page-heading { padding-left:max(28px, calc(50% - var(--column, 420px))); }
+  .heading-actions { margin-right:max(0px, calc(50vw - var(--column, 420px) - var(--capsule-gap, 108px))); }
+  .page-heading-title { font-size:24px; }
+  .heading-action image { width:22px; height:22px; }
+  .page { max-width:896px; margin:0 auto; }
+}

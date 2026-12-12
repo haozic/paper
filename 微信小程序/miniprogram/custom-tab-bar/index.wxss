@@ -47,3 +47,9 @@
 .mini-tabbar.dark { background: rgba(43, 48, 57, .84); border-color: rgba(255, 255, 255, .16); }
 .mini-tabbar.dark .mini-tabbar-item { color: #aeb3bc; }
 .mini-tabbar.dark .mini-tabbar-item.active { background: rgba(255, 255, 255, .12); color: #f3f4f7; }
+
+@media (min-width:680px) {
+  .mini-tabbar { width:460px; bottom:max(12px,env(safe-area-inset-bottom)); }
+  .mini-tabbar-item { font-size:12px; cursor:pointer; }
+  .mini-tabbar-icon { width:22px; height:22px; }
+}

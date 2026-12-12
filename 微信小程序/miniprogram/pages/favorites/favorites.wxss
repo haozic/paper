@@ -47,3 +47,11 @@
 .post-source { margin-top:8px; padding-top:8px; border-top:1rpx solid var(--border); }
 .post-title { display:block; font-size:13px; line-height:1.5; color:var(--text-2); font-weight:500; }
 .post-source .note-source { display:block; margin-top:2px; font-size:12px; }
+
+@media (min-width:680px) {
+  .favorites-controls,.favorites-page { max-width:896px; margin:0 auto; padding-left:28px; padding-right:28px; }
+  .fav-tabs button,.library-search input { font-size:16px; }
+  .favorites-controls { display:flex; gap:16px; align-items:center; padding-top:16px; }
+  .fav-tabs { flex:1; margin:0; }
+  .library-search { flex:1; min-width:0; }
+}

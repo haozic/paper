@@ -1,5 +1,5 @@
 <view class="app-root {{themeClass}}">
-  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
+  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px; --capsule-gap:{{headingRight}}px;">
     <text class="page-heading-title">知更助手</text>
     <view class="heading-actions">
       <view class="heading-action" bindtap="goFavorites" aria-role="button" aria-label="收藏"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image></view>

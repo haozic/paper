@@ -62,7 +62,7 @@
     <view class="safe-bottom"></view>
   </block>
 
-  <view class="back-to-top" wx:if="{{showBackTop && !(hitCount > 1)}}" bindtap="scrollToTop" style="--sweep:{{progress * 3.6}}deg" aria-label="返回顶部，已读{{progress}}%">
+  <view class="back-to-top" wx:if="{{showBackTop && !selection && !(hitCount > 1)}}" bindtap="scrollToTop" style="--sweep:{{progress * 3.6}}deg" aria-label="返回顶部，已读{{progress}}%">
     <image src="/assets/icons/up-gray.png" mode="aspectFit"></image>
 
   </view>

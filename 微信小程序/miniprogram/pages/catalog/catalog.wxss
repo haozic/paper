@@ -75,3 +75,18 @@
 @media (max-height: 700px) {
   .yb-header { min-height: 48px; padding-top: 9px; padding-bottom: 9px; }
 }
+
+@media (min-width:680px) {
+  .page { padding:24px 28px 112px; }
+  .year-block { padding:0 24px; margin-bottom:18px; }
+  .yb-header { margin:0 -24px; padding:16px 24px; }
+  .yb-title { font-size:22px; }
+  .ir-title { font-size:18px; }
+  .cat-summary,.yb-info,.ir-count,.art-meta { font-size:14px; }
+  .sg-title { font-size:15px; margin-top:20px; }
+  .art-item { flex-direction:row; align-items:baseline; justify-content:space-between; gap:20px; padding:13px 12px; }
+  .art-title { flex:1; min-width:0; font-size:17px; }
+  .art-meta { max-width:32%; text-align:right; }
+  .yb-header,.ir-header,.art-item { cursor:pointer; }
+  .art-item:hover,.ir-header:hover { background:var(--bg-2); }
+}

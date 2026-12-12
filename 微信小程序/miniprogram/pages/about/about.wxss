@@ -50,3 +50,8 @@
 .copyright { padding: 0 4px; }
 .license-toggle { padding:12px 4px; color:var(--primary); font-size:14px; }
 .license-body { display:block; margin:12px 0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; line-height:1.6; }
+
+@media (min-width:680px) {
+  .about-root { --column:340px; }
+  .about-page { max-width:736px; padding:24px 28px 56px; }
+}

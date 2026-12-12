@@ -34,6 +34,8 @@ Page({
 
   onShow() { syncPage(this,store.getReadingSettings().theme); },
 
+  onResize() { this.setData(nav.metrics()); },
+
   onLoad(query) {
     this.setData(Object.assign({focus:true},nav.metrics()));
     if (query && query.mag && MAGAZINES[query.mag]) {

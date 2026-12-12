@@ -1,5 +1,5 @@
 <view class="app-root {{themeClass}}">
-  <view class="search-nav" style="padding-top:{{navTop}}px;">
+  <view class="search-nav" style="padding-top:{{headingTop}}px;">
     <text class="search-title">搜索</text>
   </view>
   <view class="search-head">
