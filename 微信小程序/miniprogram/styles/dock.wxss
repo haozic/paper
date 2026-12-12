@@ -1,0 +1,30 @@
+.glass-dock {
+  --dock-fill:rgba(249,248,246,.95);
+  --dock-shine:rgba(255,255,255,.72);
+  --dock-edge:rgba(55,50,44,.14);
+  --dock-tint:rgba(251,250,248,.72);
+  --dock-height:54px;
+}
+.glass-dock.dark,.theme-dark .glass-dock {
+  --dock-fill:rgba(43,45,49,.98);
+  --dock-shine:rgba(235,237,240,.10);
+  --dock-edge:rgba(210,215,225,.14);
+  --dock-tint:rgba(42,44,48,.83);
+}
+.glass-dock .dock-surface {
+  box-sizing:border-box;
+  background:var(--dock-fill);
+  border:1px solid var(--dock-edge);
+  border-radius:28px;
+  box-shadow:inset 0 1px 0 var(--dock-shine),0 2px 8px rgba(26,26,30,.07);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .glass-dock .dock-surface {
+    background:linear-gradient(140deg,var(--dock-shine),transparent 36%),var(--dock-tint);
+    -webkit-backdrop-filter:blur(20px) saturate(155%);
+    backdrop-filter:blur(20px) saturate(155%);
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .glass-dock .dock-surface { background:var(--dock-fill); backdrop-filter:none; -webkit-backdrop-filter:none; }
+}

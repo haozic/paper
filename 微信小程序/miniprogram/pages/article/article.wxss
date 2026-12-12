@@ -1,3 +1,4 @@
+@import "../../styles/dock.wxss";
 /* 阅读页：对齐网页版阅读页。
    基准取自 assets/css/site.css 的 .article-page / .article-page-header / .ap-title /
    .ap-meta / .article-page-body / .reading-dock / .reading-issue-menu /
@@ -344,7 +345,7 @@
   .ap-meta,.ap-related-meta { font-size:14px; }
   .ap-continue,.ap-related { max-width:760px; width:calc(100% - 84px); margin-left:auto; margin-right:auto; }
   .ap-related-name { font-size:17px; }
-  .reading-dock { width:492px; bottom:max(12px,env(safe-area-inset-bottom)); }
+  .reading-dock { width:460px; bottom:max(12px,env(safe-area-inset-bottom)); }
   .dock-item { font-size:12px; cursor:pointer; }
   .dock-icon { width:22px; height:22px; }
   .reading-issue-menu,.reading-operation-menu { width:100%; }
@@ -378,8 +379,8 @@ button.asp-share { display:flex; align-items:center; justify-content:center; mar
 }
 
 .article-root .reading-dock,.article-root.theme-dark .reading-dock { padding:0; border:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
-.ap-nav { display:flex; gap:10px; height:54px; }
-.reader-group,.next-action { border:1px solid var(--glass-border); background:var(--paper-panel,var(--glass)); backdrop-filter:blur(18px); border-radius:28px; }
+.ap-nav { display:flex; gap:10px; height:var(--dock-height); }
+
 .reader-group { display:flex; flex:1; min-width:0; align-items:center; padding:4px; }
 .reader-group .dock-item { flex:1; height:44px; min-height:44px; border-radius:22px; }
 .next-action { width:66px; flex:none; border-radius:28px; }
@@ -387,3 +388,6 @@ button.asp-share { display:flex; align-items:center; justify-content:center; mar
 .nav-chevron { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; color:var(--paper-text-2); }
 .nav-chevron::before { content:""; width:9px; height:9px; border-left:2.4px solid currentColor; border-bottom:2.4px solid currentColor; border-radius:1px; transform:translateX(2px) rotate(45deg); }
 .font-back { display:inline-flex; align-items:center; min-height:44px; }
+
+.glass-dock .dock-icon { width:21px; height:21px; }
+@media (prefers-reduced-motion:reduce) { .font-spinner { animation:none; } }

@@ -1,6 +1,6 @@
 <view class="app-root {{themeClass}}">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px;padding-right:{{headingRight}}px;">
-    <view class="back" aria-role="button" aria-label="返回" bindtap="back"><view class="arrow"></view></view>
+    <view wx:if="{{mode !== 'settings'}}" class="back" aria-role="button" aria-label="返回" bindtap="back"><view class="arrow"></view></view>
     <text class="page-heading-title">{{title}}</text>
   </view>
   <view class="preferences">

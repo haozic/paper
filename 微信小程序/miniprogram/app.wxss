@@ -308,3 +308,12 @@ button.swipe-delete { position: absolute; right: 0; top: 0; bottom: 0; width: 74
   .heading-action image { width:22px; height:22px; }
   .page { max-width:896px; margin:0 auto; }
 }
+
+@media (prefers-reduced-motion:no-preference) {
+  .magazine-card,.group button.row,.chip,.fav-tabs button,.dock-item,.asp-btn,.ir-header,.yb-header { transition:background-color .16s ease-out,opacity .14s ease-out; }
+  .magazine-card:active,.group button.row:active,.chip:active,.fav-tabs button:active,.dock-item:active,.asp-btn:active,.ir-header:active,.yb-header:active { opacity:.78; }
+  .yb-chevron,.ir-chevron { transition:transform .16s ease-out; }
+  .reading-operation-menu,.reading-issue-menu,.mark-sheet,.select-menu { animation:panel-appear .16s ease-out; }
+}
+@keyframes panel-appear { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .more-icon { transition:none; } }
