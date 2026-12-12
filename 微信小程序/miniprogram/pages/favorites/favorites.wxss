@@ -21,7 +21,9 @@
 .fav-remove { position:absolute; right:6px; top:50%; transform:translateY(-50%); padding:12px; font-size:14px; color:var(--primary); }
 .fav-ops { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }
 .fav-clear { color:var(--primary); }
-.note-more { flex:none; width:44px; height:40px; margin:0 -6px 0 0; padding:0; line-height:36px; background:transparent; color:var(--text-3); font-size:21px; }
+.note-more { display:flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; margin:0 -11px 0 0; padding:0; background:transparent; color:var(--text-2); }
+.more-icon { display:flex; align-items:center; justify-content:center; gap:2px; width:22px; height:22px; box-sizing:border-box; border:1px solid currentColor; border-radius:50%; }
+.more-icon view { width:3px; height:3px; border-radius:50%; background:currentColor; }
 .note-more::after { border:0; }
 .row-pressed { opacity:.6; }
 .undo-bar { position:fixed; z-index:12; bottom:calc(84px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:center; white-space:nowrap; padding:3px 10px 3px 20px; border-radius:24px; background:var(--glass); color:var(--text); box-shadow:var(--glass-shadow),inset 0 0 0 1px var(--glass-border); font-size:14px; }
@@ -36,15 +38,15 @@
 .favorites-controls { padding:4px 16px 10px; }
 .favorites-page { padding-top:0; }
 .note-post { margin:2px 0 12px; border-radius:18px; box-shadow:var(--glass-shadow); }
-.post-body { padding:4px 15px 14px; background:var(--card); overflow-wrap:anywhere; }
-.post-meta { display:flex; align-items:center; justify-content:flex-end; height:36px; font-size:12px; color:var(--text-3); }
-.post-thought { font-size:16px; line-height:1.6; color:var(--text); white-space:pre-wrap; }
+.post-body { padding:0 15px 14px; background:var(--card); overflow-wrap:anywhere; }
+.post-meta { display:flex; align-items:center; justify-content:flex-end; height:44px; font-size:12px; color:var(--text-3); }
+.post-thought { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; text-overflow:ellipsis; font-size:16px; line-height:1.6; color:var(--text); white-space:pre-wrap; }
 .post-reference { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--bg); box-shadow:inset 0 1px 3px rgba(20,30,45,.05),0 2px 5px rgba(20,30,45,.05); }
 .clip-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.55; color:var(--text-2); white-space:pre-wrap; }
 .clip-text.expanded { display:block; }
 .clip-tools { text-align:right; font-size:12px; color:var(--primary); }
 .clip-tools text { display:inline-block; padding:6px 0; }
-.post-source { margin-top:7px; }
+.post-source { margin-top:8px; padding-top:8px; border-top:1rpx solid var(--border-2); }
 .clip-tools + .post-source { margin-top:0; }
 .post-title { display:block; font-size:13px; line-height:1.5; color:var(--text-2); font-weight:500; }
 .post-source .note-source { display:block; margin-top:2px; font-size:12px; }
