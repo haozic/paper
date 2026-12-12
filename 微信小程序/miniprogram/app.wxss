@@ -285,3 +285,16 @@ button, input, textarea {
 .swipe-face { position: relative; background: var(--card); transition-property: transform; transition-timing-function: ease-out; }
 button.swipe-delete { position: absolute; right: 0; top: 0; bottom: 0; width: 74px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; border-radius: 0; background: #ba3434; color: white; font-size: 14px; }
 .swipe-delete::after { border: 0; }
+
+/* 正文与收藏共用的笔记样式 */
+.note-more { position:absolute; top:0; right:0; width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
+.more-icon { display:flex; align-items:center; justify-content:center; gap:3px; width:30px; height:30px; border-radius:50%; color:var(--text-2); background:linear-gradient(155deg,var(--glass),var(--bg-2)); box-shadow:inset 0 1px 1px var(--glass-border),0 1px 4px rgba(20,30,45,.12); transition:transform .14s; }
+.more-icon view { width:3.5px; height:3.5px; border-radius:50%; background:currentColor; }
+.more-pressed .more-icon { transform:scale(.92); background:var(--bg-2); }
+
+.note-surface { border-radius:20px; background:var(--card); box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-border); }
+.note-copy { display:block; font-size:16px; line-height:1.6; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; }
+.note-citation { padding:10px 12px; border-radius:13px; background:var(--bg); box-shadow:inset 0 1px 3px rgba(20,30,45,.05),var(--shadow); font-size:14px; line-height:1.55; color:var(--text-2); }
+@supports (backdrop-filter:blur(16px)) {
+  .note-surface { background:var(--glass); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%); }
+}

@@ -477,7 +477,7 @@ Page({
     const items=Array.from(entries.values());
     const clicked=notes.find(c => !Array.isArray(ids) || ids.includes(c.id));
     const target='note-entry-'+items.findIndex(c=>c.id===clicked.id);
-    this.setData({viewedNotes:items,noteTarget:target});
+    this.setData({viewedNotes:items,noteTarget:target,activeNoteId:clicked.id});
   },
   closeMarks() { this.setData({viewedNotes:null}); },
   markMenu(e) {
@@ -494,14 +494,17 @@ Page({
   },
   editMark(e) {
     const clip = this.data.viewedNotes.find(c => c.id === e.currentTarget.dataset.id);
-    if (clip) this.setData({editor:{id:clip.id,quote:clip.text,initial:clip.note || ''}});
+    if (clip) this.setData({activeNoteId:clip.id,noteTarget:'note-entry-'+this.data.viewedNotes.indexOf(clip),
+      editor:{id:clip.id,quote:clip.text,initial:clip.note || ''}});
   },
   deleteMark(e) {
     const id = e.currentTarget.dataset.id;
     wx.showModal({title:'删除这条划线？',content:'附在划线上的想法也会移除。',confirmText:'删除',confirmColor:'#b54040',success:res => {
       if (res.confirm && clips.write(clips.all().filter(c => c.id !== id))) {
         const remaining = this.data.viewedNotes.filter(c => c.id !== id);
-        this.setData({viewedNotes:remaining.length ? remaining : null});
+        const active = remaining.find(c => c.id === this.data.activeNoteId) || remaining[Math.min(this.data.viewedNotes.findIndex(c => c.id === id),remaining.length-1)];
+        this.setData({viewedNotes:remaining.length ? remaining : null, activeNoteId:active ? active.id : '',
+          noteTarget:active ? 'note-entry-'+remaining.indexOf(active) : ''});
         this.refreshMarks();
       }
     }});

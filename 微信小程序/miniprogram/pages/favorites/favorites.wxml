@@ -62,10 +62,12 @@
                 <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
               </view>
             </view>
-            <view class="post-thought" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu" hover-class="row-pressed" aria-role="button" aria-label="{{item.note}}，查看原文划线">{{item.note}}</view>
-            <view class="post-reference">
-              <view class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">{{item.text}}</view>
-              <view class="clip-tools" wx:if="{{item.canExpand}}"><text data-id="{{item.id}}" bindtap="expandClip">{{expanded === item.id ? '收起摘录' : '展开摘录'}}</text></view>
+            <view class="note-copy" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu" hover-class="row-pressed" aria-role="button" aria-label="{{item.note}}，查看原文划线">{{item.note}}</view>
+            <view class="post-reference note-citation">
+              <view class="quote-row">
+                <view class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">{{item.text}}</view>
+                <view wx:if="{{item.canExpand}}" class="quote-toggle {{expanded === item.id ? 'open' : ''}}" data-id="{{item.id}}" catchtap="expandClip" hover-class="row-pressed" aria-role="button" aria-label="{{expanded === item.id ? '收起引用' : '展开引用'}}"></view>
+              </view>
               <view class="post-source" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle" hover-class="row-pressed"><text class="post-title">{{item.t}}</text><text class="note-source">{{item.source}}</text></view>
             </view>
           </view>

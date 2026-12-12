@@ -1040,6 +1040,10 @@ async function main() {
     reader.notesByParagraph={0:[first],1:[first],2:[second]};
     reader.viewMarks({currentTarget:{dataset:{index:2,ids:['b']}}});
     eq('点击后段笔记定位对应条目',reader.data.noteTarget,'note-entry-1');
+    eq('当前划线按笔记 ID 高亮',reader.data.activeNoteId,'b');
+    reader.editMark({currentTarget:{dataset:{id:'a'}}});
+    reader.closeEditor();
+    eq('编辑其他想法后定位跟随该条',reader.data.noteTarget,'note-entry-0');
     eq('点击后段笔记展示本篇全部且跨段不重复',JSON.stringify(reader.data.viewedNotes.map(c=>c.id)),JSON.stringify(['a','b']));
   }
 

@@ -77,12 +77,23 @@
   <block wx:if="{{viewedNotes && !editor}}">
     <view class="mark-shade" bindtap="closeMarks"></view>
     <view class="mark-sheet">
-      <view class="mark-head"><text>本篇笔记 · {{viewedNotes.length}}</text><button bindtap="closeMarks" aria-label="关闭">×</button></view>
-      <scroll-view scroll-y scroll-into-view="{{noteTarget}}" class="mark-scroll"><view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" class="mark-entry">
-        <view class="mark-entry-head"><text class="mark-label">原文摘录</text><button data-id="{{item.id}}" bindtap="markMenu" aria-label="笔记操作">···</button></view>
-        <text class="mark-quote" user-select="{{true}}">{{item.text}}</text>
-        <view wx:if="{{item.note}}" class="mark-thought"><text class="mark-label thought-label">我的想法</text><text user-select="{{true}}">{{item.note}}</text></view>
-      </view></scroll-view>
+      <view class="mark-head">
+        <text>本篇笔记</text><text class="mark-count">{{viewedNotes.length}}</text>
+        <view class="mark-close" bindtap="closeMarks" aria-role="button" aria-label="关闭笔记"><view class="more-icon">×</view></view>
+      </view>
+      <scroll-view scroll-y scroll-into-view="{{noteTarget}}" class="mark-scroll {{viewedNotes.length === 1 ? 'single' : ''}}">
+        <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
+          <view class="mark-entry-head">
+            <text wx:if="{{item.id === activeNoteId}}" class="current-label">当前划线</text>
+            <text>{{item.note ? '我的想法' : '原文摘录'}}</text>
+            <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="markMenu" hover-class="more-pressed" aria-label="笔记操作">
+              <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
+            </view>
+          </view>
+          <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
+          <view class="{{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text user-select="{{true}}">{{item.text}}</text></view>
+        </view>
+      </scroll-view>
     </view>
   </block>
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->

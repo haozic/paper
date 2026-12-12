@@ -21,10 +21,6 @@
 .fav-remove { position:absolute; right:6px; top:50%; transform:translateY(-50%); padding:12px; font-size:14px; color:var(--primary); }
 .fav-ops { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }
 .fav-clear { color:var(--primary); }
-.note-more { position:absolute; top:0; right:0; width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
-.more-icon { display:flex; align-items:center; justify-content:center; gap:3px; width:30px; height:30px; border-radius:50%; color:var(--text-2); background:linear-gradient(155deg,var(--glass),var(--bg-2)); box-shadow:inset 0 1px 1px var(--glass-border),0 1px 4px rgba(20,30,45,.12); transition:transform .14s; }
-.more-icon view { width:3.5px; height:3.5px; border-radius:50%; background:currentColor; }
-.more-pressed .more-icon { transform:scale(.92); background:var(--bg-2); }
 .row-pressed { opacity:.6; }
 .undo-bar { position:fixed; z-index:12; bottom:calc(84px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:center; white-space:nowrap; padding:3px 10px 3px 20px; border-radius:24px; background:var(--glass); color:var(--text); box-shadow:var(--glass-shadow),inset 0 0 0 1px var(--glass-border); font-size:14px; }
 .undo-bar text { padding:12px; color:var(--primary); }
@@ -37,16 +33,16 @@
 .favorites-header .page-heading-sticky { position:static; background:transparent; }
 .favorites-controls { padding:4px 16px 10px; }
 .favorites-page { padding-top:0; }
-.note-post { margin:2px 0 12px; border-radius:18px; box-shadow:var(--glass-shadow); }
-.post-body { position:relative; padding:0 15px 14px; background:var(--card); overflow-wrap:anywhere; }
+.note-post { margin:3px 0 13px; border-radius:20px; box-shadow:var(--glass-shadow); }
+.post-body { position:relative; padding:0 15px 15px; background:var(--card); overflow-wrap:anywhere; }
 .post-meta { display:flex; align-items:center; justify-content:flex-end; padding-right:34px; height:44px; font-size:12px; color:var(--text-3); }
-.post-thought { display:block; font-size:16px; line-height:1.6; color:var(--text); white-space:pre-wrap; }
-.post-reference { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--bg); box-shadow:inset 0 1px 3px rgba(20,30,45,.05),0 2px 5px rgba(20,30,45,.05); }
-.clip-text { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:ellipsis; font-size:14px; line-height:1.55; color:var(--text-2); white-space:pre-wrap; }
+.post-reference { margin-top:11px; }
+.quote-row { display:flex; align-items:flex-start; }
+.clip-text { flex:1; min-width:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:ellipsis; white-space:pre-wrap; }
 .clip-text.expanded { display:block; }
-.clip-tools { text-align:right; font-size:12px; color:var(--primary); }
-.clip-tools text { display:inline-block; padding:6px 0; }
-.post-source { margin-top:8px; padding-top:8px; border-top:1rpx solid var(--border-2); }
-.clip-tools + .post-source { margin-top:0; }
+.quote-toggle { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:0 -10px 0 2px; color:var(--text-2); }
+.quote-toggle::before { content:""; width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg); }
+.quote-toggle.open::before { transform:translateY(2px) rotate(225deg); }
+.post-source { margin-top:8px; padding-top:8px; border-top:1rpx solid var(--border); }
 .post-title { display:block; font-size:13px; line-height:1.5; color:var(--text-2); font-weight:500; }
 .post-source .note-source { display:block; margin-top:2px; font-size:12px; }
