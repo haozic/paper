@@ -32,12 +32,12 @@
       <block wx:if="{{canSubscribe}}">
         <view class="section-name">微信一次性提醒</view>
         <view class="group">
-          <button class="row" wx:if="{{unavailable || !pending}}" disabled="{{busy}}" bindtap="changeSubscription">{{busy?'正在查询…':'重新查询订阅状态'}}</button>
+          <button class="row" wx:if="{{unavailable || !pending}}" disabled="{{busy}}" bindtap="changeSubscription">{{busy?'正在查询…':unavailable?'重新查询订阅状态':'管理微信提醒'}}</button>
           <block wx:else>
-            <button class="row" wx:for="{{journals}}" wx:key="key" data-mag="{{item.key}}" disabled="{{busy}}" bindtap="changeSubscription">{{item.name}}<text class="value attention">{{subscribed[item.key]?'取消提醒':'提醒我下一期'}}</text></button>
+            <button class="row" wx:for="{{journals}}" wx:key="key" data-mag="{{item.key}}" disabled="{{busy || processing[item.key]}}" bindtap="changeSubscription">{{item.name}}<text class="value attention">{{processing[item.key]?'发送待确认':subscribed[item.key]?'取消提醒':'提醒我下一期'}}</text></button>
           </block>
         </view>
-        <view class="hint">每次订阅只提醒下一期。服务端通过微信用户标识查询订阅，仅保存待提醒刊物和期次，取消或发送后删除。</view>
+        <view class="hint">每次订阅只提醒下一期。点击管理后通过微信登录查询。订阅时保存微信用户标识、刊物、期次和模板信息，取消或确认送达后删除。</view>
       </block>
     </block>
     <block wx:elif="{{mode === 'backup'}}">

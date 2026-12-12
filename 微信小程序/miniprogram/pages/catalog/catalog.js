@@ -55,6 +55,7 @@ Page({
     this.setData({cover:''});
   },
   jumpLatest() {
+    this.edition = null;
     const year = this.data.years[0], issue = year && year.issues[0];
     if (!issue) return;
     const sections = this.sectionsByIssue.get(year.year+'-'+issue.issue);
@@ -190,6 +191,7 @@ Page({
       // 期数是全部年份的期次总数，不是年份数
       let totalIssues = 0;
       years.forEach((y) => { totalIssues += y.issues.length; });
+      let selector;
       if (this.edition) {
         const target = years.find(y => Number(y.year) === Math.floor(this.edition/100));
         const issue = target && target.issues.find(i => i.issue === this.edition%100);
@@ -199,6 +201,7 @@ Page({
             y.issues.forEach(i => { i.open = i === issue; });
           });
           issue.sections = this.sectionsByIssue.get(target.year+'-'+issue.issue);
+          selector = '#edition-'+target.year+'-'+issue.issue;
         }
       }
       this.setData({
@@ -208,6 +211,9 @@ Page({
         totalIssues: totalIssues,
         loading: false,
         stale: !!stale,
+      }, () => {
+        if (!selector || !this.edition || this.closed) return;
+        wx.pageScrollTo({selector,offsetTop:-(this.data.headingTop+112),duration:0});
       });
   },
 
@@ -218,12 +224,14 @@ Page({
   },
 
   toggleYear(e) {
+    this.edition = null;
     const year = e.currentTarget.dataset.year;
     const index = this.data.years.findIndex((row) => row.year === year);
     if (index >= 0) this.setData({ ['years[' + index + '].open']: !this.data.years[index].open });
   },
 
   toggleIssue(e) {
+    this.edition = null;
     const { year, issue } = e.currentTarget.dataset;
     const y = this.data.years.findIndex((row) => row.year === year);
     if (y < 0) return;

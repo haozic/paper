@@ -5,6 +5,9 @@ const { articleId } = require('../微信小程序/miniprogram/utils/article-id')
 const root = path.resolve(__dirname, '..', 'data');
 const output = path.join(root, 'reader');
 const versions = {};
+const versionFile = path.join(output,'versions.json');
+const previous = fs.existsSync(versionFile) ? JSON.parse(fs.readFileSync(versionFile)) : {};
+const collectedAt = new Date().toISOString();
 function save(file, text) {
   if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return;
   fs.writeFileSync(file, text);
@@ -37,7 +40,10 @@ for (const mag of ['qs', 'hqwg', 'djyj']) {
     if (/^[a-f0-9]{8}\.json$/.test(file) && !ids.has(file.slice(0,-5))) fs.unlinkSync(path.join(dir,file));
   }
   const cover = fs.readFileSync(path.join(root,'..','assets','img','cover_'+mag+'.jpg'));
-  versions[mag] = { latest: [latest.y, latest.i], version: digest.digest('hex').slice(0,16),
+  const prior = previous[mag];
+  const unchanged = prior && prior.latest[0] === latest.y && prior.latest[1] === latest.i;
+  versions[mag] = { latest: [latest.y, latest.i], updatedAt:unchanged ? prior.updatedAt : collectedAt,
+    version: digest.digest('hex').slice(0,16),
     cover:crypto.createHash('sha256').update(cover).digest('hex').slice(0,16) };
 }
-save(path.join(output,'versions.json'), JSON.stringify(versions));
+save(versionFile, JSON.stringify(versions));

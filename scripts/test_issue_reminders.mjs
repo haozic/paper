@@ -8,9 +8,10 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('issue-reminders.sql',import.meta.url),'utf8'));
   const versions={qs:{latest:[2026,1]},hqwg:{latest:[2026,2]},djyj:{latest:[2026,3]}};
+  for (const info of Object.values(versions)) info.updatedAt='2026-12-15T17:32:00.000Z';
   const env = {
     ISSUE_ENABLED:'true',ISSUE_DISPATCH_KEY:'test',ISSUE_TEMPLATE:'sample',
-    ISSUE_FIELDS:'{"thing1":"magazine","thing2":"issue"}',WX_APP_ID:'test',WX_APP_SECRET:'mock',
+    ISSUE_FIELDS:'{"thing4":"magazine","thing1":"issue","date2":"time"}',WX_APP_ID:'test',WX_APP_SECRET:'mock',
     ASSETS:{fetch:()=>Response.json(versions)},
     REMINDERS:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {
       run:()=>({meta:stmt.run(...args)}),all:()=>({results:stmt.all(...args)})
@@ -19,11 +20,13 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   const original=globalThis.fetch;
   t.after(()=>{globalThis.fetch=original;db.close();});
   const out=[];
+  let errorCode=0;
   globalThis.fetch=async (url,opts)=>{
     if(url.includes('jscode2session')) return Response.json({openid:'user'});
     if(url.includes('stable_token')) return Response.json({access_token:'token'});
     out.push(JSON.parse(opts.body));
-    return Response.json({errcode:0});
+    if (errorCode===null) throw new Error('timeout');
+    return Response.json({errcode:errorCode});
   };
   const latest={qs:202601,hqwg:202602,djyj:202603};
   const call=(action,auth='test')=>onRequestPost({env,request:new Request('https://example.org/issue-reminders',{
@@ -34,8 +37,8 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   assert.equal((await call('subscribe')).status,503);
   env.ISSUE_ENABLED='true';
   assert.equal((await call('dispatch','bad')).status,403);
-  assert.deepEqual(await (await call('subscribe')).json(),{pending:['qs']});
-  assert.deepEqual(await (await call('cancel')).json(),{pending:[]});
+  assert.deepEqual(await (await call('subscribe')).json(),{pending:['qs'],processing:[]});
+  assert.deepEqual(await (await call('cancel')).json(),{pending:[],processing:[]});
   await call('subscribe');await call('subscribe');
   await call('dispatch');
   assert.equal(out.length,0);
@@ -45,6 +48,22 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   await Promise.all([call('dispatch'),call('dispatch')]);
   assert.equal(out.length,1);
   assert.equal(out[0].page,'pages/catalog/catalog?mag=qs&edition=202602');
-  assert.equal(out[0].data.thing2.value,'2026年第2期');
-  assert.deepEqual(await (await call('status')).json(),{pending:[]});
+  assert.deepEqual(out[0].data,{thing4:{value:'《求是》'},thing1:{value:'2026年第2期已更新'},date2:{value:'2026-12-16 01:32'}});
+  assert.deepEqual(await (await call('status')).json(),{pending:[],processing:[]});
+  await call('subscribe');
+  versions.qs.latest[1]++;latest.qs++;
+  errorCode=40037;
+  assert.equal((await call('dispatch')).status,502);
+  assert.deepEqual(await (await call('status')).json(),{pending:['qs'],processing:[]});
+  errorCode=43101;
+  assert.deepEqual(await (await call('dispatch')).json(),{sent:0,expired:1});
+  await call('subscribe');
+  versions.qs.latest[1]++;latest.qs++;
+  errorCode=null;
+  assert.equal((await call('dispatch')).status,502);
+  assert.deepEqual(await (await call('cancel')).json(),{pending:['qs'],processing:['qs']});
+  await call('dispatch');
+  assert.equal(out.length,4);
+  env.ISSUE_FIELDS='{"thing1":"magazine","date2":"issue"}';
+  assert.equal((await call('dispatch')).status,503);
 });

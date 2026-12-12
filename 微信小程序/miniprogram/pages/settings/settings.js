@@ -35,7 +35,7 @@ Page({
   onResize() { this.setData(nav.metrics()); },
   onShow() {
     this.refresh();
-    if (this.data.mode === 'reminders' && reminders.available && !this.data.busy) this.changeSubscription();
+    if (this.data.mode === 'reminders' && this.data.pending && !this.data.busy) this.changeSubscription();
   },
   toggleBadge(e) {
     reminders.set(e.currentTarget.dataset.mag,e.detail.value);
@@ -44,12 +44,23 @@ Page({
   async changeSubscription(e) {
     if (this.data.busy || !reminders.available) return;
     const mag = e && e.currentTarget.dataset.mag;
+    if (mag && (!this.data.pending || this.data.processing[mag])) return;
     const action = !mag ? 'status' : this.data.pending.includes(mag) ? 'cancel' : 'subscribe';
     this.setData({busy:true});
     try {
-      const pending = await reminders.request(action,mag);
-      if (pending) this.setData({pending,subscribed:Object.fromEntries(pending.map(key=>[key,true])),unavailable:false});
-      else wx.showToast({title:'未获得订阅授权',icon:'none'});
+      const result = await reminders.request(action,mag);
+      if (!result) {
+        wx.showToast({title:'未获得订阅授权',icon:'none'});
+        return;
+      }
+      const {pending,processing} = result;
+      const flags = keys => Object.fromEntries(keys.map(key=>[key,true]));
+      this.setData({pending,subscribed:flags(pending),processing:flags(processing),unavailable:false});
+      if (mag) {
+        const title = processing.includes(mag) ? '发送状态待确认' :
+          pending.includes(mag) ? '已订阅下一期' : '已取消提醒';
+        wx.showToast({title,icon:'none'});
+      }
     } catch (_) {
       this.setData({unavailable:true});
       wx.showToast({title:'请重新查询订阅状态',icon:'none'});

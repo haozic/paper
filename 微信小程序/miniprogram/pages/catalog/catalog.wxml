@@ -47,7 +47,7 @@
         </view>
 
         <view class="yb-body" wx:if="{{item.open}}">
-          <view class="issue-row {{issue.open ? 'open' : ''}}" wx:for="{{item.issues}}" wx:for-item="issue" wx:key="issue">
+          <view id="edition-{{item.year}}-{{issue.issue}}" class="issue-row {{issue.open ? 'open' : ''}}" wx:for="{{item.issues}}" wx:for-item="issue" wx:key="issue">
             <view class="ir-header" data-year="{{item.year}}" data-issue="{{issue.issue}}" bindtap="toggleIssue">
               <text class="ir-title">第 {{issue.issue}} 期</text>
               <view class="ir-right">

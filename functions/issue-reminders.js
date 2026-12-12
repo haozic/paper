@@ -15,12 +15,24 @@ function issue(versions,mag) {
   return {serial:year*100+no,title:year+'年第'+no+'期'};
 }
 
+function messageData(versions,mag,fields) {
+  const current=issue(versions,mag);
+  const values={magazine:'《'+names[mag]+'》',issue:current.title+'已更新'};
+  if (Object.values(fields).includes('time')) {
+    const date=Date.parse(versions[mag].updatedAt);
+    if (!Number.isFinite(date)) throw new Error('Missing issue timestamp');
+    values.time=new Date(date+8*3600000).toISOString().slice(0,16).replace('T',' ');
+  }
+  return Object.fromEntries(Object.entries(fields).map(([key,field])=>[key,{value:values[field]}]));
+}
+
 async function dispatch(env,versions,fields) {
   const db=env.REMINDERS, template=env.ISSUE_TEMPLATE;
   let token, sent=0, expired=0;
   for (const mag of Object.keys(names)) {
     if (sent+expired>=10) break;
     const current=issue(versions,mag);
+    const data=messageData(versions,mag,fields);
     const {results}=await db.prepare('SELECT openid FROM issue_reminders WHERE template=? AND mag=? AND baseline<? AND claim IS NULL LIMIT 10')
       .bind(template,mag,current.serial).all();
     for (const {openid} of results) {
@@ -34,9 +46,6 @@ async function dispatch(env,versions,fields) {
       const locked=await db.prepare('UPDATE issue_reminders SET claim=? WHERE openid=? AND mag=? AND template=? AND baseline<? AND claim IS NULL')
         .bind(claim,openid,mag,template,current.serial).run();
       if (!locked.meta.changes) continue;
-      const time=new Date(Date.now()+8*3600000).toISOString().slice(0,16).replace('T',' ');
-      const values={magazine:names[mag],issue:current.title,time};
-      const data=Object.fromEntries(Object.entries(fields).map(([key,field])=>[key,{value:values[field]}]));
       // 网络结果未知时保留 claim 供人工核对，避免重试误消耗另一刊的一次性授权。
       const res=await wechat('cgi-bin/message/subscribe/send?access_token='+encodeURIComponent(token),{
         touser:openid,template_id:template,page:'pages/catalog/catalog?mag='+mag+'&edition='+current.serial,data
@@ -60,7 +69,9 @@ export async function onRequestPost({request,env}) {
   try {
     const fields=JSON.parse(env.ISSUE_FIELDS);
     if (!Object.values(fields).includes('issue') || !Object.values(fields).includes('magazine') ||
-      Object.entries(fields).some(([key,v])=>!(/^[a-z]+[0-9]+$/.test(key) && ['magazine','issue','time'].includes(v)))) return reply({disabled:true},503);
+      new Set(Object.values(fields)).size !== Object.keys(fields).length ||
+      Object.entries(fields).some(([key,v])=>v==='time' ? !/^date[1-9]\d*$/.test(key) :
+        !(/^thing[1-9]\d*$/.test(key) && ['magazine','issue'].includes(v)))) return reply({disabled:true},503);
     const body=await request.json();
     const {action,mag,code}=body;
     if (action==='dispatch') {
@@ -68,7 +79,7 @@ export async function onRequestPost({request,env}) {
     } else if (!['subscribe','cancel','status'].includes(action) || body.template!==env.ISSUE_TEMPLATE ||
       (action!=='status' && !Object.hasOwn(names,mag)) || typeof code!=='string' || !code || code.length>256) return reply({},400);
     const url=new URL('/data/reader/versions.json',request.url);
-    const versions=await (await env.ASSETS.fetch(url)).json();
+    const versions=['dispatch','subscribe'].includes(action) ? await (await env.ASSETS.fetch(url)).json() : null;
     if (action==='dispatch') {
       if (!Object.keys(names).every(k=>issue(versions,k).serial===body.latest[k])) return reply({waiting:true},409);
       return await dispatch(env,versions,fields);
@@ -84,7 +95,7 @@ export async function onRequestPost({request,env}) {
       await db.prepare('DELETE FROM issue_reminders WHERE openid=? AND mag=? AND template=? AND claim IS NULL')
         .bind(openid,mag,template).run();
     }
-    const {results}=await db.prepare('SELECT mag FROM issue_reminders WHERE openid=? AND template=?').bind(openid,template).all();
-    return reply({pending:results.map(row=>row.mag)});
+    const {results}=await db.prepare('SELECT mag,claim FROM issue_reminders WHERE openid=? AND template=?').bind(openid,template).all();
+    return reply({pending:results.map(row=>row.mag),processing:results.filter(row=>row.claim).map(row=>row.mag)});
   } catch (_) { return reply({error:'unavailable'},502); }
 }

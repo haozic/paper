@@ -695,6 +695,17 @@ async function main() {
     eq('窄屏目录隐藏封面',catalog.data.wide,false);
     catalog.onResize({size:{windowWidth:1024}});
     eq('宽屏目录显示封面',catalog.data.wide,true);
+    const scroll=wx.pageScrollTo;
+    const set=catalog.setData;
+    let destination;
+    try {
+      wx.pageScrollTo=options=>{destination=options.selector;};
+      catalog.setData=(patch,callback)=>{set(patch);if(callback)callback();};
+      catalog.edition=202501;
+      catalog.displayCatalog([{y:2026,i:1,t:'最新',h:true},{y:2025,i:1,t:'上一年',h:true}],false);
+      eq('延后打开通知定位指定期次',destination,'#edition-2025-1');
+      ok('目标期文章可见',catalog.data.years[1].open && catalog.data.years[1].issues[0].sections.length>0);
+    } finally { wx.pageScrollTo=scroll;catalog.setData=set; }
     catalog.onUnload();
     global.getCurrentPages = () => [];
 
@@ -829,6 +840,28 @@ async function main() {
     eq('本机关闭指定刊物的新刊标记',reminders.badges(issues.state()).qs,false);
     reminders.set('qs',true);
     eq('打开标记不丢失新刊状态',reminders.badges(issues.state()).qs,true);
+    const preferences=loadPage('pages/settings/settings.js');
+    preferences.onLoad({mode:'reminders'});
+    const original={available:reminders.available,request:reminders.request};
+    const actions=[];
+    try {
+      reminders.available=true;
+      reminders.request=async (action,mag)=>{
+        actions.push(action);
+        return {pending:action==='subscribe'?[mag]:[],processing:[]};
+      };
+      preferences.onShow();
+      eq('进入提醒设置不自动发起首次微信登录',actions.length,0);
+      await preferences.changeSubscription();
+      const tap={currentTarget:{dataset:{mag:'qs'}}};
+      await preferences.changeSubscription(tap);
+      ok('微信提醒单刊订阅成功后显示取消入口',preferences.data.subscribed.qs && !preferences.data.subscribed.hqwg);
+      await preferences.changeSubscription(tap);
+      eq('一次性提醒查询订阅取消顺序正确',actions.join(','),'status,subscribe,cancel');
+      preferences.setData({processing:{qs:true}});
+      await preferences.changeSubscription(tap);
+      eq('发送未确认时不重复申请',actions.length,3);
+    } finally { Object.assign(reminders,original); }
     issues.visit('qs', 2026, 1);
     eq('浏览旧期保留提示', issues.state().qs.seen, 202601);
     issues.visit('qs', 2026, '2');

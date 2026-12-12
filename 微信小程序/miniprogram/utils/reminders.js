@@ -32,6 +32,6 @@ async function request(action,mag) {
   const res = await call(wx.request,{url:DATA_HOST+'/issue-reminders',method:'POST',timeout:12000,
     data:{action,mag,code,template:TEMPLATE}});
   if (res.statusCode !== 200 || !Array.isArray(res.data.pending)) throw new Error('Unavailable');
-  return res.data.pending;
+  return {pending:res.data.pending,processing:res.data.processing || []};
 }
 module.exports = {list,set,badges,request,available:!!TEMPLATE};
