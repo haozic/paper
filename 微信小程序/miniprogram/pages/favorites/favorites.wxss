@@ -30,15 +30,23 @@
 .group-label { display:block; width:100%; padding:2px 0; }
 .note-heading,.note-source { display:block; }
 .group-toggle { flex:none; width:auto; margin:0; min-width:44px; padding:10px 4px; border-radius:10px; line-height:24px; font-size:12px; background:transparent; color:var(--text-2); }
-.note-preview { margin-top:2px; padding:0 0 0 9px; border-left:2px solid var(--border); background:transparent; color:var(--text-2); font-size:14px; line-height:1.65; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.note-group .swipe-row { margin-top:8px; border-radius:10px; }
-.note-group .result-item { padding:10px 12px; background:var(--bg-2); }
-.clip-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.6; color:var(--text-2); white-space:pre-wrap; }
+/* 摘录用引文线，想法用正文色；不再叠加笔记卡片。 */
+.note-preview { margin-top:2px; }
+.note-group .swipe-row { margin-top:8px; border-radius:0; }
+.note-group .swipe-row + .swipe-row { border-top:1rpx solid var(--border); }
+.note-group .result-item { padding:0 0 6px; background:var(--card); }
+.excerpt-heading { display:flex; align-items:center; justify-content:space-between; height:32px; }
+.excerpt-label { display:block; font-size:11px; line-height:18px; color:var(--text-3); }
+.clip-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; padding-left:9px; border-left:2px solid var(--border); font-size:13px; line-height:1.6; color:var(--text-2); white-space:pre-wrap; }
 .clip-text.expanded { display:block; }
-.my-thought { margin-top:8px; padding-top:8px; border-top:1rpx solid var(--border); font-size:14px; line-height:1.6; color:var(--text); white-space:pre-wrap; }
-.clip-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; margin:0 -6px -6px; min-height:40px; font-size:13px; color:var(--primary); }
-.clip-tools text { padding:10px; }
-.clip-tools button { flex:none; width:44px; height:40px; margin:0; padding:0; line-height:36px; border-radius:12px; background:transparent; color:var(--text-2); font-size:22px; letter-spacing:1px; }
+.preview-text { -webkit-line-clamp:2; margin-top:3px; }
+.my-thought { margin-top:7px; font-size:14px; line-height:1.6; color:var(--text); white-space:pre-wrap; }
+.thought-label { display:block; font-size:11px; font-weight:500; line-height:18px; margin-bottom:2px; color:var(--text-2); }
+.thought-preview { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.clip-tools { display:flex; justify-content:flex-end; font-size:12px; color:var(--primary); }
+.clip-tools text { padding:8px 4px; }
+.note-more { flex:none; width:44px; height:40px; margin:0 -6px 0 0; padding:0; line-height:36px; background:transparent; color:var(--text-3); font-size:21px; }
+.note-more::after { border:0; }
 .row-pressed { opacity:.6; }
 .undo-bar { position:fixed; z-index:12; bottom:calc(84px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:center; white-space:nowrap; padding:3px 10px 3px 20px; border-radius:24px; background:var(--glass); color:var(--text); box-shadow:var(--glass-shadow),inset 0 0 0 1px var(--glass-border); font-size:14px; }
 .undo-bar text { padding:12px; color:var(--primary); }
