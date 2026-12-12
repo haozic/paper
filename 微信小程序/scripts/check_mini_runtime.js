@@ -1077,6 +1077,26 @@ async function main() {
     } finally { wx.loadFontFace=original; }
   }
 
+  {
+    const reader = loadPage('pages/article/article.js');
+    const original = wx.createSelectorQuery;
+    const rows = [{top:30,height:48},{top:78,height:96},{top:174,height:56}];
+    const issueArticles = rows.map((_,i)=>({url:'article-'+i}));
+    try {
+      wx.createSelectorQuery = () => ({
+        in(){return this;}, select(){return this;}, selectAll(){return this;},
+        boundingClientRect(){return this;}, exec(done){done([{height:180},rows]);}
+      });
+      rows.forEach((row,i)=>{
+        reader.setData({showToc:true,issueArticles,url:issueArticles[i].url});
+        reader.centerIssue();
+        const {issueBefore,issueTop,issueAfter}=reader.data;
+        eq('目录首中尾及换行标题居中 '+i,issueBefore+row.top-30+row.height/2-issueTop,90);
+        ok('目录滚动位置在实际范围内 '+i,issueTop>=0 && issueTop+180<=issueBefore+200+issueAfter);
+      });
+    } finally { wx.createSelectorQuery=original; }
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');

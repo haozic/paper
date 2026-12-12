@@ -140,7 +140,7 @@ Page({
   },
 
   onResize() {
-    this.setData(nav.metrics(), () => this.measure());
+    this.setData(nav.metrics(), () => { this.measure(); this.centerIssue(); });
   },
 
   /**
@@ -287,7 +287,7 @@ Page({
         nextTitle: next ? next.t : '没有了',
         related: rel,
         issueArticles: issueList.map((a, i) => ({ url: a.u, t: a.t, n: twoDigits(i + 1) })),
-      });
+      }, () => this.centerIssue());
   },
 
   /**
@@ -781,7 +781,28 @@ Page({
   },
 
   toggleToc() {
-    this.setData({ showToc: !this.data.showToc, showSettings: false });
+    this.setData({ showToc: !this.data.showToc, showSettings:false,
+      issueTop:0, issueBefore:0, issueAfter:0 }, () => this.centerIssue());
+  },
+
+  centerIssue() {
+    if (!this.data.showToc || !this.data.issueArticles.length || this.closed) return;
+    const index = this.data.issueArticles.findIndex(row => row.url === this.data.url);
+    if (index < 0) return;
+    const query = wx.createSelectorQuery().in(this);
+    query.select('.reading-issue-list').boundingClientRect();
+    query.selectAll('.reading-issue-item').boundingClientRect();
+    query.exec(result => {
+      if (!this.data.showToc || this.closed || !result) return;
+      const [list, rows] = result;
+      if (!list || !list.height || !rows || !rows[index]) return;
+      // 给首尾留出刚好足够的滚动空间，按实际换行高度定位。
+      const gap = row => Math.max(0, (list.height - row.height) / 2);
+      const issueBefore = gap(rows[0]);
+      const issueAfter = gap(rows[rows.length - 1]);
+      const issueTop = issueBefore + rows[index].top - rows[0].top - gap(rows[index]);
+      this.setData({issueBefore,issueAfter,issueTop:Math.max(0,Math.round(issueTop))});
+    });
   },
 
   toggleFonts() { this.setData({showFonts:!this.data.showFonts}); },

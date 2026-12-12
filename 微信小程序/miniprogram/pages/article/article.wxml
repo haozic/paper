@@ -133,11 +133,13 @@
         <text class="reading-issue-mag">{{magName}} · {{issueLabel}}</text>
         <text class="reading-issue-count">{{issueArticles.length}} 篇</text>
       </view>
-      <scroll-view class="reading-issue-list" scroll-y="true">
+      <scroll-view class="reading-issue-list" scroll-y="true" scroll-top="{{issueTop}}">
+        <view style="height:{{issueBefore}}px" aria-hidden="true"></view>
         <view class="reading-issue-item {{item.url === url ? 'active' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
           <text class="reading-issue-number">{{item.n}}</text>
           <text class="reading-issue-title">{{item.t}}</text>
         </view>
+        <view style="height:{{issueAfter}}px" aria-hidden="true"></view>
       </scroll-view>
     </view>
 
@@ -149,17 +151,17 @@
           <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button">‹ 阅读设置</view>
           <text wx:else>阅读设置</text>
           <text wx:if="{{showFonts}}">阅读字体</text>
-          <view wx:else class="font-trigger" bindtap="toggleFonts" aria-role="button" aria-label="选择阅读字体">字体 · {{fontLabel}} ﹀</view>
+          <view wx:else class="font-trigger" bindtap="toggleFonts" aria-role="button" aria-label="选择阅读字体"><text>字体 · {{fontLabel}}</text><view class="font-chevron"></view></view>
         </view>
         <view class="font-list" wx:if="{{showFonts}}">
-          <view class="font-row" wx:for="{{fontOptions}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseFont" aria-role="button" aria-label="{{item.name}}{{fontFace === item.id ? '，已选中' : ''}}">
+          <view class="font-row {{fontFace === item.id ? 'selected' : ''}}" wx:for="{{fontOptions}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseFont" aria-role="button" aria-label="{{item.name}}{{fontFace === item.id ? '，已选中' : ''}}">
             <view class="font-info">
               <text>{{item.name}}</text>
               <image wx:if="{{item.family}}" class="font-sample" src="/assets/{{item.id}}-sample.svg" mode="aspectFit"/>
               <text wx:else class="font-example">读书之法，在循序而渐进。</text>
             </view>
             <view wx:if="{{fontLoading === item.id}}" class="font-spinner" aria-label="加载中"></view>
-            <text wx:elif="{{fontFace === item.id}}" class="font-check">✓</text>
+            <text wx:elif="{{fontFace === item.id}}" class="font-check" aria-hidden="true">✓</text>
             <text wx:else class="font-size-hint">{{item.size ? item.size + ' ↓' : ''}}</text>
           </view>
         </view>

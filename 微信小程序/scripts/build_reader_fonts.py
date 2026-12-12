@@ -16,8 +16,8 @@ OUT = ROOT / 'assets/fonts'
 MINI = ROOT / '微信小程序/miniprogram'
 SAMPLE = '读书之法，在循序而渐进。'
 SOURCES = {
-    'serif': ('serif.otf', '3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d', 'ZhigengSerif', '知更宋体'),
-    'kai': ('kai.ttf', '2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b', 'ZhigengKai', '知更文楷'),
+    'serif': ('serif.otf', '3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d', 'ZhigengSerif', '思源宋体'),
+    'kai': ('kai.ttf', '2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b', 'ZhigengKai', '霞鹜文楷'),
 }
 
 
