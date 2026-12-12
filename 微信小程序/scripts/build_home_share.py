@@ -1,26 +1,21 @@
-"""生成知更助手首页的 5:4 静态微信转发卡片，避免使用个人阅读记录截图。"""
+"""将桌面原图的标志蒙版打包成 5:4 微信分享卡片。传入原始知更助手.png 路径。"""
+import argparse
 from pathlib import Path
-import fitz
+from PIL import Image, ImageOps
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('logo', type=Path)
+args = parser.parse_args()
 target = Path(__file__).resolve().parents[1] / 'miniprogram/assets/share/home.jpg'
-doc = fitz.open()
-page = doc.new_page(width=500, height=400)
-ink = (0.13, 0.15, 0.18)
-accent = (0.65, 0.20, 0.19)
-for sign in [-1, 1]:
-    def point(x, y):
-        return fitz.Point(250 + sign*x, y)
-    page.draw_bezier(point(0, 209), point(22, 195), point(44, 196), point(69, 196),
-                     color=accent, width=4, lineCap=1)
-    page.draw_line(point(69, 196), point(69, 121), color=accent, width=4, lineCap=1)
-    shape = page.new_shape()
-    shape.draw_bezier(point(3, 195), point(15, 186), point(33, 184), point(58, 184))
-    shape.draw_line(point(58, 184), point(58, 106))
-    shape.draw_bezier(point(58, 106), point(33, 106), point(15, 110), point(3, 121))
-    shape.finish(color=None, fill=accent)
-    shape.commit()
-page.draw_polyline([(282,107),(296,104),(296,145),(289,139),(282,146)],fill=(1,.89,.72),color=None,closePath=True)
-for i, glyph in enumerate('知更助手'):
-    page.insert_text((157 + i*48, 286), glyph, fontname='china-s', fontsize=42,
-                     color=ink, render_mode=2, border_width=.017)
-page.get_pixmap(matrix=fitz.Matrix(2,2)).save(str(target), jpg_quality=91)
+with Image.open(args.logo) as source:
+    # 原图白字红底，绿色通道可以区分标志和背景。保留书页间的细缝。
+    w, h = source.size
+    mark = source.convert('RGB').crop((w//4, h//6, 3*w//4, 62*h//100))
+    mask = mark.getchannel('G').point(lambda g: max(0, min(255, (g-96)*255/152)))
+    mask = mask.crop(mask.point(lambda v: 255 if v > 80 else 0).getbbox())
+    mask = mask.resize((round(464*mask.width/mask.height),464), Image.Resampling.LANCZOS)
+    gradient = Image.linear_gradient('L').resize(mask.size)
+    ink = ImageOps.colorize(gradient, '#fa5040', '#b90b27')
+    card = Image.new('RGB', (1000, 800), 'white')
+    card.paste(ink, ((1000-mask.width)//2, (800-mask.height)//2), mask)
+    card.save(target, quality=94, subsampling=0, optimize=True)
