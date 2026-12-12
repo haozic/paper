@@ -132,6 +132,8 @@ function renderBody(body, opts) {
   // 缩进为 0 时不写 text-indent，输出更干净
   const indentStyle = indent ? 'text-indent:' + indent + 'em;' : '';
   const paragraphStyle = 'margin:0 0 ' + (indent ? '.67em' : '.9em') + ';text-align:justify;' + indentStyle;
+  const centerStyle = 'text-align:center;text-indent:0;';
+  const centeredBlock = /^<(div|p|center)\b([^>]*)>([\s\S]+)<\/\1>$/i;
   const headingStyle = 'margin:0 0 .5em;font-weight:700;color:' + headingColor + ';';
   const subheadingStyle = 'margin:1.1em 0 .5em;font-weight:700;';
   if (!body) return { blocks: [], html: '', plain: '', words: 0 };
@@ -156,9 +158,13 @@ function renderBody(body, opts) {
     }
     const caption = followsImage && text.length <= 400 &&
       /图为|图中|^(?:图[：:注片]|摄影[：:])|(?:供图|提供|制图|摄)[。）)]?$/.test(text);
+    const wrapper = raw.match(centeredBlock);
+    const centered = wrapper && (wrapper[1].toLowerCase() === 'center' ||
+      /(?:text-align\s*:\s*center\b|\balign\s*=\s*["']?center\b)/i.test(wrapper[2]));
     const block = { id: index, html: caption
-      ? '<p style="font-size:.85em;line-height:1.55;color:var(--paper-text-2);text-align:left;margin:0 0 1em;">' + escapeHtml(text) + '</p>'
-      : renderParagraph(raw) };
+      ? '<p style="font-size:.85em;line-height:1.55;color:var(--paper-text-2);' +
+        (centered ? centerStyle : 'text-align:left;') + 'margin:0 0 1em;">' + escapeHtml(text) + '</p>'
+      : renderParagraph(raw, centered ? wrapper[3] : null) };
     blocks.push(block);
     followsImage = /!\[[^\]]*\]\(|<img\b/i.test(raw);
   });
@@ -166,18 +172,19 @@ function renderBody(body, opts) {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   return { blocks, html: blocks.map((block) => block.html).join(''), plain, words: plain.replace(/\s+/g, '').length };
 
-  function renderParagraph(raw) {
+  function renderParagraph(raw, centeredText) {
     // markdown 图片段落是块级元素，不包 <p>
     if (raw.startsWith('![') || raw.startsWith('**![')) {
       return processInline(raw);
     }
 
-    let sourceCentered = false;
+    const sourceCentered = centeredText !== null;
+    const styleForText = sourceCentered ? centerStyle : paragraphStyle;
     function heading(text, primary) {
       const marker = text.match(/^([一二三四五六七八九十百]+、|[（(][一二三四五六七八九十百]+[）)])/);
       const hanging = marker ? marker[0].length : 0;
       const inset = indent + hanging;
-      let alignment = 'text-align:center;';
+      let alignment = centerStyle;
       if (!sourceCentered) {
         alignment = 'text-align:left;' + indentStyle;
         if (!primary) {
@@ -192,15 +199,14 @@ function renderBody(body, opts) {
     const markdown = raw.match(/^(#{1,3})\s+([\s\S]+)$/);
     if (markdown) return heading(markdown[2], markdown[1].length < 3);
 
-    const centered = raw.match(/^<(div|p)\b[^>]*(?:text-align:\s*center|align=["']center["'])[^>]*>([\s\S]+)<\/\1>$/i);
-    if (centered) {
-      sourceCentered = true;
-      const inner = centered[2].trim();
+    if (sourceCentered) {
+      // 只清除居中行两端的占位空格，保留署名内部的分隔。
+      const inner = centeredText.trim().replace(/^(\*\*|<strong>|<b>)\s+|\s+(\*\*|<\/strong>|<\/b>)$/gi, '$1$2');
       const label = inner.replace(/^(?:\*\*|<strong>|<b>)([\s\S]+?)(?:\*\*|<\/strong>|<\/b>)$/i, '$1');
       const caption = /^(?:◎|图[：:片注]|[（(]?(?:19|20)\d{2}年)|(?:供图|摄|摄影|制图)[。）)]?$/.test(label);
       const byline = o.author && label.replace(/\s/g, '') === o.author.replace(/\s/g, '');
       if (!caption && !byline && !/[<>]/.test(label) && (label !== inner || isChineseHeading(label))) raw = label !== inner ? '**' + label + '**' : label;
-      else return processInline(raw);
+      else return '<p style="' + centerStyle + '">' + processInline(inner) + '</p>';
     }
 
     // 块级 HTML 段落直接输出
@@ -217,16 +223,16 @@ function renderBody(body, opts) {
     const summary = /^([一二三四五六七八九十]+是)/.test(label);
     if (strongOnly || isChineseHeading(label) || summary) {
       const lead = label.match(/^(.{2,60}?[。！？：:])([\s\S]+)$/);
-      if (lead && !(sourceCentered && label.length <= 70 && !/[。！？]/.test(label))) return '<p style="' + paragraphStyle + '"><strong>' + processInline(lead[1]) +
+      if (lead && !(sourceCentered && label.length <= 70 && !/[。！？]/.test(label))) return '<p style="' + styleForText + '"><strong>' + processInline(lead[1]) +
         '</strong>' + processInline(lead[2]) + '</p>';
       if (label.length <= 70 && (!summary || strongOnly)) {
         const secondary = /^[（(]|^【|[。！？]$/.test(label);
         return heading(label, !secondary);
       }
-      return '<p style="' + paragraphStyle + '">' + processInline(label) + '</p>';
+      return '<p style="' + styleForText + '">' + processInline(label) + '</p>';
     }
 
-    return '<p style="' + paragraphStyle + '">' + processed + '</p>';
+    return '<p style="' + styleForText + '">' + processed + '</p>';
   }
 }
 

@@ -257,6 +257,15 @@ async function main() {
     ok('一级标题沿用前段段距', section.html.includes('margin:0 0 .5em'));
     const meta = render.renderBody(center('**习近平**') + '\n\n' + center('新华社记者 摄'), { author: '习近平' });
     eq('A18 署名与图注保留对齐', (meta.html.match(/text-align:center/g) || []).length, 2);
+    const clipTools = require(path.join(MINI,'utils/excerpts.js'));
+    const byline = render.renderBody('<p align="center" style="text-indent:2em">**　杨 耕　**</p>', {author:'杨耕',indent:2}).blocks[0];
+    eq('居中署名仅清理两端空格',clipTools.visible(byline),'杨 耕');
+    ok('署名划线前后保持居中无缩进', [clipTools.selectionBlocks([byline]).paragraphs.p0,
+      clipTools.interactiveParagraph(byline,[{id:'test',paragraphText:'杨 耕',start:0,text:'杨'}])]
+      .every(p=>p.style.includes('text-align:center;text-indent:0;')));
+    const centeredRuns = render.renderBody(center('**爱国爱家 相亲相爱****向上向善 共建共享**')+'\n\n普通正文。',{indent:2});
+    ok('连续加粗仍居中且下一段继续缩进',centeredRuns.blocks[0].html.includes('text-align:center;text-indent:0;') &&
+      centeredRuns.blocks[1].html.includes('text-indent:2em'));
     const lead = render.renderBody('（一）加强学习。这里是具体说明。', {});
     ok('A19 编号提要与解释分开', lead.html.includes('加强学习。</strong>这里是具体说明'));
 
