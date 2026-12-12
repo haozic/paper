@@ -815,14 +815,19 @@ async function main() {
     eq('原句改写不跳到错误位置', clips.locate(clip, []), -1);
     const fav = loadPage('pages/favorites/favorites.js');
     fav.onShow();
-    eq('笔记按来源文章聚合', fav.data.groups[0].items[0].id, clip.id);
-    fav.toggleThoughts();
-    eq('只看想法保留带笔记的摘录', fav.data.groups.length, 1);
+    const created = new Date(2026, 10, 3, 12).getTime();
+    clips.write([{...clip,noteAt:created},{...clip,id:'line',note:''},{...clip,id:'blank',note:'  '}]);
+    fav.refreshList();
+    eq('想法总数排除纯划线和空白',fav.data.noteCount,1);
+    eq('每条想法独立展示创建日期',fav.data.noteFeed[0].dateLabel,'2026年11月3日');
+    eq('想法列表不展示纯划线',fav.data.noteFeed.length,1);
+    clips.write([{...clip,noteAt:created}]);
     fav.searchNotes({detail:{value:'搜索不到的内容'}});
-    eq('搜索无结果时清空笔记列表', fav.data.groups.length, 0);
+    eq('搜索无结果时清空想法列表', fav.data.noteFeed.length, 0);
     fav.searchNotes({detail:{value:''}});
     fav.setData({editor:{id:clip.id}});
     fav.submitThought({detail:{value:'复习时再读'}});
+    eq('编辑想法保留创建日期',fav.data.noteFeed[0].dateLabel,'2026年11月3日');
     eq('编辑想法后可按新内容找回原摘录', clips.all()[0].note, '复习时再读');
     fav.removeClip({currentTarget: {dataset: {id: clip.id}}});
 

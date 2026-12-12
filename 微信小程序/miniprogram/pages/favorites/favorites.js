@@ -29,23 +29,24 @@ Page(Object.assign({}, swipe, {
 
   refreshList() {
     const settings = store.getReadingSettings();
-    const excerpts = clips.all();
+    const excerpts = clips.all().filter(c => typeof c.note === 'string' && c.note.trim());
     const counts = new Map();
     excerpts.forEach(x => counts.set(x.url, (counts.get(x.url) || 0) + 1));
     this.setData({ excerpts: excerpts.filter(x => !this.data.filterUrl || x.url === this.data.filterUrl) });
-    const groups = new Map();
-    const query = (this.data.noteQuery || "").trim().toLowerCase();
+    const query = (this.data.noteQuery || '').trim().toLowerCase();
+    const noteFeed = [];
     for (const clip of this.data.excerpts) {
-      if (this.data.thoughtsOnly && !clip.note) continue;
-      if (query && ![clip.text,clip.note,clip.t,clip.magName].filter(Boolean).join(" ").toLowerCase().includes(query)) continue;
-      if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, mag:clip.mag, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
-      groups.get(clip.url).items.push({...clip,canExpand:clip.text.length > 48 || /[\r\n]/.test(clip.text)});
+      if (query && ![clip.text,clip.note,clip.t,clip.magName,clip.a].filter(Boolean).join(' ').toLowerCase().includes(query)) continue;
+      const created = clip.noteAt || clip.ts || 0;
+      const date = new Date(created);
+      const dateLabel = created && Number.isFinite(date.getTime())
+        ? date.getFullYear()+'年'+(date.getMonth()+1)+'月'+date.getDate()+'日' : '';
+      const source = [clip.a, clip.magName && '《'+clip.magName+'》', clip.y && clip.i && clip.y+'年第'+clip.i+'期'].filter(Boolean).join(' · ');
+      noteFeed.push({id:clip.id, note:clip.note, text:clip.text, t:clip.t, mag:clip.mag, url:clip.url,
+        source, created, dateLabel, canExpand:clip.text.length > 48 || /[\r\n]/.test(clip.text)});
     }
-    const groupList=Array.from(groups.values());
-    const noteFeed=[];
-    groupList.forEach(group=>group.items.forEach(clip=>noteFeed.push({...clip,source:group.source})));
-    noteFeed.sort((a,b)=>(b.ts || 0)-(a.ts || 0));
-    this.setData({groups:groupList,noteFeed,noteCount:excerpts.length});
+    noteFeed.sort((a,b)=>b.created-a.created);
+    this.setData({noteFeed,noteCount:excerpts.length});
     const list = store.getFavorites().map((f) => ({
       count: counts.get(f.url) || 0, url: f.url,
       t: f.t || '（无标题）',
@@ -62,14 +63,6 @@ Page(Object.assign({}, swipe, {
     this.setData({noteQuery:e.detail.value});
     this.refreshList();
   },
-  toggleThoughts() {
-    this.setData({thoughtsOnly:!this.data.thoughtsOnly});
-    this.refreshList();
-  },
-  toggleGroup(e) {
-    const url=e.currentTarget.dataset.url;
-    this.setData({openGroup:this.data.openGroup === url ? '' : url});
-  },
   closeEditor() { this.setData({editor:null}); },
   submitThought(e) {
     const id=this.data.editor.id;
@@ -82,7 +75,7 @@ Page(Object.assign({}, swipe, {
   switchView(e) {
     const { tab, url } = e.currentTarget.dataset;
     wx.setStorageSync('reader_fav_tab', tab);
-    this.setData({ filterUrl: url || '', expanded: '', noteQuery:'', openGroup:url || '', thoughtsOnly:false });
+    this.setData({ filterUrl: url || '', expanded: '', noteQuery:'' });
     this.onShow();
   },
   clipFor(e) { return this.data.excerpts.find(x => x.id === e.currentTarget.dataset.id); },

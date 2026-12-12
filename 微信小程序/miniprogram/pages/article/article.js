@@ -646,7 +646,7 @@ Page({
   submitThought(e) {
     const id = this.data.editor && this.data.editor.id;
     if (!id) return this.saveSelection(this.data.selection, '标注', e.detail.value);
-    if (clips.write(clips.all().map(c => c.id === id ? {...c,note:e.detail.value,kind:'标注'} : c))) {
+    if (clips.write(clips.all().map(c => c.id === id ? {...c,note:e.detail.value,kind:'标注',noteAt:c.noteAt || (c.note && c.ts) || Date.now()} : c))) {
       this.setData({editor:null,viewedNotes:this.data.viewedNotes.map(c => c.id === id ? {...c,note:e.detail.value} : c)});
       this.refreshMarks();
     }
@@ -666,6 +666,7 @@ Page({
       kind:old && kind === '收藏' ? old.kind : kind, note:note || old && old.note || '', paragraphText, text, start, segments,
       before:clips.visible(this.cleanBlocks[index-1]), after:clips.visible(this.cleanBlocks[index+1]),
       url:a.u, articleId:articleId(a.u), mag:this.data.mag, magName:this.data.magName, t:a.t, a:a.a, y:a.y, i:a.i, ts:Date.now() };
+    if (clip.note) clip.noteAt = (old && (old.noteAt || (old.note && old.ts))) || clip.ts;
     if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {
       this.setData({selection:null,editor:null});
       this.refreshMarks();
