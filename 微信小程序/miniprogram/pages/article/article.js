@@ -470,6 +470,17 @@ Page({
     if (items && items.length) this.setData({viewedNotes:items});
   },
   closeMarks() { this.setData({viewedNotes:null}); },
+  markMenu(e) {
+    const id = e.currentTarget.dataset.id;
+    const clip = (this.data.viewedNotes || []).find(c => c.id === id);
+    if (!clip) return;
+    wx.showActionSheet({itemList:[clip.note ? '编辑想法' : '写想法', '删除划线'],success:res => {
+      if (!(this.data.viewedNotes || []).some(c => c.id === id)) return;
+      const event = {currentTarget:{dataset:{id}}};
+      if (res.tapIndex === 0) this.editMark(event);
+      else if (res.tapIndex === 1) this.deleteMark(event);
+    }});
+  },
   editMark(e) {
     const clip = this.data.viewedNotes.find(c => c.id === e.currentTarget.dataset.id);
     if (clip) this.setData({editor:{id:clip.id,quote:clip.text,initial:clip.note || ''}});

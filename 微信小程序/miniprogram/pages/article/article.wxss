@@ -304,14 +304,16 @@
 .handle-start::before { top:22px; }
 .handle-end::before { bottom:22px; }
 .mark-shade { position:fixed; inset:0; background:rgba(20,22,25,.25); z-index:110; }
-.mark-sheet { position:fixed; bottom:0; left:0; right:0; z-index:111; padding:18px 22px max(20px,env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; background:var(--paper-bg); color:var(--paper-text); }
-.mark-head,.mark-actions { display:flex; align-items:center; justify-content:space-between; }
-.mark-head { font-size:18px; font-weight:600; margin-bottom:12px; }
-.mark-sheet button { width:auto; margin:0; padding:4px 8px; background:transparent; color:var(--text-2); font-size:14px; }
+.mark-sheet { position:fixed; bottom:0; left:0; right:0; z-index:111; padding:10px 18px max(12px,env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; background:var(--glass); color:var(--text); backdrop-filter:blur(20px) saturate(135%); -webkit-backdrop-filter:blur(20px) saturate(135%); }
+.mark-head,.mark-entry-head { display:flex; align-items:center; justify-content:space-between; }
+.mark-head { font-size:16px; font-weight:600; }
+.mark-sheet button { width:44px; height:40px; line-height:36px; margin:0 -6px 0 0; padding:0; background:transparent; color:var(--text-3); font-size:21px; }
 .mark-sheet button::after { border:none; }
 .mark-scroll { max-height:50vh; }
-.mark-entry { padding:12px 0; }
-.mark-quote,.mark-thought { display:block; line-height:1.65; }
-.mark-quote { border-left:2px solid #70a58b; padding-left:10px; font-size:15px; }
-.mark-thought { margin-top:12px; font-size:17px; }
-.mark-actions { margin-top:12px; justify-content:flex-end; gap:12px; }
+.mark-entry { padding:0 0 12px; }
+.mark-entry + .mark-entry { border-top:1rpx solid var(--border); padding-top:4px; }
+.mark-entry-head { height:32px; }
+.mark-label { display:block; color:var(--text-3); font-size:11px; line-height:18px; }
+.mark-quote { display:block; border-left:2px solid var(--border); padding-left:9px; font-size:13px; line-height:1.6; color:var(--text-2); white-space:pre-wrap; }
+.mark-thought { margin-top:7px; font-size:14px; line-height:1.6; white-space:pre-wrap; }
+.mark-thought .thought-label { margin-bottom:2px; font-weight:500; color:var(--text-2); }

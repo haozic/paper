@@ -77,10 +77,11 @@
   <block wx:if="{{viewedNotes && !editor}}">
     <view class="mark-shade" bindtap="closeMarks"></view>
     <view class="mark-sheet">
-      <view class="mark-head"><text>{{viewedNotes.length === 1 && viewedNotes[0].note ? "我的想法" : "划线与想法"}}</text><button bindtap="closeMarks" aria-label="关闭">×</button></view>
+      <view class="mark-head"><text>读书笔记</text><button bindtap="closeMarks" aria-label="关闭">×</button></view>
       <scroll-view scroll-y class="mark-scroll"><view wx:for="{{viewedNotes}}" wx:key="id" class="mark-entry">
-        <text class="mark-quote">{{item.text}}</text><text wx:if="{{item.note}}" class="mark-thought">{{item.note}}</text>
-        <view class="mark-actions"><button data-id="{{item.id}}" bindtap="editMark">{{item.note ? '编辑想法' : '写想法'}}</button><button data-id="{{item.id}}" bindtap="deleteMark">删除划线</button></view>
+        <view class="mark-entry-head"><text class="mark-label">原文摘录</text><button data-id="{{item.id}}" bindtap="markMenu" aria-label="笔记操作">···</button></view>
+        <text class="mark-quote" user-select="{{true}}">{{item.text}}</text>
+        <view wx:if="{{item.note}}" class="mark-thought"><text class="mark-label thought-label">我的想法</text><text user-select="{{true}}">{{item.note}}</text></view>
       </view></scroll-view>
     </view>
   </block>
