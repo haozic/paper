@@ -126,7 +126,6 @@ Page({
     this.setData(Object.assign({ mag: mag, magName: MAGAZINES[mag] ? MAGAZINES[mag].name : mag, url: url, sourceUrl: url }, nav.metrics()));
     this.applySettings();
     this.loadArticle();
-    wx.showShareMenu({ withShareTicket: true });
   },
 
   onReady() {
@@ -964,8 +963,12 @@ Page({
   },
 
   onShareAppMessage() {
+    const {article, url, mag} = this.data;
+    if (!article || !article.t || !url || !Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) {
+      return require('../../utils/share.js').homeCard();
+    }
     return {
-      title: (this.data.article && this.data.article.t) || '知更助手',
+      title: article.t,
       imageUrl: '/assets/share/' + this.data.mag + '.jpg',
       path: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.url),
     };

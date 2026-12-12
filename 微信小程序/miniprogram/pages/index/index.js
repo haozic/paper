@@ -10,6 +10,8 @@ const covers = require('../../utils/covers.js');
 const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 
 Page({
+  onShareAppMessage: require('../../utils/share.js').homeCard,
+
   data: {
     themeClass: '',
     headingTop: 24, headingRight: 108,

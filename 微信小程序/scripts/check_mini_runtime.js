@@ -942,7 +942,20 @@ async function main() {
     const normal = reader.menuPlacement(180,230,256);
     ok('正文中部选词菜单紧贴选区上方', !normal.menuBelow && normal.menuWidth === 168 && normal.menuTop < 230);
   }
+  for (const name of ['index', 'about', 'article']) {
+    const page = loadPage('pages/'+name+'/'+name+'.js');
+    page.setData({resume:{title:'私人记录'},url:'',article:{}});
+    const card = page.onShareAppMessage({from:'menu'});
+    eq(name+' 菜单分享进入首页',card.path,'/pages/index/index');
+    ok(name+' 使用固定配图且不传个人信息',card.title==='知更助手' && card.imageUrl==='/assets/share/home.jpg' &&
+      fs.existsSync(path.join(MINI,card.imageUrl)) && !JSON.stringify(card).includes('私人记录'));
+  }
   for (const mag of ['qs', 'hqwg', 'djyj']) {
+    const catalog = loadPage('pages/catalog/catalog.js');
+    catalog.setData({mag});
+    const card = catalog.onShareAppMessage({from:'menu'});
+    eq(mag+' 菜单转发直达对应目录',card.path,'/pages/catalog/catalog?mag='+mag);
+    eq(mag+' 目录分享保留书法图',card.imageUrl,'/assets/share/'+mag+'.jpg');
     const reader = loadPage('pages/article/article.js');
     const article = require(path.join(MINI, 'packs', mag, 'snapshot.js')).meta[0];
     reader.setData({mag, article, url:article.u});

@@ -20,6 +20,16 @@ Page({
     stale: false,
   },
 
+  onShareAppMessage() {
+    const { mag } = this.data;
+    if (!Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) return require('../../utils/share.js').homeCard();
+    return {
+      title: MAGAZINES[mag].fullName + ' · 知更助手',
+      path: '/pages/catalog/catalog?mag=' + mag,
+      imageUrl: '/assets/share/' + mag + '.jpg',
+    };
+  },
+
   onResize() {
     this.setData(nav.metrics());
   },

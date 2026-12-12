@@ -24,6 +24,8 @@ function archiveView(summary, dateLabel = '内置数据截至') {
 }
 
 Page({
+  onShareAppMessage: require('../../utils/share.js').homeCard,
+
   data: Object.assign({ themeClass: '', headingTop: 24, headingRight: 108 }, archiveView(snapshot)),
 
   toggleLicenses() {
