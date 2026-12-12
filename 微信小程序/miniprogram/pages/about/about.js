@@ -28,6 +28,10 @@ function archiveView(summary, dateLabel = '内置数据截至') {
 Page({
   data: Object.assign({ themeClass: '', headingTop: 24, headingRight: 108 }, archiveView(snapshot)),
 
+  toggleLicenses() {
+    this.setData({licenses:this.data.licenses ? null : require('../../data/font-licenses.js')});
+  },
+
   onResize() {
     this.setData(nav.metrics());
   },

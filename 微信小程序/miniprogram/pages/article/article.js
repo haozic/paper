@@ -1,3 +1,4 @@
+const fonts = require('../../utils/reading-fonts.js');
 const clips = require('../../utils/excerpts.js');
 const { articleId } = require('../../utils/article-id.js');
 const { isDark } = require('../../utils/theme.js');
@@ -61,6 +62,7 @@ Page({
     blocks: [],
     failedImages: {},
     findText: '', hitCount: 0, hitNumber: 0, hitBlock: -1, hitPrefix: '',
+    fontOptions:fonts.options, fontFace:'default', fontLabel:'系统默认', fontStyle:'', fontLoading:'', showFonts:false,
     bodyStyle: '',
     rootStyle: '',
     loading: true,
@@ -132,6 +134,8 @@ Page({
   },
 
   onShow() {
+    const saved = fonts.find(store.getReadingSettings().fontFace);
+    if (saved.id !== this.data.fontFace && !this.data.fontLoading) this.requestFont(saved.id,false);
     if (this.cleanBlocks) this.refreshMarks();
   },
 
@@ -572,7 +576,7 @@ Page({
   },
   dismissSelection() {
     this.stopEdgeScroll();
-    if (this.data.selection && !this.data.editor) this.setData({selection:null});
+    if (this.data.selection && !this.data.editor) this.endSelection();
   },
   menuPlacement(x, firstTop, lastBottom) {
     const viewport = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
@@ -643,7 +647,7 @@ Page({
       const previous = clips.all().find(c => c.url === this.data.url && c.paragraph === block.id && c.start === start && c.text === text);
       this.setData({editor:{quote:text,initial:previous && previous.note || ''}});
     } else if (action === '划线') this.saveSelection(s, action, '');
-    else this.setData({selection:null});
+    else this.endSelection();
   },
   closeEditor() { this.setData({editor:null}); },
   submitThought(e) {
@@ -671,7 +675,7 @@ Page({
       url:a.u, articleId:articleId(a.u), mag:this.data.mag, magName:this.data.magName, t:a.t, a:a.a, y:a.y, i:a.i, ts:Date.now() };
     if (clip.note) clip.noteAt = (old && (old.noteAt || (old.note && old.ts))) || clip.ts;
     if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {
-      this.setData({selection:null,editor:null});
+      this.endSelection();
       this.refreshMarks();
       wx.showToast({title:kind === '标注' ? '已保存想法' : '已划线', icon:'none'});
     }
@@ -780,8 +784,50 @@ Page({
     this.setData({ showToc: !this.data.showToc, showSettings: false });
   },
 
+  toggleFonts() { this.setData({showFonts:!this.data.showFonts}); },
+  chooseFont(e) { return this.requestFont(e.currentTarget.dataset.id,true); },
+
+  async requestFont(id, manual) {
+    const token = this.fontRequest = (this.fontRequest || 0) + 1;
+    this.deferredFont = null;
+    this.setData({fontLoading:id});
+    let font;
+    try { font = await fonts.load(id); }
+    catch (error) {
+      if (this.closed || token !== this.fontRequest) return;
+      this.setData({fontLoading:''});
+      if (manual) wx.showToast({title:'字体加载失败，请重试',icon:'none'});
+      return;
+    }
+    if (this.closed || token !== this.fontRequest) return;
+    if (manual) store.saveReadingSettings({fontFace:font.id});
+    if (this.data.selection) {
+      this.deferredFont = font;
+      this.setData({fontLoading:''});
+      return;
+    }
+    this.applyFont(font);
+  },
+
+  applyFont(font) {
+    // 字体替换前记录可见段落，避免整篇重排后跳到另一段。
+    const line = (this.currentScrollTop || 0) + this.data.navTop + 16;
+    const rect = (this.paragraphs || []).find(p => p.height && p.top + p.height > line);
+    if (!this.entryPosition && rect && this.currentScrollTop > 0) {
+      this.entryPosition = {anchor:{id:rect.id,fraction:(line-rect.top)/rect.height}};
+    }
+    this.setData({fontFace:font.id,fontLabel:font.name,fontLoading:'',fontStyle:fonts.style(font)});
+    wx.nextTick(() => { if (!this.closed) this.measure(); });
+  },
+
+  endSelection() {
+    this.setData({selection:null,editor:null});
+    if (this.deferredFont) this.applyFont(this.deferredFont);
+    this.deferredFont = null;
+  },
+
   toggleSettings() {
-    this.setData({ showSettings: !this.data.showSettings, showToc: false });
+    this.setData({ showFonts:false, showSettings: !this.data.showSettings, showToc: false });
   },
 
   closeSheets() {

@@ -65,7 +65,7 @@
             <view class="note-copy" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu" hover-class="row-pressed" aria-role="button" aria-label="{{item.note}}，查看原文划线">{{item.note}}</view>
             <view class="post-reference note-citation">
               <view class="quote-row">
-                <view class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">{{item.text}}</view>
+                <view style="{{fontStyle}}" class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">{{item.text}}</view>
                 <view wx:if="{{item.canExpand}}" class="quote-toggle {{expanded === item.id ? 'open' : ''}}" data-id="{{item.id}}" catchtap="expandClip" hover-class="row-pressed" aria-role="button" aria-label="{{expanded === item.id ? '收起引用' : '展开引用'}}"></view>
               </view>
               <view class="post-source" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle" hover-class="row-pressed"><text class="post-title">{{item.t}}</text><text class="note-source">{{item.source}}</text></view>
@@ -76,5 +76,5 @@
     </block>
     <view wx:if="{{undo}}" class="undo-bar">已取消 <text bindtap="restore">撤销</text></view>
   </view>
-  <note-editor wx:if="{{editor}}" quote="{{editor.quote}}" initial="{{editor.initial}}" dark="{{themeClass === 'theme-dark'}}" bind:cancel="closeEditor" bind:save="submitThought"/>
+  <note-editor font-style="{{fontStyle}}" wx:if="{{editor}}" quote="{{editor.quote}}" initial="{{editor.initial}}" dark="{{themeClass === 'theme-dark'}}" bind:cancel="closeEditor" bind:save="submitThought"/>
 </view>

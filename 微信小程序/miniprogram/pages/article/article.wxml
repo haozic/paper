@@ -20,7 +20,7 @@
 
   <block wx:else>
     <view class="article-head" style="padding-top:{{navTop}}px;">
-      <text class="ap-title" user-select="{{true}}">{{article.t}}</text>
+      <text class="ap-title" style="{{fontStyle}}" user-select="{{true}}">{{article.t}}</text>
       <view class="ap-meta">{{metaText}}</view>
     </view>
 
@@ -29,7 +29,7 @@
       <view class="btn btn-ghost btn-sm" bindtap="scrollToResume">继续阅读</view>
     </view>
 
-    <view class="article-body-wrap" style="{{bodyStyle}}">
+    <view class="article-body-wrap" style="{{bodyStyle}}{{fontStyle}}">
       <view class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" bindlongpress="beginSelection" data-index="{{index}}" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
         <button wx:if="{{item.image && failedImages['p' + item.id]}}" class="reading-image-retry" data-id="{{item.id}}" data-src="{{item.image}}" bindtap="retryImage">图片加载失败 · 点按重试</button>
         <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"></image>
@@ -91,7 +91,7 @@
             </view>
           </view>
           <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
-          <view class="{{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text user-select="{{true}}">{{item.text}}</text></view>
+          <view style="{{fontStyle}}" class="{{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text user-select="{{true}}">{{item.text}}</text></view>
         </view>
       </scroll-view>
     </view>
@@ -145,7 +145,25 @@
     <view class="reading-operation-menu" wx:if="{{showSettings}}">
       <view class="ap-settings-panel">
         <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
-        <text class="asp-title">阅读设置</text>
+        <view class="asp-title">
+          <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button">‹ 阅读设置</view>
+          <text wx:else>阅读设置</text>
+          <text wx:if="{{showFonts}}">阅读字体</text>
+          <view wx:else class="font-trigger" bindtap="toggleFonts" aria-role="button" aria-label="选择阅读字体">字体 · {{fontLabel}} ﹀</view>
+        </view>
+        <view class="font-list" wx:if="{{showFonts}}">
+          <view class="font-row" wx:for="{{fontOptions}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseFont" aria-role="button" aria-label="{{item.name}}{{fontFace === item.id ? '，已选中' : ''}}">
+            <view class="font-info">
+              <text>{{item.name}}</text>
+              <image wx:if="{{item.family}}" class="font-sample" src="/assets/{{item.id}}-sample.svg" mode="aspectFit"/>
+              <text wx:else class="font-example">读书之法，在循序而渐进。</text>
+            </view>
+            <view wx:if="{{fontLoading === item.id}}" class="font-spinner" aria-label="加载中"></view>
+            <text wx:elif="{{fontFace === item.id}}" class="font-check">✓</text>
+            <text wx:else class="font-size-hint">{{item.size ? item.size + ' ↓' : ''}}</text>
+          </view>
+        </view>
+        <block wx:else>
         <view class="asp-section asp-full">
           <text class="asp-label">字号</text>
           <view class="asp-btn-group">
@@ -186,8 +204,9 @@
           <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
           <button class="asp-action asp-share" open-type="share"><image src="/assets/icons/share-gray.png" mode="aspectFit"></image>分享</button>
         </view>
+        </block>
       </view>
     </view>
   </view>
-  <note-editor wx:if="{{editor}}" quote="{{editor.quote}}" initial="{{editor.initial}}" dark="{{themeClass === 'theme-dark'}}" bind:cancel="closeEditor" bind:save="submitThought"/>
+  <note-editor font-style="{{fontStyle}}" wx:if="{{editor}}" quote="{{editor.quote}}" initial="{{editor.initial}}" dark="{{themeClass === 'theme-dark'}}" bind:cancel="closeEditor" bind:save="submitThought"/>
 </view>

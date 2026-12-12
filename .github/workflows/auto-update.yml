@@ -36,6 +36,8 @@ jobs:
         run: python scripts/auto_update.py
       - name: Build individual articles and issue versions
         run: node scripts/build_reader.js
+      - name: Check reading font coverage
+        run: python 微信小程序/scripts/build_reader_fonts.py --check
       - name: Refresh mini program offline snapshots
         run: python 微信小程序/scripts/build_mini_data.py
       - name: Validate before publication

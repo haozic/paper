@@ -1,3 +1,4 @@
+const fonts = require('../../utils/reading-fonts.js');
 const clips = require('../../utils/excerpts.js');
 const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
@@ -25,6 +26,16 @@ Page(Object.assign({}, swipe, {
     this.setData({ tab: wx.getStorageSync('reader_fav_tab') || 'articles', swipeKey: '', dragKey: '' });
     tabbar.sync(this, 2, false);
     this.refreshList();
+    this.syncQuoteFont();
+  },
+
+  syncQuoteFont() {
+    const id = store.getReadingSettings().fontFace;
+    if (this.data.tab !== 'excerpts' || !this.data.noteCount) return;
+    const token = this.fontRequest = (this.fontRequest || 0)+1;
+    fonts.load(id).then(font => {
+      if (this.fontRequest === token) this.setData({fontStyle:fonts.style(font)});
+    }).catch(() => { if (this.fontRequest === token) this.setData({fontStyle:''}); });
   },
 
   refreshList() {
@@ -118,7 +129,7 @@ Page(Object.assign({}, swipe, {
     this.setData({ undo: false });
     this.onShow();
   },
-  onUnload() { clearTimeout(this.undoTimer); },
+  onUnload() { this.fontRequest = null; clearTimeout(this.undoTimer); },
   toggleManage() {
     this.setData({ managing: !this.data.managing, swipeKey: '', dragKey: '' });
   },

@@ -1,5 +1,5 @@
 Component({
-  properties: { quote:String, initial:String, dark:Boolean },
+  properties: { fontStyle:String, quote:String, initial:String, dark:Boolean },
   data: { draft:'', keyboard:0, canSave:false },
   lifetimes: { attached() { const draft=this.properties.initial || ''; this.setData({draft,canSave:!!draft.trim()}); } },
   methods: {

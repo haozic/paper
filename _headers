@@ -18,3 +18,8 @@
 # PWA manifest 同上
 /manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
+
+/assets/fonts/*
+  Access-Control-Allow-Origin: *
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

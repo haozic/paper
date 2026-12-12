@@ -7,6 +7,7 @@
 
 const KEY = {
   FAVORITES: 'djyj_favorites',
+  FONT_FACE: 'djyj_reading_fontface',
   FONT_SIZE: 'djyj_reading_fontsize',
   THEME: 'djyj_reading_theme',
   LINE_HEIGHT: 'djyj_reading_lineheight',
@@ -141,6 +142,7 @@ function toggleFavorite(article) {
  */
 function getReadingSettings() {
   return {
+    fontFace: getStr(KEY.FONT_FACE, 'default'),
     fontSize: parseInt(getStr(KEY.FONT_SIZE, '18'), 10) || 18,
     theme: getStr(KEY.THEME, 'auto'),
     lineHeight: parseFloat(getStr(KEY.LINE_HEIGHT, '1.8')) || 1.8,
@@ -155,6 +157,7 @@ function getReadingSettings() {
  * @param {object} s 设置对象
  */
 function saveReadingSettings(s) {
+  if (s.fontFace) setStr(KEY.FONT_FACE, s.fontFace);
   if (s.fontSize) setStr(KEY.FONT_SIZE, String(s.fontSize));
   if (s.theme) setStr(KEY.THEME, s.theme);
   if (s.lineHeight) setStr(KEY.LINE_HEIGHT, String(s.lineHeight));

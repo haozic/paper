@@ -26,5 +26,10 @@
 
     <view class="group-label">版权说明</view>
     <view class="copyright">所收录文章仅供学习研究，版权归原刊及相关权利人所有。</view>
+    <view class="license-toggle" bindtap="toggleLicenses" aria-role="button">{{licenses ? '收起字体许可' : '开源字体许可'}}</view>
+    <view wx:if="{{licenses}}" class="copyright">
+      <text>知更宋体基于 Adobe 思源宋体，知更文楷基于霞鹜文楷。两款字体均经精简、改名并转换为 WOFF，按 SIL Open Font License 1.1 发布。</text>
+      <text class="license-body" wx:for="{{licenses}}" wx:key="*this" user-select="{{true}}">{{item}}</text>
+    </view>
   </view>
 </view>

@@ -1047,6 +1047,36 @@ async function main() {
     eq('点击后段笔记展示本篇全部且跨段不重复',JSON.stringify(reader.data.viewedNotes.map(c=>c.id)),JSON.stringify(['a','b']));
   }
 
+  {
+    const reader = loadPage('pages/article/article.js');
+    const original = wx.loadFontFace;
+    const requests = [];
+    wx.loadFontFace = config => requests.push(config);
+    try {
+      await reader.requestFont('default',true);
+      eq('默认字体无需网络',requests.length,0);
+      const failed = reader.requestFont('serif',true);
+      requests.shift().fail(new Error('offline'));
+      await failed;
+      eq('加载失败保留当前字体',reader.data.fontFace,'default');
+      const first = reader.requestFont('serif',true);
+      const second = reader.requestFont('kai',true);
+      requests[1].success();
+      await second;
+      requests[0].success();
+      await first;
+      eq('晚到的宋体请求不会覆盖文楷',store.getReadingSettings().fontFace,'kai');
+      reader.setData({selection:{start:0,end:2}});
+      await reader.requestFont('serif',true);
+      eq('划线时暂不重排',reader.data.fontFace,'kai');
+      reader.endSelection();
+      eq('结束划线应用字体',reader.data.fontFace,'serif');
+      eq('同一会话已加载字体不重复请求',requests.length,2);
+      await reader.requestFont('default',true);
+      eq('恢复默认字体清除覆盖样式',reader.data.fontStyle,'');
+    } finally { wx.loadFontFace=original; }
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');
