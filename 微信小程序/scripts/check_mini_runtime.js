@@ -883,9 +883,9 @@ async function main() {
     const created = new Date(2026, 10, 3, 12).getTime();
     clips.write([{...clip,noteAt:created},{...clip,id:'line',note:''},{...clip,id:'blank',note:'  '}]);
     fav.refreshList();
-    eq('想法总数排除纯划线和空白',fav.data.noteCount,1);
-    eq('每条想法独立展示创建日期',fav.data.noteFeed[0].dateLabel,'2026年11月3日');
-    eq('想法列表不展示纯划线',fav.data.noteFeed.length,1);
+    eq('笔记包含想法和两条纯划线',fav.data.noteCount,3);
+    eq('每条想法独立展示创建日期',fav.data.noteFeed.find(c => c.id === clip.id).dateLabel,'2026年11月3日');
+    eq('空白想法按纯划线展示',fav.data.noteFeed.filter(c => !c.note).length,2);
     clips.write([{...clip,noteAt:created}]);
     fav.searchNotes({detail:{value:'搜索不到的内容'}});
     eq('搜索无结果时清空想法列表', fav.data.noteFeed.length, 0);

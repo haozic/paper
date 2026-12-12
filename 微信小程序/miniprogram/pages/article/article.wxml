@@ -79,7 +79,7 @@
     <view class="mark-sheet">
       <view class="mark-head">
         <text>本篇笔记</text><text class="mark-count">{{viewedNotes.length}}</text>
-        <view class="mark-close" bindtap="closeMarks" aria-role="button" aria-label="关闭笔记"><view class="more-icon">×</view></view>
+        <view class="mark-close" bindtap="closeMarks" aria-role="button" aria-label="关闭笔记"><image class="dock-icon" src="/assets/icons/close-gray.png" mode="aspectFit"/></view>
       </view>
       <scroll-view scroll-y scroll-into-view="{{noteTarget}}" class="mark-scroll {{viewedNotes.length === 1 ? 'single' : ''}}">
         <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
@@ -105,7 +105,7 @@
       <button bindtap="closeFind" aria-label="关闭文内查找">×</button>
     </view>
     <view class="ap-nav">
-      <view class="reader-group dock-surface"><view class="dock-item" bindtap="goBack" aria-role="button"><view class="nav-chevron"></view><text class="dock-text">返回</text>
+      <view class="reader-group dock-surface"><view class="dock-item" bindtap="goBack" aria-role="button"><image class="dock-icon" src="/assets/icons/back-gray.png" mode="aspectFit"/><text class="dock-text">返回</text>
       </view>
       <view class="dock-item" bindtap="toggleToc">
         <image class="dock-icon" src="/assets/icons/list-gray.png" mode="aspectFit"></image>
@@ -142,7 +142,7 @@
       <view class="ap-settings-panel">
         <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <view class="asp-title">
-          <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button"><view class="nav-chevron"></view>阅读设置</view>
+          <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button"><image class="dock-icon" src="/assets/icons/back-gray.png" mode="aspectFit"/>阅读设置</view>
           <text wx:else>阅读设置</text>
           <text wx:if="{{showFonts}}">阅读字体</text>
           <view wx:else class="font-trigger" bindtap="toggleFonts" aria-role="button" aria-label="选择阅读字体"><text>字体 · {{fontLabel}}</text><view class="font-chevron"></view></view>
@@ -199,7 +199,7 @@
         </view>
         <view class="asp-actions">
           <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
-          <button class="asp-action asp-share" open-type="share" aria-label="分享"><view class="share-symbol" aria-hidden="true"><view></view></view><text>分享</text></button>
+          <button class="asp-action asp-share" open-type="share" aria-label="分享"><image src="/assets/icons/share-gray.png" mode="aspectFit"/><text>分享</text></button>
         </view>
         </block>
       </view>

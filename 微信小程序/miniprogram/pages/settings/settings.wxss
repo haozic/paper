@@ -14,26 +14,8 @@
 .attention,.group .clear { color:var(--primary); }
 .separate { margin-top:24px; }
 .clear { justify-content:center; }
-.arrow { box-sizing:border-box; width:8px; height:8px; border-top:1.7px solid var(--text-3); border-right:1.7px solid var(--text-3); transform:rotate(45deg); margin:0 3px 0 auto; }
-.value + .arrow { margin-left:10px; }
 .back { display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:0 -9px 0 -13px; }
-.back .arrow { width:12px; height:12px; border-width:2px; transform:rotate(-135deg); margin:0; border-color:var(--text); }
-.glyph { flex:none; position:relative; width:18px; height:18px; margin-right:13px; color:var(--text-2); border:1.6px solid currentColor; border-radius:50%; }
-.glyph::before,.glyph::after { content:""; position:absolute; }
-.info { font-size:13px; font-weight:650; line-height:15px; text-align:center; }
-.moon { overflow:hidden; }
 .reminder-switch { margin-left:auto; transform:scale(.88); transform-origin:right center; }
-.bell { height:15px; width:16px; margin:0 14px 2px 1px; border-radius:9px 9px 4px 4px; }
-.bell::after { bottom:-5px; left:4px; width:5px; height:2px; background:currentColor; border-radius:0 0 3px 3px; }
-.moon::after { background:currentColor; width:50%; height:100%; left:0; }
-.disk { border-radius:5px; height:15px; }
-.disk::after { left:0; right:0; bottom:4px; border-top:1.5px solid; }
-.disk::before { right:2px; bottom:1px; width:2px; height:2px; border-radius:50%; background:currentColor; }
-.protect { border-radius:5px 5px 10px 10px; }
-.protect::after { left:5px; top:2px; width:4px; height:7px; border-right:1.6px solid; border-bottom:1.6px solid; transform:rotate(45deg); }
-.send { border-top:0; border-radius:0 0 4px 4px; height:10px; margin-top:7px; }
-.send::before { height:12px; left:7px; top:-7px; border-left:1.6px solid; }
-.send::after { width:7px; height:7px; top:-7px; left:3.5px; border-top:1.6px solid; border-left:1.6px solid; transform:rotate(45deg); }
 
 @media (min-width:680px) {
   .app-root { --column:340px; }
@@ -41,3 +23,9 @@
 }
 
 .preferences { padding-bottom:calc(82px + env(safe-area-inset-bottom)); }
+
+.settings-symbol { width:21px; height:21px; margin-right:12px; flex:none; }
+.settings-chevron { width:15px; height:15px; flex:none; margin-left:auto; transform:rotate(180deg); }
+.value + .settings-chevron { margin-left:8px; }
+.back .settings-chevron { width:21px; height:21px; margin:0; transform:none; }
+.theme-dark .settings-symbol,.theme-dark .settings-chevron { filter:brightness(1.9); }

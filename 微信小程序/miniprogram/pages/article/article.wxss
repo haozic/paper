@@ -361,11 +361,7 @@
 }
 
 button.asp-share { display:flex; align-items:center; justify-content:center; margin:0; min-width:0; line-height:1.2; }
-.asp-action image,.share-symbol { flex:0 0 18px; width:18px; height:18px; }
-.share-symbol { position:relative; color:var(--paper-text-2); }
-.share-symbol::before { content:""; position:absolute; left:2px; right:2px; bottom:0; height:10px; border:1.7px solid currentColor; border-top:0; border-radius:0 0 3px 3px; }
-.share-symbol view { position:absolute; top:1px; left:8px; height:11px; width:2px; border-radius:1px; background:currentColor; }
-.share-symbol::after { content:""; position:absolute; top:1px; left:5px; width:6px; height:6px; border-left:2px solid currentColor; border-top:2px solid currentColor; transform:rotate(45deg); }
+.asp-action image { flex:0 0 18px; width:18px; height:18px; }
 @media (min-width:680px) {
   .asp-action { font-size:14px; height:44px; }
   .ap-settings-panel { gap:14px; }
@@ -385,8 +381,6 @@ button.asp-share { display:flex; align-items:center; justify-content:center; mar
 .reader-group .dock-item { flex:1; height:44px; min-height:44px; border-radius:22px; }
 .next-action { width:66px; flex:none; border-radius:28px; }
 .dock-text { font-size:11px; line-height:14px; white-space:nowrap; }
-.nav-chevron { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; color:var(--paper-text-2); }
-.nav-chevron::before { content:""; width:9px; height:9px; border-left:2.4px solid currentColor; border-bottom:2.4px solid currentColor; border-radius:1px; transform:translateX(2px) rotate(45deg); }
 .font-back { display:inline-flex; align-items:center; min-height:44px; }
 
 .glass-dock .dock-icon { width:21px; height:21px; }

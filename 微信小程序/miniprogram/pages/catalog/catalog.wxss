@@ -29,10 +29,9 @@
 .yb-right, .ir-right { display: flex; align-items: center; }
 .yb-info { margin-right: 6px; color: var(--text-3); font-size: 12px; line-height: 21px; opacity: .8; }
 .yb-chevron, .ir-chevron {
-  display: inline-block; color: var(--text-3); font-size: 16px; line-height: 1;
-  transform: rotate(-90deg);
+  display:inline-block; width:14px; height:14px; flex:none; transform:rotate(180deg);
 }
-.yb-chevron.open, .ir-chevron.open { transform: rotate(90deg); }
+.yb-chevron.open, .ir-chevron.open { transform: rotate(-90deg); }
 .yb-body { padding-top: 2px; }
 
 /* 期次：网页 .ir-header / .ir-title / .ir-count */
@@ -108,3 +107,5 @@
   .cover-rail { top:calc(var(--catalog-heading-height) + 8px); }
   .cover-date { margin-top:8px; font-size:15px; }
 }
+
+.theme-dark .yb-chevron,.theme-dark .ir-chevron { filter:brightness(1.9); }

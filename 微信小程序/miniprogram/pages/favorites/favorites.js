@@ -38,7 +38,8 @@ Page(Object.assign({}, swipe, {
   },
 
   refreshList() {
-    const excerpts = clips.all().filter(c => typeof c.note === 'string' && c.note.trim());
+    const excerpts = clips.all().map(c => ({...c, note: (c.note || '').trim(), text: c.text || ''}))
+      .filter(c => c.note || c.text.trim());
     const counts = new Map();
     excerpts.forEach(x => counts.set(x.url, (counts.get(x.url) || 0) + 1));
     this.excerpts = excerpts.filter(x => !this.data.filterUrl || x.url === this.data.filterUrl);
@@ -83,7 +84,7 @@ Page(Object.assign({}, swipe, {
   closeEditor() { this.setData({editor:null}); },
   submitThought(e) {
     const id=this.data.editor.id;
-    if (clips.write(clips.all().map(c => c.id === id ? Object.assign({},c,{note:e.detail.value}) : c))) {
+    if (clips.write(clips.all().map(c => c.id === id ? {...c, note:e.detail.value, kind:'标注', noteAt:c.noteAt || (c.note && c.ts) || Date.now()} : c))) {
       this.closeEditor();
       this.refreshList();
     }
@@ -104,7 +105,7 @@ Page(Object.assign({}, swipe, {
   clipMenu(e) {
     const clip = this.clipFor(e);
     if (!clip) return;
-    wx.showActionSheet({ itemList: [clip.note ? '编辑想法' : '写想法', '复制并附出处', '删除划线与想法'], success: ({tapIndex}) => {
+    wx.showActionSheet({ itemList: [clip.note ? '编辑想法' : '写想法', '复制并附出处', clip.note ? '删除划线与想法' : '删除划线'], success: ({tapIndex}) => {
       if (tapIndex === 1) wx.setClipboardData({ data: clip.text + '\n——' + clips.citation(clip) });
       else if (tapIndex === 2) this.removeClip(e);
       else this.setData({editor:{id:clip.id,quote:clip.text,initial:clip.note || ''}});
