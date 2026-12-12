@@ -39,9 +39,9 @@
 var VERSION = (function () {
     try {
         var m = /[?&]v=([^&]+)/.exec(self.location.search);
-        return m ? decodeURIComponent(m[1]) : '20261208233400';
+        return m ? decodeURIComponent(m[1]) : '20261212084000';
     } catch (e) {
-        return '20261208233400';
+        return '20261212084000';
     }
 })();
 
@@ -57,14 +57,15 @@ var SHELL_ASSETS = [
     './manifest.webmanifest?v=' + VERSION,
     './assets/css/site.css?v=' + VERSION,
     './assets/js/app.js?v=' + VERSION,
+    './assets/js/reader.js?v=' + VERSION,
     './speeches/shell.txt?v=' + VERSION,
     './speeches/speeches.js?v=' + VERSION,
     './assets/img/icon-192.png',
     './assets/img/icon-512.png',
     './assets/img/icon-maskable-512.png',
     './assets/img/apple-touch-icon.png',
-    './assets/img/cover_qs.jpg?v=20261208233400',
-    './assets/img/cover_hqwg.jpg?v=20261208233400',
+    './assets/img/cover_qs.jpg?v=20261212084000',
+    './assets/img/cover_hqwg.jpg?v=20261212084000',
     './assets/img/cover_speeches.svg?v=' + VERSION,
     './assets/img/cover_djyj.jpg',
     './assets/img/cover_qz_2026_06.jpg',

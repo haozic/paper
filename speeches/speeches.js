@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '20261208233400';
+const VERSION = '20261212084000';
 const savedSettings = JSON.parse(localStorage.getItem('speech-reading') || '{}');
 const settingKeys = {font:'reading_fontsize',theme:'reading_theme',line:'reading_lineheight',width:'reading_width',indent:'reading_indent',paper:'reading_paper'};
 const stored = (key, fallback) => localStorage.getItem(settingKeys[key]) ?? savedSettings[key] ?? fallback;
@@ -77,6 +77,7 @@ function renderBody(md) {
 }
 async function openArticle(item, replace = false) {
   window.closeShareOptions();
+  ReaderTools.reset();
   const token = ++state.loadToken;
   state.current = state.items.indexOf(item);
   $('library').hidden = true; $('reader').hidden = false;
@@ -105,7 +106,9 @@ async function openArticle(item, replace = false) {
       markdown = await response.text();
     }
     if (speechBodyLooksCorrupt(markdown)) throw Error('Corrupt speech body');
-    if (token === state.loadToken) { $('articleBody').innerHTML = renderBody(markdown); updateProgress(); }
+    if (token === state.loadToken && document.body.classList.contains('speech-reading')) { $('articleBody').innerHTML = renderBody(markdown);
+      ReaderTools.attach($('articleBody'), {mag:'speeches', url:articleId(item), title:item.t, source:'习近平讲话库 · '+dateOf(item)});
+      updateProgress(); }
   } catch (_) { if (token === state.loadToken) { $('articleBody').innerHTML = '<p>正文加载失败，请刷新或访问官网原文。</p>'; updateProgress(); } }
 }
 
@@ -151,6 +154,7 @@ function closePanels() {
   $('directory').setAttribute('aria-expanded','false'); $('settings').setAttribute('aria-expanded','false');
 }
 function showLibrary() {
+  ReaderTools.reset();
   window.closeShareOptions();
   state.loadToken++;
   $('reader').hidden = true; $('library').hidden = false;
@@ -176,7 +180,7 @@ function togglePanel(id) {
   const opening = $(id).hidden; closePanels();
   $(id).hidden = !opening;
   $(id === 'directoryPanel' ? 'directory' : 'settings').setAttribute('aria-expanded',String(opening));
-  if (opening && id === 'directoryPanel') $('directoryList').querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest'});
+  if (opening && id === 'directoryPanel') ReaderTools.center($(id), $('directoryList').querySelector('[aria-current="page"]'));
 }
 async function init() {
   applySettings();
@@ -226,9 +230,30 @@ function showView(view) {
 }
 function renderFavorites() {
   const list = $('favoritesList');
+  ReaderTools.book($('speechBook'), list, note => {
+    const item = state.items.find(a => articleId(a) === note.url);
+    if (item) openArticle(item);
+  });
   const favorites = state.favorites.map(id => state.items.find(a => articleId(a) === id)).filter(Boolean);
   if (!favorites.length) { list.innerHTML = '<div class="fav-empty"><div class="fav-empty-text">还没有收藏文章</div><div class="fav-empty-hint">阅读时可在设置面板收藏</div></div>'; return; }
-  list.replaceChildren(...favorites.map(articleRow));
+  list.replaceChildren(...favorites.map(item => {
+    const row = document.createElement('div');
+    row.className = 'saved-row';
+    const remove = document.createElement('button');
+    remove.className = 'rc-fav-btn active';
+    remove.setAttribute('aria-label','取消收藏');
+    remove.textContent = '★';
+    const face = articleRow(item);
+    face.classList.add('result-card-main');
+    row.append(remove,face);
+    const id = articleId(item);
+    ReaderTools.savedRow(row,id,() => openArticle(item),() => {
+      state.favorites = state.favorites.filter(x => x !== id);
+      localStorage.setItem('speech-favorites',JSON.stringify(state.favorites));
+      renderFavorites();
+    });
+    return row;
+  }));
 }
 function updateFavoriteButton() {
   const item = state.items[state.current];
@@ -243,6 +268,7 @@ function toggleFavorite() {
   state.favorites = state.favorites.includes(id) ? state.favorites.filter(x=>x!==id) : [...state.favorites,id];
   localStorage.setItem('speech-favorites',JSON.stringify(state.favorites));
   updateFavoriteButton();
+  if (state.view === 'favorites') renderFavorites();
 }
 async function shareArticle() {
   const item = state.items[state.current]; if (!item) return;
@@ -288,6 +314,13 @@ speechRoot.querySelectorAll('[data-setting]').forEach(group => group.onclick = e
 });
 document.addEventListener('click', event => { if (document.body.classList.contains('speech-reading') && !event.target.closest('.reading-dock')) closePanels(); });
 document.addEventListener('keydown', event => { if (document.body.classList.contains('speech-active') && event.key === 'Escape') closePanels(); });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applySettings);
-window.__speechRoute = () => { if (!state.items.length) return; const params = new URLSearchParams(location.hash.slice(1)); const id = params.get('a'); const item = state.items.find(a => articleId(a) === id); if (item) { if (state.items[state.current] !== item || $('reader').hidden) openArticle(item,true); } else { state.loadToken++; $('reader').hidden=true; $('library').hidden=false; document.body.classList.remove('reading','speech-reading'); closePanels(); showView('catalog'); } };
+function refreshSettings() {
+  for (const key of Object.keys(settingKeys)) state.reading[key] = stored(key,state.reading[key]);
+  applySettings();
+}
+ReaderTools.setup($('reader'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (document.body.classList.contains('speech-active')) refreshSettings();
+});
+window.__speechRoute = () => { if (!document.body.classList.contains('speech-active')) return; refreshSettings(); if (!state.items.length) return; const params = new URLSearchParams(location.hash.slice(1)); const id = params.get('a'); const item = state.items.find(a => articleId(a) === id); if (item) { if (state.items[state.current] !== item || $('reader').hidden || !document.body.classList.contains('speech-reading')) openArticle(item,true); } else { state.loadToken++; $('reader').hidden=true; $('library').hidden=false; document.body.classList.remove('reading','speech-reading'); closePanels(); showView('catalog'); } };
 init();

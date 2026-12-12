@@ -1,7 +1,7 @@
 'use strict';
 
 /* ===== 全局缓存版本号（与 index.html 一致，用于 data 目录下的 json 缓存破坏） ===== */
-const DATA_VERSION = (typeof window !== 'undefined' && window.__DATA_VERSION__) || '20261208233400';
+const DATA_VERSION = (typeof window !== 'undefined' && window.__DATA_VERSION__) || '20261212084000';
 function dataUrl(p) { return p + (p.includes('?') ? '&' : '?') + 'v=' + DATA_VERSION; }
 
 /* ===== 杂志配置 ===== */
@@ -156,7 +156,10 @@ async function loadHomeCounts() {
             const countEl = document.getElementById(`${key}Count`);
             const issuesEl = document.getElementById(`${key}Issues`);
             if (countEl) countEl.textContent = c.articles;
-            if (issuesEl) issuesEl.textContent = c.issues;
+            if (issuesEl) {
+                issuesEl.textContent = c.issues;
+                ReaderTools.issue(key, c.issues, issuesEl);
+            }
         }
         return;
     }
@@ -179,6 +182,7 @@ async function loadHomeCounts() {
 
 /* ===== 进入/退出杂志 ===== */
 function enterMagazine(magKey) {
+    loadReadingSettings();
     document.body.classList.remove('speech-active', 'speech-page', 'reading', 'speech-reading');
     state.currentMag = magKey;
     const loadToken = ++state.magLoadToken;
@@ -229,10 +233,12 @@ function enterMagazine(magKey) {
 }
 
 function goHome() {
+    ReaderTools.reset();
     // 关闭所有覆盖层
     closeShareOptions();
     document.body.classList.remove('article-active', 'section-active', 'about-active', 'mag-active', 'mag-search-open', 'global-search-active', 'speech-active', 'speech-page', 'reading', 'speech-reading');
     state.currentMag = null;
+    state.currentArticleUrl = null;
     state.magLoadToken++;
 
     // 重置杂志颜色
@@ -248,6 +254,7 @@ let speechLoading;
 let speechLoadAttempt = 0;
 async function enterSpeechLibrary(push = true) {
     state.currentMag = null;
+    state.currentArticleUrl = null;
     state.magLoadToken++;
     document.body.classList.remove('mag-active', 'about-active', 'section-active', 'article-active');
     document.body.classList.add('speech-active', 'speech-page');
@@ -256,7 +263,7 @@ async function enterSpeechLibrary(push = true) {
     if (push) history.pushState({ speech: true }, '', '#m=speeches');
     if (!speechLoading) speechLoading = (async () => {
         host.innerHTML = '<div class="loading" role="status">讲话库目录加载中…</div>';
-        const shellUrl = 'speeches/shell.txt?v=20261208233400';
+        const shellUrl = 'speeches/shell.txt?v=20261212084000';
         let shell;
         for (let attempt = 0; attempt < 2; attempt++) {
             try {
@@ -280,7 +287,7 @@ async function enterSpeechLibrary(push = true) {
         await new Promise((resolve, reject) => {
             const script = document.createElement('script');
             script.type = 'module';
-            script.src = 'speeches/speeches.js?v=20261208233400&load=' + (++speechLoadAttempt);
+            script.src = 'speeches/speeches.js?v=20261212084000&load=' + (++speechLoadAttempt);
             script.onload = resolve; script.onerror = reject;
             document.body.appendChild(script);
         });
@@ -355,6 +362,7 @@ async function initMagazine(magKey, loadToken = state.magLoadToken) {
     if (state.currentMag !== magKey || state.magLoadToken !== loadToken) return;
 
     document.getElementById('totalCount').textContent = ms.meta.length;
+    ReaderTools.seen(magKey);
 
     // 如果用户已在目录视图，重新渲染目录
     if (state.catalogPending && state.currentMode === 'catalog') {
@@ -415,7 +423,7 @@ async function loadIssueData(year, issue, retry = 2) {
         if (retry > 0 && (!resp || resp.status !== 404)) {
             await new Promise(r => setTimeout(r, 800));
             ms.loadingIssues.delete(key);
-            return loadIssueData(year, issue, retry - 1);
+            return ms === getMagState() && loadIssueData(year, issue, retry - 1);
         }
         ms.loadedIssues.add(key);        // 标记为已处理，避免反复重试
         return false;
@@ -1304,6 +1312,7 @@ async function showArticle(encUrl, replaceHist) {
     }
     if (idx < 0) return;
     const a = ms.meta[idx];
+    ReaderTools.reset();
 
     state.currentArticleUrl = url;
     state.currentArticleIdx = idx;
@@ -1356,19 +1365,42 @@ async function showArticle(encUrl, replaceHist) {
 
     bodyEl.innerHTML = '<div class="article-loading"><div class="spinner"></div><div>加载正文...</div></div>';
 
-    // 一期只请求一次正文分片；同一期继续阅读直接复用已加载的正文。
+    // 与小程序共用三刊单篇文件。整期搜索缓存优先，单篇不可用时回退到整期和 Markdown。
+    if (!ms.bodyText[url] && ['qs', 'hqwg', 'djyj'].includes(magKey)) {
+        const body = await fetchReaderBody(magKey, url);
+        if (state.currentArticleUrl !== url || state.currentMag !== magKey) return;
+        if (body) ms.bodyText[url] = body;
+    }
+    if (ms.bodyText[url]) return renderArticleBody(url, bodyEl);
     if (!ms.loadedIssues.has(a.y + '-' + a.i)) {
         const ok = await loadIssueData(a.y, a.i);
+        if (state.currentArticleUrl !== url || magKey !== state.currentMag) return;
         if (!ok && !ms.bodyText[url]) {
-            if (await loadArticleBackup(state.currentMag, a, bodyEl)) return;
+            if (await loadArticleBackup(magKey, a, bodyEl) || state.currentArticleUrl !== url) return;
             bodyEl.innerHTML = `<div class="no-body">正文数据加载失败<br>
                 <small>可能是网络不稳定，请重试</small><br>
                 <button class="retry-btn" onclick="retryShowArticle('${encUrl}')">重新加载</button></div>`;
             return;
         }
     }
-    if (!ms.bodyText[url] && await loadArticleBackup(state.currentMag, a, bodyEl)) return;
+    if (!ms.bodyText[url] && await loadArticleBackup(magKey, a, bodyEl)) return;
     renderArticleBody(url, bodyEl);
+}
+
+// Same FNV-1a URL key as 微信小程序/miniprogram/utils/article-id.js.
+async function fetchReaderBody(mag, url) {
+    let hash = 2166136261;
+    for (let i = 0; i < url.length; i++) hash = Math.imul(hash ^ url.charCodeAt(i), 16777619);
+    const id = (hash >>> 0).toString(16).padStart(8, '0');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+        const response = await fetch(dataUrl('data/reader/' + mag + '/' + id + '.json'), {signal: controller.signal});
+        if (!response.ok) return '';
+        const item = await response.json();
+        return item.article?.u === url && typeof item.body === 'string' ? item.body : '';
+    } catch (_) { return ''; }
+    finally { clearTimeout(timer); }
 }
 
 let articleIndexPromise = null;
@@ -1393,7 +1425,9 @@ async function loadArticleBackup(magKey, article, bodyEl, refresh) {
         const md = (await resp.text()).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
         const sepIdx = md.indexOf('\n---\n');
         const bodyMd = sepIdx >= 0 ? md.substring(sepIdx + 5).trim() : md;
+        if (state.currentArticleUrl !== article.u || state.currentMag !== magKey) return true;
         bodyEl.innerHTML = renderMarkdown(bodyMd, article.t);
+        attachMagazineReader(bodyEl, article);
         updateArticleMeta(article, countWords(bodyEl.textContent));
         requestAnimationFrame(updateReadingProgress);
         return true;
@@ -1420,7 +1454,13 @@ function countWords(text) {
     return text.replace(/\s/g, '').length;
 }
 
+function attachMagazineReader(body, a) {
+    ReaderTools.attach(body, {mag: state.currentMag, url: a.u, title: a.t,
+        source: MAGAZINES[state.currentMag].fullName + ' · ' + issueLabel(a)});
+}
+
 function renderArticleBody(url, bodyEl) {
+    if (state.currentArticleUrl !== url) return;
     const ms = getMagState();
     if (!ms) return;
     const text = ms.bodyText[url];
@@ -1428,6 +1468,7 @@ function renderArticleBody(url, bodyEl) {
         const body = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
         const a = ms.meta.find(x => x.u === url);
         bodyEl.innerHTML = renderMarkdown(body, a && a.t);
+        if (a) attachMagazineReader(bodyEl, a);
         if (a) {
             const wordCount = countWords(bodyEl.textContent);
             updateArticleMeta(a, wordCount);
@@ -1451,8 +1492,9 @@ async function retryShowArticle(encUrl) {
     // 先重试期次正文，再尝试按需加载 Markdown 备份。
     ms.loadedIssues.delete(a.y + '-' + a.i);
     const ok = await loadIssueData(a.y, a.i);
+    if (state.currentArticleUrl !== url || ms !== getMagState()) return;
     if (ok && ms.bodyText[url]) { renderArticleBody(url, bodyEl); return; }
-    if (await loadArticleBackup(state.currentMag, a, bodyEl, true)) return;
+    if (await loadArticleBackup(state.currentMag, a, bodyEl, true) || state.currentArticleUrl !== url) return;
     if (!ok || !ms.bodyText[url]) {
         bodyEl.innerHTML = `<div class="no-body">加载仍然失败<br>
             <small>请检查网络后重试，或访问原文链接</small><br>
@@ -1497,6 +1539,7 @@ function navigateFromReader(destination) {
 }
 
 function closeArticlePage() {
+    ReaderTools.reset();
     closeShareOptions();
     // 关闭前先记录当前阅读位置（此时页面仍在 article-active 状态，滚动高度有效）
     if (document.body.classList.contains('article-active')) {
@@ -1698,7 +1741,7 @@ function toggleIssueContents() {
     btn.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) {
         const current = menu.querySelector('[aria-current="page"]');
-        if (current) current.scrollIntoView({ block: 'nearest' });
+        if (current) ReaderTools.center(menu, current);
     }
 }
 
@@ -2347,7 +2390,14 @@ function renderMarkdown(md, articleTitle) {
             const plain = p.replace(/<[^>]*>/g, '').replace(/\*\*/g, '').replace(/[#※\s　]/g, '');
             if (plain === articleTitle.replace(/[#※\s　]/g, '')) return;
         }
-        // Markdown 图片段落（可能被 ** 包裹）—— 作为块级元素，不包裹 <p>
+        // 保留原文居中，避免首行缩进把署名推向右侧。
+        const aligned = p.match(/^<(div|p|center)\b([^>]*)>([\s\S]*)<\/\1>$/i);
+        if (aligned && (aligned[1].toLowerCase() === 'center' ||
+            /text-align\s*:\s*center\b|\balign\s*=\s*["']?center\b/i.test(aligned[2])) && !/<(?:div|p|table)\b/i.test(aligned[3])) {
+            const inner = aligned[3].trim().replace(/^(\*\*|<strong>|<b>)\s+|\s+(\*\*|<\/strong>|<\/b>)$/gi, '$1$2');
+            html += '<div class="source-center">' + processInlineMarkdown(inner) + '</div>';
+            return;
+        }
         if (p.startsWith('![') || p.startsWith('**![')) {
             html += processInlineMarkdown(p);
             return;
@@ -2355,9 +2405,9 @@ function renderMarkdown(md, articleTitle) {
         if (p.startsWith('### ')) {
             html += '<p class="md-subheading">' + processInlineMarkdown(p.substring(4)) + '</p>';
         } else if (p.startsWith('## ')) {
-            html += '<p class="md-heading" style="font-size:17px;">' + processInlineMarkdown(p.substring(3)) + '</p>';
+            html += '<p class="md-heading">' + processInlineMarkdown(p.substring(3)) + '</p>';
         } else if (p.startsWith('# ')) {
-            html += '<p class="md-heading" style="font-size:18px;">' + processInlineMarkdown(p.substring(2)) + '</p>';
+            html += '<p class="md-heading">' + processInlineMarkdown(p.substring(2)) + '</p>';
         } else if (p.startsWith('<div') || p.startsWith('<img') || p.startsWith('<table') || p.startsWith('<figure') || p.startsWith('<a ')) {
             // 块级 HTML 元素直接输出，不包裹 <p>
             html += processInlineMarkdown(p);
@@ -2673,6 +2723,8 @@ function toggleIssue(year, ik) {
 /* 收藏可能来自任意一本杂志，而首页现在只加载 counts.json（不再预载三本 meta.json），
    所以这里在真正需要时才把对应杂志的 meta.json 补齐。 */
 async function renderFavorites() {
+    ReaderTools.book(document.getElementById('magBook'), document.getElementById('favoritesContent'),
+        note => openCrossMagArticle(note.mag, encodeURIComponent(note.url)));
     const container = document.getElementById('favoritesContent');
     if (state.favorites.length === 0) {
         container.innerHTML = `<div class="fav-empty">
@@ -2684,14 +2736,16 @@ async function renderFavorites() {
     }
 
     const collect = function () {
-        const allMeta = [];
-        for (const ms of Object.values(state.magCache)) allMeta.push(...ms.meta);
-        return state.favorites.map(url => allMeta.find(a => a.u === url)).filter(a => a);
+        const byUrl = new Map();
+        for (const [mag, ms] of Object.entries(state.magCache)) {
+            for (const a of ms.meta) byUrl.set(a.u, { ...a, mag });
+        }
+        return state.favorites.map(url => byUrl.get(url)).filter(Boolean);
     };
 
     let favArticles = collect();
     if (favArticles.length < state.favorites.length) {
-        // 还有收藏没解析出来 —— 把三本杂志的 meta.json 补上
+        // 还有收藏没解析出来 —— 补齐各刊 meta.json
         container.innerHTML = '<div class="loading"><div class="spinner"></div><div>正在加载收藏列表...</div></div>';
         await Promise.all(Object.keys(MAGAZINES).map(k => loadMagMeta(k)));
         favArticles = collect();
@@ -2708,9 +2762,9 @@ async function renderFavorites() {
     favArticles.forEach(a => {
         const ci = a.i <= 24 ? CN[a.i - 1] : a.i;
         const encUrl = encodeURIComponent(a.u);
-        html += `<div class="result-card">
-            <button class="rc-fav-btn active" onclick="toggleFavFromCard(this, '${encUrl}')" aria-label="取消收藏：${escHtml(a.t)}">${svgStar(true)}</button>
-            <button type="button" class="result-card-main" onclick="showArticle('${encUrl}')">
+        html += `<div class="result-card saved-row" data-saved="${encUrl}">
+            <button class="rc-fav-btn active" aria-label="取消收藏">${svgStar(true)}</button>
+            <button type="button" class="result-card-main">
             <span class="rc-title">${escHtml(a.t)}</span>
             <span class="rc-meta">
                 <span class="rc-tag">${a.y}年第${ci}期</span>
@@ -2720,6 +2774,14 @@ async function renderFavorites() {
         </div>`;
     });
     container.innerHTML = html;
+    container.querySelectorAll('.saved-row').forEach((row, i) => {
+        const a = favArticles[i];
+        row.querySelector('.rc-meta').prepend(document.createTextNode(MAGAZINES[a.mag].name + ' · '));
+        ReaderTools.savedRow(row, a.u, () => openCrossMagArticle(a.mag, row.dataset.saved), () => {
+            if (isFavorite(a.u)) toggleFavorite(a.u);
+            renderFavorites();
+        });
+    });
 }
 
 function exportFavorites() {
@@ -2734,7 +2796,7 @@ function exportFavorites() {
 }
 
 function clearFavorites() {
-    if (!confirm('确定清空所有收藏吗？')) return;
+    if (!confirm('清空四刊收藏的文章？划线和想法会保留。')) return;
     state.favorites = [];
     saveFavorites();
     renderFavorites();
@@ -2930,6 +2992,7 @@ async function init() {
 
     // 键盘
     document.addEventListener('keydown', e => {
+        if (document.querySelector('.note-sheet[open]')) return;
         if (e.key === 'Escape') {
             // 先关闭阅读目录或设置面板
             if (!document.getElementById('readingOperationMenu').hidden || !document.getElementById('readingIssueMenu').hidden) {
@@ -2995,6 +3058,7 @@ async function init() {
     // History API
     window.addEventListener('popstate', e => {
         const route = parseHash();
+        if (route.page !== 'speeches' || !location.hash.includes('&a=')) ReaderTools.reset();
         if (route.page === 'speeches') {
             enterSpeechLibrary(false).then(() => {
                 if (location.hash.includes('&about')) showAboutPage();
