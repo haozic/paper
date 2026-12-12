@@ -474,11 +474,12 @@ Page({
     const id = e.currentTarget.dataset.id;
     const clip = (this.data.viewedNotes || []).find(c => c.id === id);
     if (!clip) return;
-    wx.showActionSheet({itemList:[clip.note ? '编辑想法' : '写想法', '删除划线'],success:res => {
+    wx.showActionSheet({itemList:[clip.note ? '编辑想法' : '写想法', '复制并附出处', '删除划线与想法'],success:res => {
       if (!(this.data.viewedNotes || []).some(c => c.id === id)) return;
       const event = {currentTarget:{dataset:{id}}};
       if (res.tapIndex === 0) this.editMark(event);
-      else if (res.tapIndex === 1) this.deleteMark(event);
+      else if (res.tapIndex === 1) wx.setClipboardData({data:clip.text + '\n——' + clips.citation(clip)});
+      else if (res.tapIndex === 2) this.deleteMark(event);
     }});
   },
   editMark(e) {

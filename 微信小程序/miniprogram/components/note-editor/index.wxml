@@ -1,6 +1,6 @@
 <view class="veil {{dark ? 'night' : ''}}" catchtouchmove="noop">
   <view class="sheet {{keyboard ? 'with-keyboard' : ''}}" style="bottom:{{keyboard}}px">
-    <view class="row"><text>{{initial ? "编辑想法" : "写想法"}}</text><view class="actions"><button class="close" bindtap="cancel" aria-label="关闭">×</button><button class="save" disabled="{{!draft}}" bindtap="save">保存</button></view></view>
+    <view class="row"><text>{{initial ? "编辑想法" : "写想法"}}</text><view class="actions"><button class="close" bindtap="cancel" aria-label="关闭">×</button><button class="save" disabled="{{!canSave}}" bindtap="save">保存</button></view></view>
     <view class="label">原文摘录</view>
     <text class="quote">{{quote}}</text>
     <view class="label thought-label">我的想法</view>

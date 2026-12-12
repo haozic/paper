@@ -39,7 +39,7 @@ Page(Object.assign({}, swipe, {
       if (this.data.thoughtsOnly && !clip.note) continue;
       if (query && ![clip.text,clip.note,clip.t,clip.magName].filter(Boolean).join(" ").toLowerCase().includes(query)) continue;
       if (!groups.has(clip.url)) groups.set(clip.url, {url:clip.url, mag:clip.mag, title:clip.t, source:clip.magName + ' · ' + clip.y + ' 年第 ' + clip.i + ' 期', items:[]});
-      groups.get(clip.url).items.push(clip);
+      groups.get(clip.url).items.push({...clip,canExpand:clip.text.length > 48 || /[\r\n]/.test(clip.text)});
     }
     this.setData({groups:Array.from(groups.values()), noteCount:excerpts.length});
     const list = store.getFavorites().map((f) => ({
@@ -82,14 +82,15 @@ Page(Object.assign({}, swipe, {
     this.onShow();
   },
   clipFor(e) { return this.data.excerpts.find(x => x.id === e.currentTarget.dataset.id); },
-  openClip(e) { if (!this.closeBeforeTap()) clips.open(this.clipFor(e)); },
+  openClip(e) { const clip=this.clipFor(e); if (clip && !this.closeBeforeTap()) clips.open(clip); },
   expandClip(e) {
     const id = e.currentTarget.dataset.id;
     this.setData({ expanded: this.data.expanded === id ? '' : id });
   },
   clipMenu(e) {
     const clip = this.clipFor(e);
-    wx.showActionSheet({ itemList: [clip.note ? '编辑想法' : '写想法', '复制并附出处', '删除笔记'], success: ({tapIndex}) => {
+    if (!clip) return;
+    wx.showActionSheet({ itemList: [clip.note ? '编辑想法' : '写想法', '复制并附出处', '删除划线与想法'], success: ({tapIndex}) => {
       if (tapIndex === 1) wx.setClipboardData({ data: clip.text + '\n——' + clips.citation(clip) });
       else if (tapIndex === 2) this.removeClip(e);
       else this.setData({editor:{id:clip.id,quote:clip.text,initial:clip.note || ''}});
@@ -97,6 +98,7 @@ Page(Object.assign({}, swipe, {
   },
   removeClip(e) {
     const clip = this.clipFor(e);
+    if (!clip) return;
     if (clips.write(clips.all().filter(x => x.id !== clip.id))) {
       this.offerUndo('excerpt', clip);
       this.onShow();

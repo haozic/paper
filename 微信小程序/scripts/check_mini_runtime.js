@@ -1004,6 +1004,26 @@ async function main() {
     eq('删除跨段摘录移除全部段落划线',Object.keys(reader.data.interactive).length,0);
   }
 
+  {
+    const previousComponent=global.Component, previousModal=wx.showModal;
+    let definition, event='', modal;
+    try {
+      global.Component=value=>{definition=value;};
+      require(path.join(MINI,'components/note-editor/index.js'));
+      const editor={data:{...definition.data},properties:{initial:''},setData(values){Object.assign(this.data,values);},triggerEvent(name){event=name;},...definition.methods};
+      wx.showModal=options=>{modal=options;};
+      editor.input({detail:{value:'   '}});
+      eq('想法仅含空格时不可保存',editor.data.canSave,false);
+      editor.input({detail:{value:'未保存的想法'}});
+      editor.cancel();
+      ok('关闭已修改想法先确认且不丢失草稿',!!modal && !event && editor.data.draft==='未保存的想法');
+      modal.success({confirm:false});
+      eq('继续编辑保留面板',event,'');
+      modal.success({confirm:true});
+      eq('确认放弃后才关闭面板',event,'cancel');
+    } finally {global.Component=previousComponent;wx.showModal=previousModal;}
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');

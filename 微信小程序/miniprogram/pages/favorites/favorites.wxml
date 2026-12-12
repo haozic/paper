@@ -1,3 +1,4 @@
+<page-meta page-style="{{editor ? 'overflow:hidden;' : ''}}"></page-meta>
 <view class="app-root {{themeClass}}">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px;">
     <text class="page-heading-title">收藏</text>
@@ -70,7 +71,7 @@
             <view class="excerpt-heading"><text class="excerpt-label">原文摘录</text><button class="note-more" data-id="{{item.id}}" bindtap="clipMenu" aria-label="笔记操作">···</button></view>
             <view data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu"><text class="clip-text {{expanded === item.id ? 'expanded' : ''}}">{{item.text}}</text><view wx:if="{{item.note}}" class="my-thought"><text class="thought-label">我的想法</text><text>{{item.note}}</text></view>
               </view>
-            <view class="clip-tools" wx:if="{{item.text.length > 48}}"><text data-id="{{item.id}}" bindtap="expandClip">{{expanded === item.id ? '收起' : '展开'}}</text></view>
+            <view class="clip-tools" wx:if="{{item.canExpand}}"><text data-id="{{item.id}}" bindtap="expandClip">{{expanded === item.id ? '收起' : '展开'}}</text></view>
           </view>
         </view>
         </block>
