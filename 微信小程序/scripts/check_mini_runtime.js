@@ -1221,9 +1221,8 @@ async function main() {
       rows.forEach((row,i)=>{
         reader.setData({showToc:true,issueArticles,url:issueArticles[i].url});
         reader.centerIssue();
-        const {issueBefore,issueTop,issueAfter}=reader.data;
-        eq('目录首中尾及换行标题居中 '+i,issueBefore+row.top-30+row.height/2-issueTop,90);
-        ok('目录滚动位置在实际范围内 '+i,issueTop>=0 && issueTop+180<=issueBefore+200+issueAfter);
+        eq('目录首中尾滚动贴边或居中 '+i,reader.data.issueTop,[0,6,20][i]);
+        eq('目录首尾没有占位空白 '+i,reader.data.issueListHeight,200);
       });
     } finally { wx.createSelectorQuery=original; }
   }

@@ -1,6 +1,6 @@
 @import "../styles/dock.wxss";
-.mini-tabbar { position:fixed; z-index:80; left:50%; transform:translateX(-50%); bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 12px)); width:calc(100% - 28px); max-width:420px; height:var(--dock-height); display:flex; gap:10px; }
-.nav-group { flex:1; min-width:0; display:flex; align-items:center; padding:4px; }
+.mini-tabbar { position:fixed; z-index:80; left:50%; transform:translateX(-50%); bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 12px)); width:calc(100% - 28px); max-width:var(--dock-width); height:var(--dock-height); display:flex; gap:var(--dock-gap); }
+.nav-group { flex:1; min-width:0; display:flex; align-items:center; padding:1px 2px; }
 .mini-tabbar-item,.nav-search { display:flex; align-items:center; justify-content:center; }
 .mini-tabbar-item { position:relative; flex:1; min-width:44px; height:44px; flex-direction:column; gap:2px; border-radius:22px; font-size:11px; line-height:14px; color:#535760; }
 .mini-tabbar-item.active { background:rgba(106,100,91,.12); color:#26272a; font-weight:600; }
@@ -10,7 +10,7 @@
 .dark .mini-tabbar-item { color:#babdc4; }
 .dark .mini-tabbar-item.active { background:rgba(215,219,226,.12); color:#ced0d4; }
 .backup-badge { position:absolute; top:5px; left:calc(50% + 8px); width:6px; height:6px; border-radius:50%; background:#c74c41; }
-@media (min-width:680px) { .mini-tabbar { max-width:460px; bottom:max(12px,env(safe-area-inset-bottom)); } }
+@media (min-width:680px) { .mini-tabbar { bottom:max(12px,env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion:no-preference) {
   .mini-tabbar-item,.nav-search { transition:transform .14s ease-out,background-color .16s ease-out; }
   .mini-tabbar-item:active,.nav-search:active { transform:scale(.97); }

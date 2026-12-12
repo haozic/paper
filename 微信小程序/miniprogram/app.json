@@ -33,9 +33,9 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页",
-        "iconPath": "assets/icons/home-gray.png",
-        "selectedIconPath": "assets/icons/home-red.png"
+        "text": "书架",
+        "iconPath": "assets/icons/book-gray.png",
+        "selectedIconPath": "assets/icons/book-red.png"
       },
       {
         "pagePath": "pages/catalog/catalog",

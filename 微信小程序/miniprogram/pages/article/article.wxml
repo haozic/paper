@@ -127,13 +127,11 @@
         <text class="reading-issue-mag">{{magName}} · {{issueLabel}}</text>
         <text class="reading-issue-count">{{issueArticles.length}} 篇</text>
       </view>
-      <scroll-view class="reading-issue-list" scroll-y="true" scroll-top="{{issueTop}}">
-        <view style="height:{{issueBefore}}px" aria-hidden="true"></view>
+      <scroll-view class="reading-issue-list" scroll-y="true" scroll-top="{{issueTop}}" style="{{issueListHeight ? 'max-height:' + issueListHeight + 'px' : ''}}">
         <view class="reading-issue-item {{item.url === url ? 'active' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
           <text class="reading-issue-number">{{item.n}}</text>
           <text class="reading-issue-title">{{item.t}}</text>
         </view>
-        <view style="height:{{issueAfter}}px" aria-hidden="true"></view>
       </scroll-view>
     </view>
 

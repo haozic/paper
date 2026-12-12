@@ -3,7 +3,9 @@
   --dock-shine:rgba(255,255,255,.72);
   --dock-edge:rgba(55,50,44,.14);
   --dock-tint:rgba(251,250,248,.72);
-  --dock-height:54px;
+  --dock-height:48px;
+  --dock-width:324px;
+  --dock-gap:6px;
 }
 .glass-dock.dark,.theme-dark .glass-dock {
   --dock-fill:rgba(43,45,49,.98);

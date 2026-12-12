@@ -5,7 +5,7 @@ Component({
     hidden: true,
     dark: false,
     items: [
-      { url: '/pages/index/index', label: '首页', icon: 'home' },
+      { url: '/pages/index/index', label: '书架', icon: 'book' },
       { url: '/pages/favorites/favorites', label: '收藏', icon: 'bookmark' },
       {url:'/pages/settings/settings', label:'设置', icon:'gear'},
     ],

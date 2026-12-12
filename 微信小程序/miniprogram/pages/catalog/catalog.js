@@ -84,7 +84,7 @@ Page({
 
   onShow() {
     this.setData({wide:wideWindow()});
-    tabbar.sync(this, 0, false);
+    tabbar.sync(this, -1, false);
     const app = getApp();
     const mag = app.globalData.pendingMag;
     app.globalData.pendingMag = null;
@@ -213,7 +213,7 @@ Page({
         stale: !!stale,
       }, () => {
         if (!selector || !this.edition || this.closed) return;
-        wx.pageScrollTo({selector,offsetTop:-(this.data.headingTop+112),duration:0});
+        this.centerEdition(selector, 0);
       });
   },
 
@@ -230,6 +230,14 @@ Page({
     if (index >= 0) this.setData({ ['years[' + index + '].open']: !this.data.years[index].open });
   },
 
+  centerEdition(selector, duration) {
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const top = this.data.headingTop + 44 + 60;
+    const bottom = info.windowHeight - 64;
+    const offset = Math.max(top, (top + bottom) / 2 - 24);
+    wx.pageScrollTo({selector, offsetTop:-Math.round(offset), duration});
+  },
+
   toggleIssue(e) {
     this.edition = null;
     const { year, issue } = e.currentTarget.dataset;
@@ -240,7 +248,9 @@ Page({
     const open = !this.data.years[y].issues[i].open;
     if (open) require('../../utils/issue-state.js').visit(this.data.mag, year, issue);
     const path = 'years[' + y + '].issues[' + i + ']';
-    this.setData({ [path + '.open']: open, [path + '.sections']: open ? this.sectionsByIssue.get(year + '-' + issue) : [] });
+    this.setData({ [path + '.open']: open, [path + '.sections']: open ? this.sectionsByIssue.get(year + '-' + issue) : [] }, () => {
+      if (open) this.centerEdition('#edition-' + year + '-' + issue, 180);
+    });
   },
 
   openArticle(e) {
