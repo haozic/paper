@@ -64,18 +64,12 @@ App({
    */
   applyTheme(theme) {
     const dark = themeState.isDark(theme);
-    wx.setBackgroundColor({
-      backgroundColor: dark ? '#191c22' : '#f3f4f7',
-      backgroundColorTop: dark ? '#191c22' : '#f3f4f7',
-      backgroundColorBottom: dark ? '#191c22' : '#f3f4f7',
-    });
-    wx.setNavigationBarColor({
-      frontColor: dark ? '#ffffff' : '#000000',
-      backgroundColor: dark ? '#191c22' : '#f3f4f7',
-    });
+    const pages = getCurrentPages();
+    const active = pages[pages.length-1];
+    if (!active || !active.applySettings) themeState.syncWindow(dark);
     this.globalData.dark = dark;
-    getCurrentPages().forEach((page) => {
-      if (page.applySettings) page.applySettings();
+    pages.forEach((page) => {
+      if (page.applySettings) page.applySettings(page === active);
       else page.setData({ themeClass: dark ? 'theme-dark' : '' });
       const tab = page.getTabBar && page.getTabBar();
       if (tab) tab.setData({ dark });

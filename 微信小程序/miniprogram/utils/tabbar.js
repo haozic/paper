@@ -1,9 +1,10 @@
-const { isDark } = require('./theme.js');
+const { syncPage } = require('./theme.js');
 const store = require('./store.js');
 
 function sync(page, selected, hidden) {
-  if (!page || typeof page.getTabBar !== 'function') return;
+  const dark = syncPage(page,store.getReadingSettings().theme);
+  if (typeof page.getTabBar !== 'function') return;
   const tab = page.getTabBar();
-  if (tab && tab.setData) tab.setData({ selected: selected, hidden: !!hidden, dark: isDark(store.getReadingSettings().theme) });
+  if (tab && tab.setData) tab.setData({ selected: selected, hidden: !!hidden, dark });
 }
 module.exports = { sync };

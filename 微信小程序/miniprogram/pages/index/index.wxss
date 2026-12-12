@@ -18,7 +18,7 @@
 .mag-cover {
   box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 3 / 4;
   overflow: hidden; border: 1px solid rgba(20, 30, 50, .08); border-radius: 7px;
-  background: #fff; box-shadow: 0 11px 28px rgba(35, 40, 55, .11), 0 2px 5px rgba(35, 40, 55, .05);
+  background: var(--card); box-shadow: 0 11px 28px rgba(35, 40, 55, .11), 0 2px 5px rgba(35, 40, 55, .05);
 }
 .mag-cover-img { display: block; width: 100%; height: 100%; }
 .mag-cover-fallback {
@@ -37,7 +37,7 @@
 /* 网页 .home-footer */
 .home-foot { padding: 28px 20px 32px; text-align: center; color: var(--text-3); font-size: 11px; line-height: 19.25px; }
 
-.app-root.theme-dark .mag-cover { background: #fff; }
+
 
 @media (max-height: 700px) {
   .magazine-card { max-width: 216px; }

@@ -1,4 +1,4 @@
-const { isDark } = require('../../utils/theme.js');
+const { syncPage } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
@@ -32,9 +32,10 @@ Page({
     pageCount: 1,
   },
 
+  onShow() { syncPage(this,store.getReadingSettings().theme); },
+
   onLoad(query) {
-    const settings = store.getReadingSettings();
-    this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '', focus: true }, nav.metrics()));
+    this.setData(Object.assign({focus:true},nav.metrics()));
     if (query && query.mag && MAGAZINES[query.mag]) {
       this.setData({ scope: query.mag });
     }

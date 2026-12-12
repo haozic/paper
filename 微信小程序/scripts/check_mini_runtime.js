@@ -1097,6 +1097,46 @@ async function main() {
     } finally { wx.createSelectorQuery=original; }
   }
 
+  {
+    const theme = require(path.join(MINI,'utils/theme.js'));
+    const previous = store.getReadingSettings();
+    const reader = loadPage('pages/article/article.js');
+    const pages = ['index','catalog','favorites','search','about'].map(name=>loadPage('pages/'+name+'/'+name+'.js'));
+    pages[0].loadCovers = pages[0].refreshIssues = pages[0].loadResume = () => {};
+    const oldBg = wx.setBackgroundColor, oldBar = wx.setNavigationBarColor;
+    const register = global.App, getPages = global.getCurrentPages, originalGetApp = global.getApp;
+    let bg, front;
+    wx.setBackgroundColor = options => {bg=options.backgroundColor;};
+    wx.setNavigationBarColor = options => {front=options.frontColor;};
+    const net = require(path.join(MINI,'utils/net.js')), getJSON=net.getJSON;
+    net.getJSON = async () => { throw new Error('offline'); };
+    try {
+      let app;
+      global.App = config => { app=config; };
+      require(path.join(MINI,'app.js'));
+      global.getApp = () => app;
+      global.getCurrentPages = () => [reader];
+      for (const p of pages) p.getTabBar = () => ({setData:patch=>{p.tabDark=patch.dark;}});
+      for (const [pref,system,dark] of [['dark','light',true],['light','dark',false],['auto','dark',true],['auto','light',false]]) {
+        theme.syncSystem(system);
+        reader.setTheme({currentTarget:{dataset:{v:pref}}});
+        for (const p of pages) await p.onShow();
+        ok('缓存页面重显同步外观 '+pref+'/'+system,pages.every(p=>p.data.themeClass===(dark?'theme-dark':'')));
+        ok('底栏与状态栏同步 '+pref+'/'+system,pages.slice(0,3).every(p=>p.tabDark===dark) && front===(dark?'#ffffff':'#000000') && bg===(dark?'#191c22':'#f3f4f7'));
+      }
+      reader.setPaper({currentTarget:{dataset:{v:'warm'}}});
+      ok('米黄纸张同步面板与窗口',bg==='#f3ecd7' && reader.data.rootStyle.includes('--paper-panel:rgba(248,241,221'));
+      reader.setTheme({currentTarget:{dataset:{v:'dark'}}});
+      ok('夜间清除日间面板配色',!reader.data.rootStyle && bg==='#191c22');
+      reader.setTheme({currentTarget:{dataset:{v:'light'}}});
+      eq('恢复白天后纸张未丢失',bg,'#f3ecd7');
+    } finally {
+      wx.setBackgroundColor=oldBg; wx.setNavigationBarColor=oldBar;
+      global.App=register; global.getApp=originalGetApp; global.getCurrentPages=getPages;
+      net.getJSON=getJSON; store.saveReadingSettings(previous); theme.syncSystem('light');
+    }
+  }
+
   /* ===== 汇总 ===== */
   console.log('\n========================================================================');
   console.log('用例 ' + (passed + failures.length) + ' 条，失败 ' + failures.length + ' 条');

@@ -7,8 +7,8 @@
 /* 年份卡片：网页 .year-block */
 .year-block {
   margin-bottom: 14px; padding: 0 15px;
-  border: 1px solid rgba(223, 226, 233, .55); border-radius: 17px;
-  background: rgba(255, 255, 255, .91);
+  border: 1px solid var(--border); border-radius: 17px;
+  background: var(--card);
 }
 
 /* 网页 .yb-header / .yb-header h3 / .yb-info */

@@ -14,4 +14,19 @@ function isDark(preference) {
   return preference === 'dark' || (preference === 'auto' && systemTheme === 'dark');
 }
 
-module.exports = { syncSystem, isDark };
+function syncWindow(dark, paper) {
+  const color = dark ? '#191c22' : paper || '#f3f4f7';
+  wx.setBackgroundColor({backgroundColor:color, backgroundColorTop:color, backgroundColorBottom:color});
+  wx.setNavigationBarColor({frontColor:dark ? '#ffffff' : '#000000', backgroundColor:color});
+}
+
+// 缓存的 tab 不一定在当前页面栈里，每次显示都重新应用偏好。
+function syncPage(page, preference) {
+  const dark = isDark(preference);
+  const themeClass = dark ? 'theme-dark' : '';
+  if (page.data.themeClass !== themeClass) page.setData({themeClass});
+  syncWindow(dark);
+  return dark;
+}
+
+module.exports = { syncSystem, isDark, syncWindow, syncPage };

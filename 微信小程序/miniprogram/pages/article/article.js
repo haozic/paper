@@ -1,7 +1,7 @@
 const fonts = require('../../utils/reading-fonts.js');
 const clips = require('../../utils/excerpts.js');
 const { articleId } = require('../../utils/article-id.js');
-const { isDark } = require('../../utils/theme.js');
+const { isDark, syncWindow } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const render = require('../../utils/render.js');
@@ -12,9 +12,9 @@ const nav = require('../../utils/nav.js');
 
 /** 纸张配色，与网站 assets/js/app.js 的 PAPER_PRESETS 一致。深色模式下不生效。 */
 const PAPER_PRESETS = {
-  default: { bg: '#f3f0e8', text: '#2b2b28', text2: '#5c5d59', border: '#deddd5' },
-  warm: { bg: '#f3ecd7', text: '#3b3429', text2: '#756b58', border: '#ded3b6' },
-  white: { bg: '#ffffff', text: '#2b2726', text2: '#66605e', border: '#e9e9e9' },
+  default: { bg: '#f3f0e8', text: '#2b2b28', text2: '#5c5d59', border: '#deddd5', panel:'rgba(248,246,239,.95)', track:'#e8e4da', surface:'#fffdf7' },
+  warm: { bg: '#f3ecd7', text: '#3b3429', text2: '#756b58', border: '#ded3b6', panel:'rgba(248,241,221,.95)', track:'#e8dec4', surface:'#fff9e9' },
+  white: { bg: '#ffffff', text: '#2b2726', text2: '#66605e', border: '#e9e9e9', panel:'rgba(255,255,255,.94)', track:'#ededf0', surface:'#ffffff' },
 };
 
 /** 页宽档位：小程序里正文栏宽度受屏幕限制，页宽实际体现为左右留白。
@@ -134,7 +134,12 @@ Page({
   },
 
   onShow() {
-    const saved = fonts.find(store.getReadingSettings().fontFace);
+    const settings = store.getReadingSettings();
+    const dark = isDark(settings.theme);
+    if (this.data.theme !== settings.theme || this.data.paper !== settings.paper ||
+        dark !== (this.data.themeClass === 'theme-dark')) this.applySettings();
+    else syncWindow(dark,(PAPER_PRESETS[settings.paper] || PAPER_PRESETS.default).bg);
+    const saved = fonts.find(settings.fontFace);
     if (saved.id !== this.data.fontFace && !this.data.fontLoading) this.requestFont(saved.id,false);
     if (this.cleanBlocks) this.refreshMarks();
   },
@@ -146,13 +151,17 @@ Page({
   /**
    * 读本地阅读设置并套用到界面。
    */
-  applySettings() {
+  applySettings(active = true) {
     const s = store.getReadingSettings();
     const dark = isDark(s.theme);
     const preset = PAPER_PRESETS[s.paper] || PAPER_PRESETS.default;
+    if (active) syncWindow(dark,preset.bg);
     // 纸张配色只在浅色模式下生效，深色模式由主题统一接管
     const rootStyle = dark ? '' : '--paper-bg:' + preset.bg + ';--paper-text:' + preset.text +
       ';--paper-text-2:' + preset.text2 + ';--paper-border:' + preset.border +
+      ';--paper-panel:' + preset.panel + ';--bg-2:' + preset.track + ';--card:' + preset.surface +
+      ';--glass:' + preset.panel + ';--glass-border:' + preset.border + ';--border:' + preset.border +
+      ';--text-2:' + preset.text2 + ';--text:' + preset.text + ';--bg:' + preset.bg +
       ';background:' + preset.bg + ';color:' + preset.text + ';';
     const appearanceChanged = dark !== (this.data.themeClass === 'theme-dark');
     const indentChanged = this.data.indent !== s.indent;
@@ -947,10 +956,10 @@ Page({
 
   setTheme(e) {
     const v = e.currentTarget.dataset.v;
-    store.saveReadingSettings({ theme: v });
     const app = getApp();
-    if (app && app.applyTheme) app.applyTheme(v);
-    else this.applySettings();
+    if (app && app.setTheme) return app.setTheme(v);
+    store.saveReadingSettings({theme:v});
+    this.applySettings();
   },
 
   onShareAppMessage() {

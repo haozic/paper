@@ -1,6 +1,5 @@
 const fonts = require('../../utils/reading-fonts.js');
 const clips = require('../../utils/excerpts.js');
-const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
 const { MAGAZINES } = require('../../utils/config.js');
 const tabbar = require('../../utils/tabbar.js');
@@ -39,7 +38,6 @@ Page(Object.assign({}, swipe, {
   },
 
   refreshList() {
-    const settings = store.getReadingSettings();
     const excerpts = clips.all().filter(c => typeof c.note === 'string' && c.note.trim());
     const counts = new Map();
     excerpts.forEach(x => counts.set(x.url, (counts.get(x.url) || 0) + 1));
@@ -67,7 +65,7 @@ Page(Object.assign({}, swipe, {
       mag: f.mag || 'qs',
       magName: MAGAZINES[f.mag] ? MAGAZINES[f.mag].name : (f.mag || ''),
     }));
-    this.setData(Object.assign(nav.metrics(), { themeClass: isDark(settings.theme) ? 'theme-dark' : '', favorites: list, visibleArticles:list.filter(f => !query || [f.t,f.a,f.magName].join(' ').toLowerCase().includes(query)), managing: false }));
+    this.setData(Object.assign(nav.metrics(), { favorites: list, visibleArticles:list.filter(f => !query || [f.t,f.a,f.magName].join(' ').toLowerCase().includes(query)), managing: false }));
   },
 
   searchNotes(e) {
