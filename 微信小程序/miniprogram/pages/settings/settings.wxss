@@ -39,3 +39,5 @@
   .app-root { --column:340px; }
   .preferences { max-width:736px; padding:24px 28px 56px; }
 }
+
+.preferences { padding-bottom:calc(82px + env(safe-area-inset-bottom)); }

@@ -23,7 +23,7 @@ Page(Object.assign({}, swipe, {
 
   onShow() {
     this.setData({ tab: wx.getStorageSync('reader_fav_tab') || 'articles', swipeKey: '', dragKey: '' });
-    tabbar.sync(this, 2, false);
+    tabbar.sync(this, 1, false);
     this.refreshList();
     this.syncQuoteFont();
   },

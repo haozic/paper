@@ -64,3 +64,5 @@
   .home-body { padding-top:12px; }
   .mag-info { padding-top:8px; }
 }
+
+.home-body { padding-bottom:calc(82px + env(safe-area-inset-bottom)); }

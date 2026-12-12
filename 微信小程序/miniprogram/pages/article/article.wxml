@@ -105,25 +105,19 @@
       <button bindtap="closeFind" aria-label="关闭文内查找">×</button>
     </view>
     <view class="ap-nav">
-      <view class="dock-item" bindtap="goHome">
-        <image class="dock-icon" src="/assets/icons/home-gray.png" mode="aspectFit"></image>
-        <text class="dock-text">首页</text>
-      </view>
-      <view class="dock-item" bindtap="goCatalog">
-        <image class="dock-icon" src="/assets/icons/book-gray.png" mode="aspectFit"></image>
-        <text class="dock-text">杂志</text>
+      <view class="reader-group"><view class="dock-item" bindtap="goBack" aria-role="button"><view class="nav-chevron"></view><text class="dock-text">返回</text>
       </view>
       <view class="dock-item" bindtap="toggleToc">
         <image class="dock-icon" src="/assets/icons/list-gray.png" mode="aspectFit"></image>
-        <text class="dock-text">目录</text>
+        <text class="dock-text">本期目录</text>
       </view>
       <view class="dock-item" bindtap="toggleSettings">
         <image class="dock-icon" src="/assets/icons/settings-gray.png" mode="aspectFit"></image>
-        <text class="dock-text">设置</text>
+        <text class="dock-text">阅读设置</text>
       </view>
-      <view class="dock-item {{nextUrl ? '' : 'disabled'}}" bindtap="openNext">
+      </view><view class="dock-item next-action {{issueEnded || nextUrl ? '' : 'disabled'}}" bindtap="openNext">
         <image class="dock-icon" src="/assets/icons/next-gray.png" mode="aspectFit"></image>
-        <text class="dock-text">下一篇</text>
+        <text class="dock-text">{{issueEnded ? '本期读完' : '下一篇'}}</text>
       </view>
     </view>
 
@@ -148,7 +142,7 @@
       <view class="ap-settings-panel">
         <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <view class="asp-title">
-          <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button">‹ 阅读设置</view>
+          <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button"><view class="nav-chevron"></view>阅读设置</view>
           <text wx:else>阅读设置</text>
           <text wx:if="{{showFonts}}">阅读字体</text>
           <view wx:else class="font-trigger" bindtap="toggleFonts" aria-role="button" aria-label="选择阅读字体"><text>字体 · {{fontLabel}}</text><view class="font-chevron"></view></view>

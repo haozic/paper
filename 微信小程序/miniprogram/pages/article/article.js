@@ -302,7 +302,8 @@ Page({
       this.setData({
         prevUrl: prev ? prev.u : '',
         prevTitle: prev ? prev.t : '没有了',
-        nextUrl: next ? next.u : '',
+        issueEnded:orderPos >= 0 && (!next || next.i!==article.i || next.y!==article.y),
+        nextUrl: next && next.i===article.i && next.y===article.y ? next.u : '',
         nextTitle: next ? next.t : '没有了',
         related: rel,
         issueArticles: issueList.map((a, i) => ({ url: a.u, t: a.t, n: twoDigits(i + 1) })),
@@ -977,6 +978,7 @@ Page({
   },
 
   openNext() {
+    if (this.data.issueEnded) return this.goCatalog();
     if (!this.data.nextUrl) return;
     wx.redirectTo({ url: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.nextUrl) });
   },

@@ -84,7 +84,7 @@ Page({
 
   onShow() {
     this.setData({wide:wideWindow()});
-    tabbar.sync(this, 1, false);
+    tabbar.sync(this, 0, false);
     const app = getApp();
     const mag = app.globalData.pendingMag;
     app.globalData.pendingMag = null;

@@ -21,6 +21,7 @@
         <button class="row" bindtap="appearance"><view class="glyph moon"></view>外观<text class="value">{{appearance}}</text><view class="arrow"></view></button>
         <button class="row" bindtap="about"><view class="glyph info">i</view>关于知更助手<view class="arrow"></view></button>
       </view>
+      <browse-nav settings-root="{{true}}" night="{{themeClass==='theme-dark'}}"/>
       <view class="version" wx:if="{{version}}">知更助手 {{version}}</view>
     </block>
     <block wx:elif="{{mode === 'reminders'}}">

@@ -47,11 +47,9 @@ Page({
   },
 
   onShow() {
-    const reminder = require('../../utils/notebook.js').status();
-    this.setData({backupReminder:reminder.remind});
     getApp().globalData.coversCleared = false;
     this.refreshIssues();
-    tabbar.sync(this, 0, true);
+    tabbar.sync(this, 0, false);
     this.loadResume();
     this.loadCovers();
     const app = getApp();

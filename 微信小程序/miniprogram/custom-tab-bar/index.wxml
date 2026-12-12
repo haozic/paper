@@ -1,6 +1,7 @@
-<view class="mini-tabbar {{dark ? 'dark' : ''}}" wx:if="{{!hidden}}">
-  <view class="mini-tabbar-item {{selected === index ? 'active' : ''}}" wx:for="{{items}}" wx:for-item="item" wx:for-index="index" wx:key="url" data-index="{{index}}" bindtap="onSelect">
-    <image class="mini-tabbar-icon" src="/assets/icons/{{item.icon}}-{{selected === index ? 'red' : 'gray'}}.png" mode="aspectFit"></image>
-    <text>{{item.label}}</text>
+<view class="mini-tabbar {{dark || night ? 'dark' : ''}}" wx:if="{{!hidden || settingsRoot}}">
+  <view class="nav-group"><view class="mini-tabbar-item {{(settingsRoot ? 2 : selected) === index ? 'active' : ''}}" wx:for="{{items}}" wx:for-item="item" wx:for-index="index" wx:key="url" data-index="{{index}}" bindtap="onSelect">
+    <image class="mini-tabbar-icon" src="/assets/icons/{{item.icon}}-gray.png" mode="aspectFit"></image>
+    <text>{{item.label}}</text><view wx:if="{{index===2 && backupReminder}}" class="backup-badge"></view>
   </view>
+  </view><view class="nav-search" bindtap="search" aria-label="搜索" aria-role="button"><image class="mini-tabbar-icon" src="/assets/icons/search-gray.png"/></view>
 </view>
