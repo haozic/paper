@@ -108,35 +108,37 @@
         </view>
         <view class="sheet-close" aria-role="button" aria-label="关闭" bindtap="closeSheets"><image src="/assets/icons/close-gray.png" mode="aspectFit"/></view>
       </view>
-      <block wx:if="{{panelTab === 'issue'}}">
-      <view class="reading-issue-heading">
-        <text class="reading-issue-mag">{{magName}} · {{issueLabel}}</text>
-        <text class="reading-issue-count">{{issueArticles.length}} 篇</text>
-      </view>
-      <scroll-view class="reading-issue-list" scroll-y="true" scroll-top="{{issueTop}}" style="{{issueListHeight ? 'max-height:' + issueListHeight + 'px' : ''}}">
-        <view class="reading-issue-item {{item.url === url ? 'active' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
-          <text class="reading-issue-number">{{item.n}}</text>
-          <text class="reading-issue-title">{{item.t}}</text>
+      <view class="reader-tab-body">
+        <block wx:if="{{panelTab === 'issue'}}">
+        <view class="reading-issue-heading">
+          <text class="reading-issue-mag">{{magName}} · {{issueLabel}}</text>
+          <text class="reading-issue-count">{{issueArticles.length}} 篇</text>
         </view>
-      </scroll-view>
-      </block>
-      <block wx:else>
-      <scroll-view scroll-y scroll-into-view="{{noteTarget}}" wx:if="{{viewedNotes.length}}" class="mark-scroll {{viewedNotes.length === 1 ? 'single' : ''}}">
-        <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" data-id="{{item.id}}" bindtap="jumpToNote" aria-role="button" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
-          <view class="mark-entry-head">
-            <text>{{item.note ? '想法' : '划线'}}</text>
-            <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="markMenu" hover-class="more-pressed" aria-label="笔记操作">
-              <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
+        <scroll-view class="reading-issue-list" scroll-y="true" scroll-top="{{issueTop}}" style="{{issueListHeight ? 'max-height:' + issueListHeight + 'px' : ''}}">
+          <view class="reading-issue-item {{item.url === url ? 'active' : ''}}" wx:for="{{issueArticles}}" wx:key="url" data-url="{{item.url}}" bindtap="openArticleInIssue">
+            <text class="reading-issue-number">{{item.n}}</text>
+            <text class="reading-issue-title">{{item.t}}</text>
+          </view>
+        </scroll-view>
+        </block>
+        <block wx:else>
+        <scroll-view scroll-y scroll-into-view="{{noteTarget}}" wx:if="{{viewedNotes.length}}" class="mark-scroll">
+          <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" data-id="{{item.id}}" bindtap="jumpToNote" aria-role="button" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
+            <view class="mark-entry-head">
+              <text>{{item.note ? '想法' : '划线'}}</text>
+              <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="markMenu" hover-class="more-pressed" aria-label="笔记操作">
+                <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
+              </view>
+            </view>
+            <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
+            <view style="{{fontStyle}}" class="reader-quote {{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text class="{{item.canExpand && expandedQuote !== item.id ? 'clamped-quote' : ''}}">{{item.text}}</text>
+              <view wx:if="{{item.canExpand}}" class="quote-disclosure {{expandedQuote === item.id ? 'open' : ''}}" catchtap="expandQuote" data-id="{{item.id}}" aria-role="button" aria-label="{{expandedQuote === item.id ? '收起引用' : '展开引用'}}"><image src="/assets/icons/back-gray.png"/></view>
             </view>
           </view>
-          <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
-          <view style="{{fontStyle}}" class="reader-quote {{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text class="{{item.canExpand && expandedQuote !== item.id ? 'clamped-quote' : ''}}">{{item.text}}</text>
-            <view wx:if="{{item.canExpand}}" class="quote-disclosure {{expandedQuote === item.id ? 'open' : ''}}" catchtap="expandQuote" data-id="{{item.id}}" aria-role="button" aria-label="{{expandedQuote === item.id ? '收起引用' : '展开引用'}}"><image src="/assets/icons/back-gray.png"/></view>
-          </view>
-        </view>
-      </scroll-view>
-        <view wx:else class="notes-empty">长按正文，划线或写想法。</view>
-      </block>
+        </scroll-view>
+          <view wx:else class="notes-empty">长按正文，划线或写想法。</view>
+        </block>
+      </view>
     </view>
 
     <!-- 阅读设置：从工具栏上方向上弹出 -->

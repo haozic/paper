@@ -159,7 +159,8 @@
 }
 .reading-issue-mag { min-width: 0; overflow: hidden; color: var(--paper-text); font-size: 15px; font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .reading-issue-count { flex: none; color: var(--paper-text-3); font-size: 11px; }
-.reading-issue-list { height:min(44vh,390px); }
+.reader-tab-body { height:calc(min(44vh,390px) + 37px); display:flex; flex-direction:column; }
+.reading-issue-list { flex:1; min-height:0; }
 .reading-issue-item {
   display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: center;
   min-height: 47px; padding: 10px 9px; border-radius: 12px;
@@ -356,7 +357,7 @@
 }
 @media (max-height:540px) {
   .reading-operation-menu { max-height:calc(100vh - 116px); overflow-y:auto; }
-  .reading-issue-list { height:min(42vh,calc(100vh - 190px)); }
+  .reader-tab-body { height:calc(min(42vh,100vh - 190px) + 37px); }
   .ap-title { margin-top:32px; }
 }
 
@@ -389,10 +390,9 @@
 
 .panel-controls { display:flex; gap:6px; align-items:center; margin-bottom:8px; }
 .panel-controls .sheet-close { position:relative; }
-.reading-issue-menu .mark-scroll { height:min(44vh,390px); }
-.reading-issue-menu .mark-scroll.single { height:auto; max-height:min(44vh,390px); }
+.reader-tab-body .mark-scroll { height:100%; }
 .reading-issue-menu .mark-entry { margin:3px 2px 8px; }
-.notes-empty { padding:24px 8px; text-align:center; font-size:14px; color:var(--paper-text-2); }
+.notes-empty { flex:1; display:flex; align-items:center; justify-content:center; padding:0 8px; text-align:center; font-size:14px; color:var(--paper-text-2); }
 
 .panel-tabs { flex:1; min-width:0; }
 .reading-issue-menu .mark-entry { background:var(--card); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:inset 0 0 0 1px var(--border); }
