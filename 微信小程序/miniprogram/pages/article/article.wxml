@@ -103,8 +103,8 @@
     <view class="reading-issue-menu" wx:if="{{showToc}}">
       <view class="panel-controls">
         <view class="panel-tabs">
-          <button class="{{panelTab === 'issue' ? 'chosen' : ''}}" data-tab="issue" bindtap="switchPanelTab">本期目录</button>
-          <button class="{{panelTab === 'notes' ? 'chosen' : ''}}" data-tab="notes" bindtap="switchPanelTab">本篇笔记{{viewedNotes.length ? ' ' + viewedNotes.length : ''}}</button>
+          <view aria-role="button" class="panel-tab {{panelTab === 'issue' ? 'chosen' : ''}}" data-tab="issue" bindtap="switchPanelTab">本期目录</view>
+          <view aria-role="button" class="panel-tab {{panelTab === 'notes' ? 'chosen' : ''}}" data-tab="notes" bindtap="switchPanelTab">本篇笔记{{viewedNotes.length ? ' ' + viewedNotes.length : ''}}</view>
         </view>
         <view class="panel-close" aria-role="button" aria-label="关闭" bindtap="closeSheets"><image class="dock-icon" src="/assets/icons/close-gray.png"/></view>
       </view>
@@ -199,7 +199,7 @@
           </view>
         </view>
         <view class="asp-actions">
-          <view class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image>{{faved ? '取消收藏' : '收藏'}}</view>
+          <button class="asp-action" bindtap="toggleFav"><image src="/assets/icons/bookmark-gray.png" mode="aspectFit"></image><text>{{faved ? '取消收藏' : '收藏'}}</text></button>
           <button class="asp-action asp-share" open-type="share" aria-label="分享"><image src="/assets/icons/share-gray.png" mode="aspectFit"/><text>分享</text></button>
         </view>
         </block>
