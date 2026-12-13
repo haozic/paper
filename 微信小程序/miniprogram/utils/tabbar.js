@@ -24,6 +24,6 @@ function sync(page, selected, hidden) {
   if (typeof page.getTabBar !== 'function') return;
   const tab = page.getTabBar();
   if (!tab || !tab.setData) return;
-  tab.setData({ selected, hidden: !!hidden, dark, backupReminder:!!require('./notebook.js').status().remind });
+  tab.setData({ selected, hidden: !!hidden, dark });
 }
 module.exports = { sync, mountMain, unmountMain, openMain, requestedMain, finishMain };

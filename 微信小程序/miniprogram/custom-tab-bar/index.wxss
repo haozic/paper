@@ -9,7 +9,6 @@
 .dark .mini-tabbar-icon { filter:brightness(1.95); }
 .dark .mini-tabbar-item { color:#babdc4; }
 .dark .mini-tabbar-item.active { color:#ced0d4; }
-.backup-badge { position:absolute; top:5px; left:calc(50% + 8px); width:6px; height:6px; border-radius:50%; background:#c74c41; }
 @media (min-width:680px) { .mini-tabbar { bottom:max(12px,env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion:no-preference) {
   .tab-indicator { transition:transform 185ms cubic-bezier(.22,.72,.25,1); }

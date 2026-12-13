@@ -100,7 +100,7 @@ Page({
     if (index === 2) patch.visitedSettings = true;
     this.setData(patch);
     const bar = this.getTabBar && this.getTabBar();
-    if (bar) bar.setData({selected:index,backupReminder:!!require('../../utils/notebook.js').status().remind});
+    if (bar) bar.setData({selected:index});
   },
   lockNotes(e) { this.setData({notesLocked:!!e.detail}); },
   moreNotes() {
