@@ -1038,9 +1038,12 @@ async function main() {
     const reader = loadPage('pages/article/article.js');
     const article = require(path.join(MINI, 'packs', mag, 'snapshot.js')).meta[0];
     reader.setData({mag, article, url:article.u});
+    const timeline = reader.onShareTimeline();
+    eq(mag + ' 朋友圈显示文章标题', timeline.title, article.t);
+    eq(mag + ' 朋友圈参数指向原文', timeline.query, 'mag=' + mag + '&url=' + encodeURIComponent(article.u));
+    eq(mag + ' 朋友圈配图使用刊名书法图', timeline.imageUrl, '/assets/share/' + mag + '.jpg');
     const share = reader.onShareAppMessage();
-    const publication = {qs:'《求是》', hqwg:'《红旗文稿》', djyj:'《党建研究》'}[mag];
-    eq(mag + ' 分享标题使用刊名和数字期号', share.title, article.t + ' | ' + publication + article.y + '年第' + Number(article.i) + '期');
+    eq(mag + ' 正文分享只显示文章标题', share.title, article.t);
     reader.setData({article:{t:article.t}});
     eq(mag + ' 缺期次时仅分享篇名', reader.onShareAppMessage().title, article.t);
     ok(mag + ' 分享卡片使用随包书法图', share.imageUrl === '/assets/share/' + mag + '.jpg' && fs.existsSync(path.join(MINI, share.imageUrl)));

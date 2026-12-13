@@ -48,6 +48,16 @@ function withSavedOption(options, value) {
   return options.concat({ v: value, name: '自定' }).sort((a, b) => a.v - b.v);
 }
 
+function articleShare(data) {
+  const {article, mag, url} = data;
+  if (!url || !Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) return null;
+  return {
+    title: article && article.t,
+    imageUrl: '/assets/share/' + mag + '.jpg',
+    query: 'mag=' + mag + '&url=' + encodeURIComponent(url),
+  };
+}
+
 Page({
   data: {
     themeClass: require('../../utils/theme.js').initialClass(),
@@ -1102,14 +1112,12 @@ Page({
   },
 
   onShareAppMessage() {
-    const {article, url, mag} = this.data;
-    if (!article || !article.t || !url || !Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) {
-      return require('../../utils/share.js').homeCard();
-    }
-    return {
-      title: article.y && article.i ? `${article.t} | ${MAGAZINES[mag].fullName}${article.y}年第${Number(article.i)}期` : article.t,
-      imageUrl: '/assets/share/' + this.data.mag + '.jpg',
-      path: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.url),
-    };
+    const card = articleShare(this.data);
+    if (!card || !card.title) return require('../../utils/share.js').homeCard();
+    return {title:card.title, imageUrl:card.imageUrl, path:'/pages/article/article?' + card.query};
+  },
+
+  onShareTimeline() {
+    return articleShare(this.data) || {};
   },
 });
