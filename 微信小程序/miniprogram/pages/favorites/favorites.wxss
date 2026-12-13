@@ -34,7 +34,8 @@
 .favorites-header .page-heading-sticky { position:static; background:transparent; }
 .favorites-controls { padding:4px 16px 10px; }
 .favorites-page { padding-top:0; }
-.note-post { margin:3px 0 13px; border-radius:20px; box-shadow:var(--glass-shadow); }
+.note-post { margin:3px 0 13px; border-radius:20px; border:1rpx solid var(--border); box-shadow:0 1px 2px rgba(25,28,34,.04); }
+.theme-dark .note-post { box-shadow:none; }
 .post-body { position:relative; padding:0 15px 15px; background:var(--card); overflow-wrap:anywhere; }
 .post-meta { display:flex; align-items:center; justify-content:flex-end; padding-right:34px; height:44px; font-size:12px; color:var(--text-3); }
 .note-type { margin-right:auto; color:var(--text-2); }

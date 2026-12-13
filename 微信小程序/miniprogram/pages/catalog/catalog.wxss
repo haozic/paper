@@ -1,6 +1,6 @@
 /* 网页 .content 的 18px 16px 96px；底部另留出小程序标签栏的高度 */
 .page { padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); }
-.cat-summary { padding: 0 0 10px; color: var(--text-3); font-size: 11px; line-height: 19.25px; opacity: .75; }
+.cat-summary { padding: 0 0 10px; color: var(--text-3); font-size: 12px; line-height: 19px; }
 .cat-summary-off { color: var(--primary); }
 .state-retry { margin-top: 24px; }
 
@@ -27,7 +27,7 @@
 }
 .yb-title { color: var(--text); font-size: 19px; font-weight: 650; line-height: 1.35; }
 .yb-right, .ir-right { display: flex; align-items: center; }
-.yb-info { margin-right: 6px; color: var(--text-3); font-size: 12px; line-height: 21px; opacity: .8; }
+.yb-info { margin-right: 6px; color: var(--text-3); font-size: 12px; line-height: 21px; }
 .yb-chevron, .ir-chevron {
   display:inline-block; width:14px; height:14px; flex:none; transform:rotate(180deg);
 }

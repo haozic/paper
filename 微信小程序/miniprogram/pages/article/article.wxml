@@ -141,7 +141,7 @@
     <!-- 阅读设置：从工具栏上方向上弹出 -->
     <view class="reading-operation-menu" wx:if="{{showSettings}}">
       <view class="ap-settings-panel">
-        <view class="asp-close-btn" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
+        <view class="asp-close-btn" aria-role="button" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <view class="asp-title">
           <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button"><image class="dock-icon" src="/assets/icons/back-gray.png" mode="aspectFit"/>阅读设置</view>
           <text wx:else>阅读设置</text>

@@ -10,7 +10,7 @@
 }
 .home-resume-label { flex: none; color: var(--primary); font-size: 12px; font-weight: 650; }
 .home-resume-title { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.home-resume-progress { flex: none; margin-left: auto; color: var(--text-3); font-size: 11px; }
+.home-resume-progress { flex: none; margin-left: auto; color: var(--text-3); font-size: 12px; }
 
 /* 小程序首页的阅读视口更窄，封面控制在 260px 内，保留完整比例。 */
 .magazine-grid { display: flex; flex-direction: column; align-items: center; gap: 26px; }
@@ -37,7 +37,7 @@
 .mag-meta { display: block; margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.5; }
 
 /* 网页 .home-footer */
-.home-foot { padding: 28px 20px 32px; text-align: center; color: var(--text-3); font-size: 11px; line-height: 19.25px; }
+.home-foot { padding: 28px 20px 32px; text-align: center; color: var(--text-3); font-size: 12px; line-height: 19.25px; }
 
 
 

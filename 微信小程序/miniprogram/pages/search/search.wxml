@@ -7,7 +7,7 @@
       <view class="search-input-shell">
         <image class="search-icon" src="/assets/icons/search-gray.png" mode="aspectFit"></image>
         <input class="search-input" value="{{query}}" placeholder="{{scope === 'all' ? '搜索三刊文章标题' : (match === 'body' ? '搜索正文关键词' : '搜索标题、作者或栏目')}}" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" adjust-position="true" cursor-spacing="20" />
-        <view class="search-clear" wx:if="{{query}}" bindtap="clearQuery" aria-label="清空搜索">×</view>
+        <view class="search-clear" aria-role="button" wx:if="{{query}}" bindtap="clearQuery" aria-label="清空搜索">×</view>
       </view>
       <view class="search-btn {{query ? 'ready' : ''}}" bindtap="doSearch">搜索</view>
     </view>

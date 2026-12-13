@@ -185,11 +185,12 @@
 .ap-settings-panel { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 9px; }
 .asp-title { display:flex; align-items:center; justify-content:space-between; min-height:30px; grid-column: 1 / -1; margin: 0 38px 1px 0; color: var(--paper-text); font-size: 17px; font-weight: 650; line-height: 1.5; }
 .asp-close-btn {
-  position: absolute; top: 0; right: 0; width: 30px; height: 30px; border-radius:50%; background:var(--glass); box-shadow:var(--shadow);
+  position:absolute; top:-7px; right:-7px; width:44px; height:44px;
   display: flex; align-items: center; justify-content: center;
 }
-.asp-close-btn image { width: 15px; height: 15px; }
-.asp-close-btn:active { background: var(--bg-2); }
+.asp-close-btn::before { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--glass); box-shadow:var(--shadow); }
+.asp-close-btn image { position:relative; width: 15px; height: 15px; }
+.asp-close-btn:active::before { background: var(--bg-2); }
 .asp-section { min-width: 0; }
 .asp-label { display: block; margin: 0 0 5px 2px; color: var(--paper-text-2); font-size: 12px; font-weight: 550; line-height: 1.4; }
 .asp-btn-group {
@@ -251,7 +252,7 @@
 .article-root.theme-dark .asp-action,
 .article-root.theme-dark .dock-item:active,
 .article-root.theme-dark .reading-issue-item:active,
-.article-root.theme-dark .asp-close-btn:active { background: var(--bg-2); }
+.article-root.theme-dark .asp-close-btn:active::before { background: var(--bg-2); }
 .article-root.theme-dark .dock-icon,
 .article-root.theme-dark .asp-action image,
 .article-root.theme-dark .asp-close-btn image,
