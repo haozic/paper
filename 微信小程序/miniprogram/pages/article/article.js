@@ -840,6 +840,7 @@ Page({
   /* ===== 底部操作 ===== */
 
   goHome() {
+    getApp().globalData.requestedMainTab = 0;
     wx.switchTab({ url: '/pages/index/index' });
   },
 

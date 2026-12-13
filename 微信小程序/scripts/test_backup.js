@@ -179,7 +179,12 @@ test('首页设置和收藏菜单可进入同一备份页，偏好与备份数�
   }
   const home=load('index');
   home.goSettings();
-  assert.equal(route,'tab:/pages/settings/settings');
+  assert.equal(home.data.mainTab,2);
+  home.goFavorites();
+  assert.equal(home.data.mainTab,1);
+  home.selectMain(0);
+  assert(home.data.visitedFavorites && home.data.visitedSettings);
+  assert.equal(route,undefined);
   const settings=load('settings');
   settings.onLoad({});settings.onShow();
   assert.equal(settings.data.appearance,'跟随系统');

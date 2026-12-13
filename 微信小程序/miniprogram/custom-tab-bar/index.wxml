@@ -1,5 +1,5 @@
 <view class="glass-dock mini-tabbar {{dark ? 'dark' : ''}}" wx:if="{{!hidden}}">
-  <view class="nav-group dock-surface"><view class="indicator-track" aria-hidden="true"><view wx:if="{{selected >= 0}}" class="tab-indicator {{slide ? 'sliding' : ''}}" style="--slide-start:{{slideFrom * 100}}%; --slide-end:{{selected * 100}}%;"></view></view>
+  <view class="nav-group dock-surface"><view class="indicator-track" aria-hidden="true"><view wx:if="{{selected >= 0}}" class="tab-indicator" style="transform:translateX({{selected * 100}}%);"></view></view>
     <view class="mini-tabbar-item {{selected === index ? 'active' : ''}}" wx:for="{{items}}" wx:for-item="item" wx:for-index="index" wx:key="url" data-index="{{index}}" bindtap="onSelect">
     <image class="mini-tabbar-icon" src="/assets/icons/{{item.icon}}-gray.png" mode="aspectFit"></image>
     <text>{{item.label}}</text><view wx:if="{{index===2 && backupReminder}}" class="backup-badge"></view>

@@ -1,5 +1,9 @@
 {
   "navigationStyle": "custom",
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "light"
+  "enablePullDownRefresh": false,
+  "backgroundTextStyle": "light",
+  "usingComponents": {
+    "favorites-panel": "../favorites/panel",
+    "settings-panel": "../settings/panel"
+  }
 }

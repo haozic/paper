@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "note-editor": "/components/note-editor/index"
+  }
+}

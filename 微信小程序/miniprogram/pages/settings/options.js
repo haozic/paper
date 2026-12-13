@@ -79,8 +79,10 @@ module.exports = function settingsPage() {
     },
     refresh() {
       const appearance = store.getReadingSettings().theme;
-      if (this.data.mode === 'settings') require('../../utils/tabbar.js').sync(this,2,false);
-      else theme.syncPage(this,appearance);
+      if (!this.embedded) {
+        if (this.data.mode === 'settings') require('../../utils/tabbar.js').sync(this,2,false);
+        else theme.syncPage(this,appearance);
+      }
       const journals = reminders.list();
       if (this.data.mode==='reminders') this.setData({canTest:['develop','trial'].includes(reminders.version())});
       this.setData({journals,enabledCount:journals.filter(j=>j.enabled).length,canSubscribe:reminders.available});

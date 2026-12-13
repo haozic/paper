@@ -16,6 +16,7 @@ Page({
   data: {
     themeClass:require('../../utils/theme.js').initialClass(),
     headingTop: 24, headingRight: 108,
+    mainTab:0, visitedFavorites:false, visitedSettings:false,
     magazines: [],
     resume: null,
     online: true,
@@ -30,6 +31,12 @@ Page({
     const settings = store.getReadingSettings();
     this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics()));
     this.loadData();
+  },
+
+  async refreshShelf() {
+    if (this.data.refreshing) return;
+    this.setData({refreshing:true});
+    try { await this.refreshIssues(); } finally { this.setData({refreshing:false}); }
   },
 
   async refreshIssues() {
@@ -49,7 +56,12 @@ Page({
   onShow() {
     getApp().globalData.coversCleared = false;
     this.refreshIssues();
-    tabbar.sync(this, 0, false);
+    const requested = getApp().globalData.requestedMainTab;
+    delete getApp().globalData.requestedMainTab;
+    if (requested !== undefined) this.selectMain(requested);
+    tabbar.sync(this,this.data.mainTab,false);
+    const panel = this.selectComponent && this.selectComponent(this.data.mainTab === 1 ? '#favorites-panel' : '#settings-panel');
+    if (this.data.mainTab && panel) panel.onShow();
     this.loadResume();
     this.loadCovers();
     const app = getApp();
@@ -59,6 +71,20 @@ Page({
     }
   },
 
+  selectMain(index) {
+    if (![0,1,2].includes(index) || index === this.data.mainTab) return;
+    const patch = {mainTab:index};
+    if (index === 1) patch.visitedFavorites = true;
+    if (index === 2) patch.visitedSettings = true;
+    this.setData(patch);
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) bar.setData({selected:index,backupReminder:!!require('../../utils/notebook.js').status().remind});
+  },
+  lockNotes(e) { this.setData({notesLocked:!!e.detail}); },
+  moreNotes() {
+    const panel = this.selectComponent('#favorites-panel');
+    if (panel) panel.onReachBottom();
+  },
   onNetworkChange(online) {
     this.setData({ online: online });
     if (online) this.loadCovers();
@@ -178,10 +204,10 @@ Page({
   },
 
   goFavorites() {
-    wx.switchTab({ url: '/pages/favorites/favorites' });
+    this.selectMain(1);
   },
 
   goSettings() {
-    wx.switchTab({ url: '/pages/settings/settings' });
+    this.selectMain(2);
   },
 });

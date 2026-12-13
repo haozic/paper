@@ -1,0 +1,79 @@
+<view class="app-root {{themeClass}}">
+  <view class="favorites-header">
+  <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px; --capsule-gap:{{headingRight}}px;">
+    <text class="page-heading-title">收藏</text>
+    <view class="heading-actions fav-more"><view class="heading-action" aria-role="button" aria-label="更多操作" bindtap="more"><view class="more-icon"><view></view><view></view><view></view></view></view></view>
+  </view>
+  <view class="favorites-controls">
+    <view class="fav-tabs">
+      <button class="{{tab === 'articles' ? 'selected' : ''}}" data-tab="articles" bindtap="switchView">文章 {{favorites.length}}</button>
+      <button class="{{tab === 'excerpts' ? 'selected' : ''}}" data-tab="excerpts" bindtap="switchView">笔记 {{noteCount}}</button>
+    </view>
+    <view class="library-search" wx:if="{{tab === 'articles' ? favorites.length : noteCount}}">
+      <image src="/assets/icons/search-gray.png"/><input placeholder="{{tab === 'articles' ? '搜篇名、作者或刊物' : '搜划线、想法或出处'}}" value="{{noteQuery}}" bindinput="searchNotes" confirm-type="search"/>
+    </view>
+  </view></view>
+  <view class="page favorites-page">
+    <block wx:if="{{tab === 'articles'}}">
+    <view class="fav-head" wx:if="{{favorites.length}}">
+      <text class="fav-count">{{noteQuery ? "找到" : "已收藏"}} {{visibleArticles.length}} 篇</text>
+      <view wx:if="{{managing}}" class="fav-manage" bindtap="toggleManage" aria-role="button">完成</view>
+    </view>
+
+    <view class="state" wx:if="{{!favorites.length}}">
+      <text class="state-title">还没有收藏</text>
+      <text>在文章页点「收藏」就能加进来</text>
+    </view>
+
+    <view wx:elif="{{!visibleArticles.length}}" class="state">没有匹配的文章</view>
+    <view class="article-list" wx:else>
+      <view class="swipe-row" wx:for="{{visibleArticles}}" wx:key="url">
+        <button wx:if="{{swipeKey === item.url || dragKey === item.url}}" class="swipe-delete" data-url="{{item.url}}" catchtap="removeFavorite">取消收藏</button>
+        <view data-key="{{item.url}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.url ? shift : (swipeKey === item.url ? -74 : 0)}}px); transition-duration:{{dragKey === item.url ? 0 : 160}}ms;" hover-class="row-pressed" aria-role="button" class="swipe-face result-item {{managing ? 'editing' : ''}}"  data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
+        <view wx:if="{{managing}}" class="fav-remove" data-url="{{item.url}}" catchtap="removeFavorite" aria-label="移除{{item.t}}">移除</view>
+        <text class="result-title">{{item.t}}</text>
+
+        <view class="result-meta">
+          <text>{{item.magName}}</text>
+          <text wx:if="{{item.y}}"> · {{item.y}} 年第 {{item.i}} 期</text>
+          <text wx:if="{{item.a}}"> · {{item.a}}</text>
+          <text wx:if="{{item.count}}" class="notes-link" data-tab="excerpts" data-url="{{item.url}}" catchtap="switchView">{{item.count}} 条笔记</text>
+        </view>
+      </view>
+      </view>
+    </view>
+
+    <view class="fav-ops" wx:if="{{favorites.length && managing}}">
+      <view wx:if="{{managing}}" class="btn btn-ghost btn-sm fav-clear" bindtap="clearFavorites">清空收藏</view>
+    </view>
+    </block>
+    <block wx:else>
+      <button wx:if="{{filterUrl}}" class="fav-manage" data-tab="excerpts" bindtap="switchView">查看全部笔记</button>
+      <view wx:if="{{!noteCount}}" class="state">在正文中选中文字，划线或写想法后就会出现在这里。</view>
+      <view wx:elif="{{!noteFeed.length}}" class="state">没有匹配的笔记</view>
+      <view wx:else class="notebook-list">
+        <view class="swipe-row note-post" wx:for="{{noteFeed}}" wx:key="id">
+          <button wx:if="{{swipeKey === item.id || dragKey === item.id}}" class="swipe-delete" data-id="{{item.id}}" catchtap="removeClip">删除</button>
+          <view class="swipe-face post-body" data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px)">
+            <view class="post-meta">
+              <text class="note-type">{{item.note ? '想法' : '划线'}}</text><text>{{item.dateLabel}}</text>
+              <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="clipMenu" hover-class="more-pressed" aria-label="更多操作，编辑、复制或删除">
+                <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
+              </view>
+            </view>
+            <view wx:if="{{item.note}}" class="note-copy" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu" hover-class="row-pressed" aria-role="button" aria-label="{{item.note}}，查看原文划线">{{item.note}}</view>
+            <view class="post-reference {{item.note ? 'note-citation' : 'line-reference'}}">
+              <view class="quote-row">
+                <view style="{{fontStyle}}" class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">{{item.text}}</view>
+                <view wx:if="{{item.canExpand}}" class="quote-toggle {{expanded === item.id ? 'open' : ''}}" data-id="{{item.id}}" catchtap="expandClip" hover-class="row-pressed" aria-role="button" aria-label="{{expanded === item.id ? '收起引用' : '展开引用'}}"></view>
+              </view>
+              <view class="post-source" data-id="{{item.id}}" bindtap="openClip" hover-class="row-pressed"><text class="post-title">{{item.t}}</text><text class="note-source">{{item.source}}</text></view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view wx:if="{{undo}}" class="undo-bar">已取消 <text bindtap="restore">撤销</text></view>
+  </view>
+  <note-editor font-style="{{fontStyle}}" wx:if="{{editor}}" quote="{{editor.quote}}" initial="{{editor.initial}}" dark="{{themeClass === 'theme-dark'}}" bind:cancel="closeEditor" bind:save="submitThought"/>
+</view>
