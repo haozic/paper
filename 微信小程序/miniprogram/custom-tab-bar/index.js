@@ -17,8 +17,7 @@ Component({
       const pages=getCurrentPages(), page=pages[pages.length-1];
       if (!item) return;
       if (page.selectMain) return page.selectMain(index);
-      getApp().globalData.requestedMainTab = index;
-      wx.switchTab({url:'/pages/index/index',fail() { delete getApp().globalData.requestedMainTab; }});
+      require('../utils/tabbar.js').openMain(index);
     },
   },
 });

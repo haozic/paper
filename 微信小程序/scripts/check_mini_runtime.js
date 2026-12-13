@@ -1209,6 +1209,34 @@ async function main() {
   }
 
   {
+    const routing = require(path.join(MINI, 'utils/tabbar.js'));
+    const original = wx.switchTab;
+    const ready = [];
+    const switches = [];
+    const shell = {prepareMain(index, done) { ready.push({index, done}); }};
+    try {
+      wx.switchTab = options => switches.push(options);
+      routing.mountMain(shell);
+      routing.openMain(0);
+      routing.openMain(2);
+      ready[0].done();
+      eq('切换前等待目标首帧并丢弃过期点击', switches.length, 0);
+      ready[1].done();
+      eq('只有最新标签触发主页面跳转', switches.length, 1);
+      eq('跳转设置时保留目标标签', routing.requestedMain(), 2);
+      routing.unmountMain(shell);
+      routing.openMain(0);
+      eq('首次进入时保留书架目标', routing.requestedMain(), 0);
+      switches[1].fail();
+      eq('跳转失败清除待处理目标', routing.requestedMain(), null);
+    } finally {
+      routing.unmountMain(shell);
+      routing.finishMain();
+      wx.switchTab = original;
+    }
+  }
+
+  {
     const reader = loadPage('pages/article/article.js');
     const original = wx.createSelectorQuery;
     const rows = [{top:30,height:48},{top:78,height:96},{top:174,height:56}];

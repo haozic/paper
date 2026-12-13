@@ -13,7 +13,7 @@ function wideWindow(size) {
 
 Page({
   data: {
-    themeClass: '',
+    themeClass: require('../../utils/theme.js').initialClass(),
     headingTop: 24, headingRight: 108,
     mag: 'qs',
     magName: '求是',
@@ -74,7 +74,7 @@ Page({
       app.globalData.pendingMag = null;
       app.globalData.mag = 'qs';
       this.loadCatalog('qs');
-      wx.switchTab({ url: '/pages/index/index' });
+      tabbar.openMain(0);
       return;
     }
     this.setData({ mag: mag, magName: MAGAZINES[mag].name });
@@ -90,7 +90,7 @@ Page({
     app.globalData.pendingMag = null;
     if (mag && !Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) {
       app.globalData.mag = 'qs';
-      wx.switchTab({ url: '/pages/index/index' });
+      tabbar.openMain(0);
       return;
     }
     if (mag && mag !== this.data.mag) {

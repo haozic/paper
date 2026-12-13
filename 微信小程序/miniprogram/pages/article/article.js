@@ -50,7 +50,8 @@ function withSavedOption(options, value) {
 
 Page({
   data: {
-    themeClass: '',
+    themeClass: require('../../utils/theme.js').initialClass(),
+    paperBackground:PAPER_PRESETS.default.bg,
     navTop: 24,
     mag: 'qs',
     magName: '求是',
@@ -186,6 +187,7 @@ Page({
       theme: s.theme,
       themeClass: dark ? 'theme-dark' : '',
       rootStyle: rootStyle,
+      paperBackground:preset.bg,
       bodyStyle: this.buildBodyStyle(s),
     };
     this.setData(next);
@@ -840,13 +842,18 @@ Page({
   /* ===== 底部操作 ===== */
 
   goHome() {
-    getApp().globalData.requestedMainTab = 0;
-    wx.switchTab({ url: '/pages/index/index' });
+    require('../../utils/tabbar.js').openMain(0);
   },
 
   goBack() {
-    if (getCurrentPages().length > 1) wx.navigateBack();
-    else this.goCatalog();
+    const pages = getCurrentPages();
+    const previous = pages[pages.length - 2];
+    if (!previous) return this.goCatalog();
+    if (previous.prepareMain) {
+      previous.prepareMain(previous.data.mainTab, () => wx.navigateBack());
+    } else {
+      wx.navigateBack();
+    }
   },
 
   scrollToTop() {

@@ -27,6 +27,9 @@ Page({
   },
 
   onLoad() {
+    tabbar.mountMain(this);
+    const target = tabbar.requestedMain();
+    if (target != null) this.prepareMain(target);
     this.covers = covers.getCached();
     const settings = store.getReadingSettings();
     this.setData(Object.assign({ themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics()));
@@ -55,13 +58,11 @@ Page({
 
   onShow() {
     getApp().globalData.coversCleared = false;
-    this.refreshIssues();
-    const requested = getApp().globalData.requestedMainTab;
-    delete getApp().globalData.requestedMainTab;
-    if (requested !== undefined) this.selectMain(requested);
+    tabbar.finishMain();
     tabbar.sync(this,this.data.mainTab,false);
     const panel = this.selectComponent && this.selectComponent(this.data.mainTab === 1 ? '#favorites-panel' : '#settings-panel');
     if (this.data.mainTab && panel) panel.onShow();
+    this.refreshIssues();
     this.loadResume();
     this.loadCovers();
     const app = getApp();
@@ -69,6 +70,21 @@ Page({
       app.globalData.indexUpdated = false;
       this.loadData();
     }
+  },
+
+  onUnload() { tabbar.unmountMain(this); },
+
+  // 在旧页面仍可见时提交目标标签及颜色，等待视图更新再切换微信窗口。
+  prepareMain(index, ready) {
+    const dark = isDark(store.getReadingSettings().theme);
+    const patch = {mainTab:index, themeClass:dark ? 'theme-dark' : ''};
+    if (index === 1) patch.visitedFavorites = true;
+    if (index === 2) patch.visitedSettings = true;
+    const bar = this.getTabBar && this.getTabBar();
+    this.setData(patch, () => {
+      if (bar) bar.setData({selected:index, dark, hidden:false},ready);
+      else if (ready) ready();
+    });
   },
 
   selectMain(index) {

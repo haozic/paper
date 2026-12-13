@@ -23,7 +23,9 @@
     "navigationBarBackgroundColor": "@surface",
     "navigationBarTitleText": "知更助手",
     "navigationBarTextStyle": "@navText",
-    "backgroundColor": "@surface"
+    "backgroundColor": "@surface",
+    "backgroundColorTop": "@surface",
+    "backgroundColorBottom": "@surface"
   },
   "tabBar": {
     "custom": true,

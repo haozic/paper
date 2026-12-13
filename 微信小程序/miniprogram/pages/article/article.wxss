@@ -386,3 +386,5 @@ button.asp-share { display:flex; align-items:center; justify-content:center; mar
 
 .glass-dock .dock-icon { width:24px; height:24px; }
 @media (prefers-reduced-motion:reduce) { .font-spinner { animation:none; } }
+
+.article-root.theme-dark .reading-operation-menu { animation:none; }

@@ -1,4 +1,4 @@
-<page-meta page-style="{{viewedNotes || editor || showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
+<page-meta page-style="background-color:{{themeClass === 'theme-dark' ? '#191c22' : paperBackground}};{{viewedNotes || editor || showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view bindtouchstart="onReaderTouch" bindtap="dismissSelection" class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
   <view class="reading-status-area" style="height:{{navTop}}px;" aria-hidden="true">
   </view>

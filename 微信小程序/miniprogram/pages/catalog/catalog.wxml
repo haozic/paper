@@ -1,3 +1,4 @@
+<page-meta page-style="background-color:{{themeClass === 'theme-dark' ? '#191c22' : '#f3f4f7'}};"/>
 <view class="app-root {{themeClass}}">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px; --capsule-gap:{{headingRight}}px;">
     <text class="page-heading-title">{{magName}}</text>

@@ -21,7 +21,7 @@ function initialClass() {
 function syncWindow(dark, paper) {
   const color = dark ? '#191c22' : paper || '#f3f4f7';
   wx.setBackgroundColor({backgroundColor:color, backgroundColorTop:color, backgroundColorBottom:color});
-  wx.setNavigationBarColor({frontColor:dark ? '#ffffff' : '#000000', backgroundColor:color});
+  wx.setNavigationBarColor({frontColor:dark ? '#ffffff' : '#000000', backgroundColor:color, animation:{duration:0,timingFunc:'linear'}});
 }
 
 // 缓存的 tab 不一定在当前页面栈里，每次显示都重新应用偏好。

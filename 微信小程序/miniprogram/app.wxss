@@ -13,6 +13,10 @@ page {
   -webkit-font-smoothing: antialiased;
 }
 
+@media (prefers-color-scheme:dark) {
+  page { background:#191c22; }
+}
+
 /* 网页 assets/css/site.css 第 119 行的全局 reset：所有元素 border-box。
    小程序默认是 content-box，工具栏按钮、期次卡片、文章条目会比网页高出一截，
    这里对齐网页口径。 */
