@@ -136,6 +136,8 @@ Page({
   },
 
   onShow() {
+    this.readerVisible = true;
+    this.scheduleIssuePrefetch();
     const settings = store.getReadingSettings();
     const dark = isDark(settings.theme);
     if (this.data.theme !== settings.theme || this.data.paper !== settings.paper ||
@@ -213,6 +215,19 @@ Page({
   /**
    * 优先单篇直读，目录和相关阅读在正文之后加载。
    */
+  scheduleIssuePrefetch() {
+    clearTimeout(this.issuePrefetchTimer);
+    const article = this.data.article;
+    if (!this.readerVisible || !article || !article.y || !article.i || !wx.getNetworkType) return;
+    this.issuePrefetchTimer = setTimeout(() => wx.getNetworkType({
+      success: result => {
+        if (result.networkType === 'wifi' && this.readerVisible && this.data.url === article.u) {
+          net.loadIssue(this.data.mag, article.y, article.i, true).catch(() => {});
+        }
+      },
+    }), 2500);
+  },
+
   async loadArticle() {
     const conf = MAGAZINES[this.data.mag];
     if (!conf) {
@@ -264,6 +279,7 @@ Page({
       this.rawBody = body;
       clearTimeout(this.loadingHintTimer);
       this.renderBody(body, article);
+      this.scheduleIssuePrefetch();
       wx.setNavigationBarTitle({ title: '阅读' });
       wx.nextTick(() => this.measure());
 
@@ -839,6 +855,8 @@ Page({
   },
 
   onHide() {
+    this.readerVisible = false;
+    clearTimeout(this.issuePrefetchTimer);
     this.stopEdgeScroll();
     if (this.data.dragging) this.setData({dragging:false});
     this.flushPosition();
@@ -853,6 +871,8 @@ Page({
   },
 
   onUnload() {
+    this.readerVisible = false;
+    clearTimeout(this.issuePrefetchTimer);
     this.stopEdgeScroll();
     clearTimeout(this.resizeTimer);
     clearTimeout(this.reflowTimer);

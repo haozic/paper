@@ -262,10 +262,7 @@ function estimateBodyBytes(mag, issues) {
  * @returns {Promise<object>} {url: 正文}
  */
 async function loadIssueShard(mag, year, issue) {
-  const conf = MAGAZINES[mag];
-  if (!conf) throw new Error('未知刊物');
-  const path = conf.issuesBase + '/' + year + '-' + issue + '.json';
-  const res = await net.getJSON(path, { timeout: 30000 });
+  const res = await net.loadIssue(mag, year, issue);
   return res.data;
 }
 

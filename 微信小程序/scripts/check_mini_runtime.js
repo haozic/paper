@@ -941,6 +941,29 @@ async function main() {
       ok('替换失败保留原数据', !net.record(pathName).data.fresh);
     } finally { failRename = false; wxMock.request = request; }
 
+    const historical = require(path.join(MINI,'data/mini_index.js')).rows.find(row => row[0] === 'qs' && row[1] === 2020);
+    const [source, year, issue, , articleUrl] = historical;
+    let shardRequests = 0;
+    try {
+      wxMock.request = opts => {
+        shardRequests++;
+        opts.success({statusCode:200, header:{ETag:'issue'}, data:JSON.stringify({[articleUrl]:'整期正文'})});
+      };
+      await Promise.all([net.loadIssue(source, year, issue, true), search.loadIssueShard(source, year, issue)]);
+      eq('预读与搜索合并整期请求', shardRequests, 1);
+      appInstance.globalData.online = false;
+      eq('缓存分片离线可搜', (await search.loadIssueShard(source, year, issue))[articleUrl], '整期正文');
+      eq('没有单篇缓存时从整期打开文章', (await net.readArticle(source, articleUrl)).data.body, '整期正文');
+      eq('再次搜索和打开正文均未下载', shardRequests, 1);
+      appInstance.globalData.online = true;
+      net.writeCache('data_reader_qs_12435678.json','{}');
+      quotaFailure = true;
+      await net.loadIssue(source, 2098, 1, true);
+      eq('预读空间不足保留原缓存', net.readCache('data_reader_qs_12435678.json'), '{}');
+      await net.loadIssue(source, 2098, 2, true);
+      eq('空间不足暂停后续预读', shardRequests, 2);
+    } finally { appInstance.globalData.online = true; wxMock.request = request; }
+
     const mag = 'qs', url = 'https://example.org/offline-article';
     const id = require(path.join(MINI,'utils/article-id.js')).articleId(url);
     const file = 'data/reader/qs/' + id + '.json';

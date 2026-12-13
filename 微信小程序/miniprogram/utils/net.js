@@ -11,7 +11,7 @@
  *   4. 断网时回落本地副本，并标记 stale，让界面提示「当前数据为离线缓存」。
  */
 
-const { DATA_HOST } = require('./config.js');
+const { DATA_HOST, MAGAZINES } = require('./config.js');
 const store = require('./store.js');
 
 const fs = wx.getFileSystemManager();
@@ -78,7 +78,7 @@ function evictionCandidates(exclude) {
     .sort((a,b) => a.lastRead - b.lastRead);
 }
 
-function writeCache(key, text) {
+function writeCache(key, text, allowEviction) {
   const file = cacheFile(key);
   const temp = file + '.tmp';
   let candidates;
@@ -91,6 +91,7 @@ function writeCache(key, text) {
         return true;
       } catch (err) {
         if (!/quota|space|storage limit|size limit|ENOSPC|exceed.*limit/i.test(String(err.errMsg || err.message))) throw err;
+        if (allowEviction === false) throw err;
         if (!candidates) candidates = evictionCandidates(key + '.json');
         const oldest = candidates.shift();
         if (!oldest) throw err;
@@ -135,6 +136,9 @@ function cacheAge(key) {
  * 清空全部缓存。
  */
 function clearCache() {
+  cacheGeneration++;
+  pendingIssues.clear();
+  pausePrefetch = false;
   recent.clear();
   try {
     const files = fs.readdirSync(CACHE_DIR);
@@ -214,6 +218,7 @@ function getJSON(path, opts) {
 }
 
 async function loadJSON(path, opts) {
+  const generation = cacheGeneration;
   const o = opts || {};
   const key = cacheKey(path);
   const previous = recent.get(path);
@@ -246,9 +251,9 @@ async function loadJSON(path, opts) {
 
   // 304：服务端说没变，用本地副本
   if (res.notModified && cached) {
-    writeCache(key, JSON.stringify({cacheFormat:1,data:cached,etag:res.etag || etag,checkedAt:Date.now()}));
-    remember(path, cached, Date.now());
-    return { data: cached, fromCache: true, stale: false, etag: res.etag || etag };
+    const persisted = generation === cacheGeneration && writeCache(key, JSON.stringify({cacheFormat:1,data:cached,etag:res.etag || etag,checkedAt:Date.now()}), o.allowEviction);
+    if (persisted) remember(path, cached, Date.now());
+    return { data: cached, fromCache: true, stale: false, persisted, etag: res.etag || etag };
   }
 
   const text = res.text;
@@ -262,10 +267,10 @@ async function loadJSON(path, opts) {
     throw new Error('数据格式异常');
   }
   if (o.validate && !o.validate(data)) throw new Error("文章数据异常");
-  const persisted = writeCache(key, JSON.stringify({cacheFormat:1,data,etag:res.etag,checkedAt:Date.now()}));
+  const persisted = generation === cacheGeneration && writeCache(key, JSON.stringify({cacheFormat:1,data,etag:res.etag,checkedAt:Date.now()}), o.allowEviction);
   if (persisted) remember(path, data, Date.now());
   else recent.delete(path);
-  return { data: data, fromCache: false, stale: false, etag: res.etag };
+  return { data: data, fromCache: false, stale: false, persisted, etag: res.etag };
 }
 
 /**
@@ -286,6 +291,69 @@ async function isRemoteNewer(path) {
   } catch (e) {
     return false;
   }
+}
+
+const pendingIssues = new Map();
+let cacheGeneration = 0;
+let pausePrefetch = false;
+const issueMaxAge = 7 * 86400000;
+
+function issuePath(mag, year, issue) {
+  return MAGAZINES[mag].issuesBase + '/' + year + '-' + issue + '.json';
+}
+
+function cachedIssueNames() {
+  try { return new Set(fs.readdirSync(CACHE_DIR)); }
+  catch (err) { return new Set(); }
+}
+
+function hasIssue(names, mag, year, issue) {
+  return names.has(cacheKey(issuePath(mag, year, issue)) + '.json');
+}
+
+function loadIssue(mag, year, issue, prefetch) {
+  const path = issuePath(mag, year, issue);
+  if (prefetch && (pausePrefetch || offline())) return Promise.resolve(null);
+  const saved = recent.get(path) || record(path);
+  const valid = data => data && typeof data === 'object' && !Array.isArray(data) &&
+    Object.values(data).every(body => typeof body === 'string');
+  const revision = require('./issue-state.js').revision(path);
+  const cached = saved && valid(saved.data);
+  const stale = cached && (saved.checkedAt < (revision && revision.changedAt || 0) ||
+    Date.now() - saved.checkedAt >= issueMaxAge);
+  if (!cached || (stale && !offline())) {
+    if (!pendingIssues.has(path)) {
+      const generation = cacheGeneration;
+      const pending = getJSON(path, {timeout:30000, validate:valid, allowEviction:!prefetch})
+        .then(result => {
+          if (prefetch && generation === cacheGeneration && result.persisted === false) pausePrefetch = true;
+          return result;
+        }).finally(() => {
+          if (pendingIssues.get(path) === pending) pendingIssues.delete(path);
+        });
+      pendingIssues.set(path, pending);
+    }
+    if (!cached) return pendingIssues.get(path);
+    pendingIssues.get(path).catch(() => {});
+  }
+  return Promise.resolve({data:saved.data, fromCache:true, stale:!!stale});
+}
+
+function articleFromIssue(mag, url) {
+  const names = cachedIssueNames();
+  const conf = MAGAZINES[mag];
+  if (!conf || !Array.from(names).some(name => name.startsWith(cacheKey(conf.issuesBase + '/')))) return null;
+  const meta = (recent.get(conf.metaUrl) || {}).data || cachedCatalog(conf.metaUrl);
+  let article = meta && meta.find(item => item.u === url);
+  if (!article) {
+    const row = require('../data/mini_index.js').rows.find(row => row[0] === mag && row[4] === url);
+    if (row) article = {y:row[1], i:row[2], t:row[3], u:url, h:true};
+  }
+  if (!article || !hasIssue(names, mag, article.y, article.i)) return null;
+  return loadIssue(mag, article.y, article.i).then(result => {
+    const body = result.data[url];
+    return typeof body === 'string' ? {data:{article, body}, fromCache:true, stale:result.stale} : null;
+  });
 }
 
 const openingArticles = new Map();
@@ -317,6 +385,8 @@ async function packageOrRemoteArticle(mag, url, path) {
     if (stale && !offline()) refresh().catch(() => {});
     return {data:saved.data, fromCache:true, stale:offline()};
   }
+  const fromIssue = await Promise.resolve(articleFromIssue(mag, url)).catch(() => null);
+  if (fromIssue) return fromIssue;
   const latest = require('../data/mini_catalog.js').mags.find(item => item.key === mag);
   const article = latest && latest.latestArticles.find(item => item.u === url);
   const packs = require('./packs.js');
@@ -338,6 +408,7 @@ function cachedCatalog(path) {
 }
 
 module.exports = {
+  loadIssue, cachedIssueNames, hasIssue, offline,
   record,
   cachedCatalog,
   readArticle,

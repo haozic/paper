@@ -34,6 +34,10 @@ Page({
 
   onShow() { syncPage(this,store.getReadingSettings().theme); },
 
+  onNetworkChange() {
+    if (this.bodyIssues && this.bodyIssues.length) this.updateBodyAction();
+  },
+
   onResize() { this.setData(nav.metrics()); },
 
   onLoad(query) {
@@ -182,8 +186,16 @@ Page({
    */
   async loadMeta(conf) {
     if (this.meta && this.metaMag === conf.metaUrl) return this.meta;
-    const res = await net.getJSON(conf.metaUrl, { timeout: 30000 });
-    return res.data || [];
+    try {
+      const res = await net.getJSON(conf.metaUrl, {timeout:30000, maxAgeMs:300000});
+      return res.data || [];
+    } catch (err) {
+      if (!err.network) throw err;
+      const snapshot = search.loadSnapshot();
+      if (!snapshot) throw err;
+      return snapshot.rows.filter(row => row[0] === conf.key)
+        .map(row => ({y:row[1], i:row[2], t:row[3], u:row[4], h:true}));
+    }
   },
 
   /**
@@ -258,6 +270,7 @@ Page({
    *   ④ 本刊正文已全部搜索完毕
    */
   updateBodyAction() {
+    this.setData({offlineSearch:net.offline()});
     if (this.data.bodyRunning) {
       this.setData({
         bodyAction: '',
@@ -268,7 +281,7 @@ Page({
     const total = this.bodyIssues.length;
     const cursor = Math.min(this.bodyCursor, total);
     if (cursor >= total && this.failedIssues.size) {
-      this.setData({ bodyAction: '', bodyHint: '已搜 ' + this.data.bodyDone + '/' + total + ' 期' });
+      this.setData({ bodyAction: '', bodyHint: (net.offline() ? '离线搜索完成，已搜 ' : '已搜 ') + this.data.bodyDone + '/' + total + ' 期' });
       return;
     }
     if (cursor >= total) {
@@ -277,11 +290,19 @@ Page({
     }
     const rest = this.bodyIssues.slice(cursor);
     const win = search.pickBodyWindow(rest, BODY_YEAR_SPAN);
-    const bytes = search.estimateBodyBytes(this.data.scope, win);
+    const names = net.cachedIssueNames();
+    const missing = win.filter(it => !net.hasIssue(names, this.data.scope, it.y, it.i));
+    const bytes = missing.length ? search.estimateBodyBytes(this.data.scope, missing) : 0;
+    if (net.offline()) {
+      const count = rest.filter(it => net.hasIssue(names, this.data.scope, it.y, it.i)).length;
+      this.setData({bodyAction:count ? '搜索本机已保存的正文' : '',
+        bodyHint:'当前离线 · 剩余 ' + rest.length + ' 期中，本机可搜 ' + count + ' 期'});
+      return;
+    }
     if (cursor === 0) {
       this.setData({
         bodyAction: '开始搜正文（近 ' + BODY_YEAR_SPAN + ' 年 ' + win.length + ' 期 · 约 ' + formatBytes(bytes) + '）',
-        bodyHint: '正文搜索会下载该刊正文分片，流量较大；选「标题」可跳过。',
+        bodyHint: '已保存的期次直接在本机搜索，仅下载缺少的正文。',
       });
     } else {
       this.setData({
@@ -305,12 +326,22 @@ Page({
       this.updateBodyAction();
       return;
     }
-    const win = retry ? rest : search.pickBodyWindow(rest, BODY_YEAR_SPAN);
+    const localOnly = net.offline();
+    const names = localOnly && net.cachedIssueNames();
+    const win = localOnly ? rest.filter(it => net.hasIssue(names, this.data.scope, it.y, it.i))
+      : retry ? rest : search.pickBodyWindow(rest, BODY_YEAR_SPAN);
+    if (localOnly && !retry) {
+      for (const it of rest) {
+        if (!net.hasIssue(names, this.data.scope, it.y, it.i)) this.failedIssues.set(it.y + '-' + it.i, it);
+      }
+      this.bodyCursor = total;
+      this.setData({failedCount:this.failedIssues.size});
+    }
     this.token++;
     const token = this.token;
     this.setData({ bodyRunning: true, bodyTotal: total, bodyDone: Object.keys(this.shards).length });
     this.updateBodyAction();
-    await this.runBodySearch(token, win, retry);
+    await this.runBodySearch(token, win, retry || localOnly);
   },
 
   /**
