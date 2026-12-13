@@ -64,7 +64,19 @@ Page({
     wx.pageScrollTo({scrollTop:0,duration:220});
   },
 
+  prepareCatalog(mag, ready) {
+    const themeClass = isDark(store.getReadingSettings().theme) ? 'theme-dark' : '';
+    if (this.data.mag !== mag) {
+      this.edition = null;
+      this.setData({mag,magName:MAGAZINES[mag].name,themeClass,error:''});
+      this.loadCatalog(mag);
+    }
+    // 排在目录首屏数据之后，提交完视图再切换窗口。
+    this.setData({themeClass},ready);
+  },
+
   onLoad(query) {
+    tabbar.mountCatalog(this);
     this.edition = query && /^\d{6}$/.test(query.edition) ? Number(query.edition) : null;
     const settings = store.getReadingSettings();
     this.setData(Object.assign({ wide:wideWindow(),themeClass: isDark(settings.theme) ? 'theme-dark' : '' }, nav.metrics(16)));
@@ -98,8 +110,6 @@ Page({
       this.setData({
         mag: mag,
         magName: MAGAZINES[mag].name,
-        years: [],
-        loading: true,
         error: '',
       });
       wx.setNavigationBarTitle({ title: MAGAZINES[mag].name });
@@ -218,6 +228,7 @@ Page({
   },
 
   onUnload() {
+    tabbar.unmountCatalog(this);
     this.closed = true;
     clearTimeout(this.loadingTimer);
     this.catalogRequest++;

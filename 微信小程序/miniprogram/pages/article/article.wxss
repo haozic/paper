@@ -108,10 +108,10 @@
 
 /* 返回顶部：网页 .article-page .back-to-top（手机端 40×40，贴着 dock 上方） */
 .back-to-top {
-  position: fixed; z-index: 60; right: 12px;
-  bottom: calc(var(--dock-bottom) + 64px + 10px);
+  position: fixed; z-index: 60; right:max(16px,calc((100% - 396px) / 2));
+  bottom:calc(var(--dock-bottom) + 70px);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: 40px; height: 40px;
+  width:44px; height:44px;
   border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass);
   box-shadow: 0 4px 16px rgba(26, 35, 55, .08), inset 0 1px 0 var(--glass-border);
   -webkit-backdrop-filter: saturate(165%) blur(16px); backdrop-filter: saturate(165%) blur(16px);
@@ -184,13 +184,14 @@
 /* 六项设置分成三行，打开即可全部操作。 */
 .ap-settings-panel { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 9px; }
 .asp-title { display:flex; align-items:center; justify-content:space-between; min-height:30px; grid-column: 1 / -1; margin: 0 38px 1px 0; color: var(--paper-text); font-size: 17px; font-weight: 650; line-height: 1.5; }
-.asp-close-btn {
-  position:absolute; top:-7px; right:-7px; width:44px; height:44px;
+.settings-close { position:absolute; top:-7px; right:-7px; }
+.sheet-close {
+  flex:none; width:44px; height:44px;
   display: flex; align-items: center; justify-content: center;
 }
-.asp-close-btn::before { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--glass); box-shadow:var(--shadow); }
-.asp-close-btn image { position:relative; width: 15px; height: 15px; }
-.asp-close-btn:active::before { background: var(--bg-2); }
+.sheet-close::before { content:""; position:absolute; inset:7px; border-radius:50%; background:var(--glass); box-shadow:var(--shadow); }
+.sheet-close image { position:relative; width: 15px; height: 15px; }
+.sheet-close:active::before { background: var(--bg-2); }
 .asp-section { min-width: 0; }
 .asp-label { display: block; margin: 0 0 5px 2px; color: var(--paper-text-2); font-size: 12px; font-weight: 550; line-height: 1.4; }
 .asp-btn-group {
@@ -252,10 +253,10 @@
 .article-root.theme-dark .asp-action,
 .article-root.theme-dark .dock-item:active,
 .article-root.theme-dark .reading-issue-item:active,
-.article-root.theme-dark .asp-close-btn:active::before { background: var(--bg-2); }
+.article-root.theme-dark .sheet-close:active::before { background: var(--bg-2); }
 .article-root.theme-dark .dock-icon,
 .article-root.theme-dark .asp-action image,
-.article-root.theme-dark .asp-close-btn image,
+.article-root.theme-dark .sheet-close image,
 .article-root.theme-dark .back-to-top image { filter: brightness(1.65); }
 
 .paper-swatch { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(40,36,30,.24); margin-right: 2px; }
@@ -263,7 +264,7 @@
 .reading-paragraph.flash { background: rgba(185,148,82,.22); }
 .reading-paragraph { position:relative; }
 .back-to-top { border-radius:50%; }
-.back-to-top::before { content:""; position:absolute; inset:-3px; border-radius:50%; background:conic-gradient(var(--primary) var(--sweep), var(--glass-border) 0); -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); pointer-events:none; }
+.back-to-top::before { content:""; position:absolute; inset:1px; border-radius:50%; background:conic-gradient(var(--paper-text-2) var(--sweep), var(--glass-border) 0); -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); pointer-events:none; }
 .selectable-line { white-space:pre-wrap; text-align:justify; }
 
 .selection-target { position:absolute; inset:0; }
@@ -350,7 +351,7 @@
   .reading-issue-menu,.reading-operation-menu { width:min(460px,calc(100vw - 28px)); }
   .asp-btn,.asp-label { font-size:13px; }
   .reading-issue-item { font-size:16px; }
-  .back-to-top { right:max(12px,calc(50% - 460px)); }
+  .back-to-top { bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px); }
   .mark-sheet { max-width:660px; margin:auto; }
 }
 @media (max-height:540px) {
@@ -387,7 +388,7 @@
 .article-root.theme-dark .reading-operation-menu { animation:none; }
 
 .panel-controls { display:flex; gap:6px; align-items:center; margin-bottom:8px; }
-.panel-close { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
+.panel-controls .sheet-close { position:relative; }
 .reading-issue-menu .mark-scroll { height:min(44vh,390px); }
 .reading-issue-menu .mark-scroll.single { height:auto; max-height:min(44vh,390px); }
 .reading-issue-menu .mark-entry { margin:3px 2px 8px; }

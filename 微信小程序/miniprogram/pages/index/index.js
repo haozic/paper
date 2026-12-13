@@ -205,7 +205,7 @@ Page({
     app.globalData.mag = mag;
     // tabBar 页之间不能带参数，用全局态把刊物交给目录页
     app.globalData.pendingMag = mag;
-    wx.switchTab({ url: '/pages/catalog/catalog' });
+    tabbar.openCatalog(mag);
   },
 
   openResume() {

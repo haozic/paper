@@ -1226,6 +1226,24 @@ async function main() {
   }
 
   {
+    const tabs = require(path.join(MINI,'utils/tabbar.js'));
+    const callbacks = [];
+    const catalog = {prepareCatalog(mag,ready){callbacks.push({mag,ready});}};
+    const original = wx.switchTab;
+    const routes = [];
+    try {
+      wx.switchTab = options => routes.push(options.url);
+      tabs.mountCatalog(catalog);
+      tabs.openCatalog('qs');
+      tabs.openCatalog('hqwg');
+      callbacks[0].ready();
+      eq('旧刊物准备完成不能抢先跳转',routes.length,0);
+      callbacks[1].ready();
+      eq('目标刊物首屏准备好才显示目录',routes[0],'/pages/catalog/catalog');
+    } finally { tabs.unmountCatalog(catalog); wx.switchTab=original; }
+  }
+
+  {
     const routing = require(path.join(MINI, 'utils/tabbar.js'));
     const original = wx.switchTab;
     const ready = [];

@@ -62,7 +62,7 @@
     <view class="safe-bottom"></view>
   </block>
 
-  <view class="back-to-top" wx:if="{{showBackTop && !selection && !(hitCount > 1)}}" bindtap="scrollToTop" style="--sweep:{{progress * 3.6}}deg" aria-label="返回顶部，已读{{progress}}%">
+  <view class="back-to-top" aria-role="button" wx:if="{{showBackTop && !selection && !showSettings && !showToc && !editor && !(hitCount > 1)}}" bindtap="scrollToTop" style="--sweep:{{progress * 3.6}}deg" aria-label="返回顶部，已读{{progress}}%">
     <image src="/assets/icons/up-gray.png" mode="aspectFit"></image>
 
   </view>
@@ -106,7 +106,7 @@
           <view aria-role="button" class="reader-segment {{panelTab === 'issue' ? 'selected' : ''}}" data-tab="issue" bindtap="switchPanelTab">本期目录</view>
           <view aria-role="button" class="reader-segment {{panelTab === 'notes' ? 'selected' : ''}}" data-tab="notes" bindtap="switchPanelTab">本篇笔记{{viewedNotes.length ? ' ' + viewedNotes.length : ''}}</view>
         </view>
-        <view class="panel-close" aria-role="button" aria-label="关闭" bindtap="closeSheets"><image class="dock-icon" src="/assets/icons/close-gray.png"/></view>
+        <view class="sheet-close" aria-role="button" aria-label="关闭" bindtap="closeSheets"><image src="/assets/icons/close-gray.png" mode="aspectFit"/></view>
       </view>
       <block wx:if="{{panelTab === 'issue'}}">
       <view class="reading-issue-heading">
@@ -142,7 +142,7 @@
     <!-- 阅读设置：从工具栏上方向上弹出 -->
     <view class="reading-operation-menu" wx:if="{{showSettings}}">
       <view class="ap-settings-panel">
-        <view class="asp-close-btn" aria-role="button" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
+        <view class="sheet-close settings-close" aria-role="button" bindtap="closeSheets" aria-label="关闭"><image src="/assets/icons/close-gray.png" mode="aspectFit"></image></view>
         <view class="asp-title">
           <view class="font-back" wx:if="{{showFonts}}" bindtap="toggleFonts" aria-role="button"><image class="dock-icon" src="/assets/icons/back-gray.png" mode="aspectFit"/>阅读设置</view>
           <text wx:else>阅读设置</text>
