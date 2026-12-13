@@ -1,0 +1,1 @@
+<scroll-view style="height:100vh" scroll-y scroll-top="{{scrollTop}}" bindscroll="recordScroll" refresher-enabled refresher-triggered="{{refreshing}}" refresher-background="{{night ? '#191c22' : '#f3f4f7'}}" bindrefresherrefresh="refreshList"><include src="content.wxml"/></scroll-view>

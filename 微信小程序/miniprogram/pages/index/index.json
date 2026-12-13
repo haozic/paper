@@ -3,6 +3,7 @@
   "enablePullDownRefresh": false,
   "backgroundTextStyle": "light",
   "usingComponents": {
+    "catalog-panel": "../catalog/panel",
     "favorites-panel": "../favorites/panel",
     "settings-panel": "../settings/panel"
   }

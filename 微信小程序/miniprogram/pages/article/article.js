@@ -887,7 +887,8 @@ Page({
   goCatalog() {
     const pages = getCurrentPages();
     const previous = pages[pages.length - 2];
-    if (previous && previous.route === 'pages/catalog/catalog' && previous.data.mag === this.data.mag) {
+    if (previous && ((previous.route === 'pages/catalog/catalog' && previous.data.mag === this.data.mag) ||
+        (previous.data.mainTab === 3 && previous.data.catalogMag === this.data.mag))) {
       wx.navigateBack();
       return;
     }

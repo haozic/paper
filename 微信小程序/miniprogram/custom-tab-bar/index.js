@@ -10,7 +10,7 @@ Component({
     ],
   },
   methods: {
-    search(){const pages=getCurrentPages(),page=pages[pages.length-1];wx.navigateTo({url:'/pages/search/search'+(page.route==='pages/catalog/catalog'?'?mag='+page.data.mag:'')});},
+    search(){const pages=getCurrentPages(),page=pages[pages.length-1];wx.navigateTo({url:'/pages/search/search'+(page.data.mainTab===3?'?mag='+page.data.catalogMag:page.route==='pages/catalog/catalog'?'?mag='+page.data.mag:'')});},
     onSelect(e) {
       const index = Number(e.currentTarget.dataset.index);
       const item = this.data.items[index];

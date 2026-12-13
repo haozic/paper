@@ -317,7 +317,7 @@ async function main() {
   /* ---------- 4. 目录页 ---------- */
   console.log('\n[D] 目录页');
   {
-    const catalogMarkup = fs.readFileSync(path.join(MINI, 'pages/catalog/catalog.wxml'), 'utf8');
+    const catalogMarkup = fs.readFileSync(path.join(MINI, 'pages/catalog/content.wxml'), 'utf8');
     ok('D0 目录文章绑定真实来源 URL', catalogMarkup.includes('data-url="{{art.u}}"'));
     const page = loadPage('pages/catalog/catalog.js');
     const loadingCatalog = page.loadCatalog('qs');
@@ -1226,21 +1226,19 @@ async function main() {
   }
 
   {
-    const tabs = require(path.join(MINI,'utils/tabbar.js'));
-    const callbacks = [];
-    const catalog = {prepareCatalog(mag,ready){callbacks.push({mag,ready});}};
+    const shell = loadPage('pages/index/index.js');
     const original = wx.switchTab;
-    const routes = [];
+    let navigations = 0;
+    wx.switchTab = () => navigations++;
     try {
-      wx.switchTab = options => routes.push(options.url);
-      tabs.mountCatalog(catalog);
-      tabs.openCatalog('qs');
-      tabs.openCatalog('hqwg');
-      callbacks[0].ready();
-      eq('旧刊物准备完成不能抢先跳转',routes.length,0);
-      callbacks[1].ready();
-      eq('目标刊物首屏准备好才显示目录',routes[0],'/pages/catalog/catalog');
-    } finally { tabs.unmountCatalog(catalog); wx.switchTab=original; }
+      shell.openMagazine({currentTarget:{dataset:{mag:'qs'}}});
+      shell.selectMain(2);
+      shell.selectMain(1);
+      shell.selectMain(0);
+      shell.openMagazine({currentTarget:{dataset:{mag:'hqwg'}}});
+      eq('书架目录设置收藏往返共用页面',navigations,0);
+      eq('切换刊物后目录与分享指向当前刊',shell.onShareAppMessage().path,'/pages/catalog/catalog?mag=hqwg');
+    } finally { wx.switchTab=original; }
   }
 
   {

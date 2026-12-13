@@ -11,7 +11,13 @@ const reminders = require('../../utils/reminders.js');
 const CATALOG_SNAPSHOT = require('../../data/mini_catalog.js');
 
 Page({
-  onShareAppMessage: require('../../utils/share.js').homeCard,
+  onShareAppMessage() {
+    const mag = this.data.catalogMag;
+    if (this.data.mainTab === 3 && MAGAZINES[mag]) return {
+      title:MAGAZINES[mag].fullName+' · 知更助手',path:'/pages/catalog/catalog?mag='+mag,imageUrl:'/assets/share/'+mag+'.jpg',
+    };
+    return require('../../utils/share.js').homeCard();
+  },
 
   data: {
     themeClass:require('../../utils/theme.js').initialClass(),
@@ -59,9 +65,9 @@ Page({
   onShow() {
     getApp().globalData.coversCleared = false;
     tabbar.finishMain();
-    tabbar.sync(this,this.data.mainTab,false);
+    tabbar.sync(this,this.data.mainTab === 3 ? -1 : this.data.mainTab,false);
     const panel = this.selectComponent && this.selectComponent(this.data.mainTab === 1 ? '#favorites-panel' : '#settings-panel');
-    if (this.data.mainTab && panel) panel.onShow();
+    if ((this.data.mainTab === 1 || this.data.mainTab === 2) && panel) panel.onShow();
     this.refreshIssues();
     this.loadResume();
     this.loadCovers();
@@ -82,7 +88,7 @@ Page({
     if (index === 2) patch.visitedSettings = true;
     const bar = this.getTabBar && this.getTabBar();
     this.setData(patch, () => {
-      if (bar) bar.setData({selected:index, dark, hidden:false},ready);
+      if (bar) bar.setData({selected:index === 3 ? -1 : index, dark, hidden:false},ready);
       else if (ready) ready();
     });
   },
@@ -201,11 +207,11 @@ Page({
 
   openMagazine(e) {
     const mag = e.currentTarget.dataset.mag;
-    const app = getApp();
-    app.globalData.mag = mag;
-    // tabBar 页之间不能带参数，用全局态把刊物交给目录页
-    app.globalData.pendingMag = mag;
-    tabbar.openCatalog(mag);
+    if (!MAGAZINES[mag]) return;
+    getApp().globalData.mag = mag;
+    this.setData({catalogMag:mag,mainTab:3});
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) bar.setData({selected:-1});
   },
 
   openResume() {

@@ -38,4 +38,5 @@
 <scroll-view class="main-pane" wx:if="{{visitedSettings}}" hidden="{{mainTab !== 2}}" scroll-y>
   <settings-panel id="settings-panel" active="{{mainTab === 2}}" night="{{themeClass === 'theme-dark'}}"/>
 </scroll-view>
+<view wx:if="{{catalogMag}}" hidden="{{mainTab !== 3}}" class="main-pane"><catalog-panel journal="{{catalogMag}}" night="{{themeClass === 'theme-dark'}}"/></view>
 </view>
