@@ -1016,7 +1016,9 @@ async function main() {
     const article = require(path.join(MINI, 'packs', mag, 'snapshot.js')).meta[0];
     reader.setData({mag, article, url:article.u});
     const share = reader.onShareAppMessage();
-    eq(mag + ' 分享卡片使用文章全名', share.title, article.t);
+    eq(mag + ' 分享标题附上正文期次', share.title, article.t + '（' + require(path.join(MINI,'utils/format.js')).issueLabel(article.y,article.i) + '）');
+    reader.setData({article:{t:article.t}});
+    eq(mag + ' 缺期次时仅分享篇名', reader.onShareAppMessage().title, article.t);
     ok(mag + ' 分享卡片使用随包书法图', share.imageUrl === '/assets/share/' + mag + '.jpg' && fs.existsSync(path.join(MINI, share.imageUrl)));
     eq(mag + ' 分享直达原文', share.path, '/pages/article/article?mag=' + mag + '&url=' + encodeURIComponent(article.u));
   }

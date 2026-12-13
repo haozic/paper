@@ -1087,7 +1087,7 @@ Page({
       return require('../../utils/share.js').homeCard();
     }
     return {
-      title: article.t,
+      title: article.y && article.i ? article.t + '（' + issueLabel(article.y, article.i) + '）' : article.t,
       imageUrl: '/assets/share/' + this.data.mag + '.jpg',
       path: '/pages/article/article?mag=' + this.data.mag + '&url=' + encodeURIComponent(this.data.url),
     };
