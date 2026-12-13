@@ -1,9 +1,5 @@
 /* 收藏与想法：共用玻璃分组、系统分段控件及触摸尺寸。 */
 .favorites-page { padding: 8px 16px calc(92px + env(safe-area-inset-bottom)); }
-.fav-tabs { display:flex; gap:2px; margin:0 0 10px; padding:2px; border-radius:13px; background:var(--bg-2); box-shadow:inset 0 0 0 1px var(--glass-border); }
-.fav-tabs button { flex:1; width:auto; margin:0; padding:10px 0; font-size:14px; line-height:20px; font-weight:500; border-radius:11px; background:transparent; color:var(--text-2); }
-.fav-tabs .selected { background:var(--glass); color:var(--text); font-weight:600; box-shadow:0 2px 7px rgba(20,30,50,.08),inset 0 0 0 1px var(--glass-border); }
-.fav-tabs button::after { border:0; }
 .library-search { display:flex; align-items:center; gap:10px; padding:0 12px; margin-bottom:0; border-radius:12px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--glass-border); }
 .library-search image { flex:none; width:18px; height:18px; opacity:.7; }
 .library-search input { flex:1; min-width:0; height:44px; color:var(--text); font-size:14px; }
@@ -26,7 +22,7 @@
 .undo-bar { position:fixed; z-index:12; bottom:calc(84px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:center; white-space:nowrap; padding:3px 10px 3px 20px; border-radius:24px; background:var(--glass); color:var(--text); box-shadow:var(--glass-shadow),inset 0 0 0 1px var(--glass-border); font-size:14px; }
 .undo-bar text { padding:12px; color:var(--primary); }
 @supports (backdrop-filter:blur(16px)) {
-  .fav-tabs,.library-search,.article-list,.undo-bar { backdrop-filter:blur(20px) saturate(135%); -webkit-backdrop-filter:blur(20px) saturate(135%); }
+  .undo-bar { backdrop-filter:blur(20px) saturate(135%); -webkit-backdrop-filter:blur(20px) saturate(135%); }
   .article-list .swipe-face { background:var(--glass); }
 }
 
@@ -53,8 +49,12 @@
 
 @media (min-width:680px) {
   .favorites-controls,.favorites-page { max-width:896px; margin:0 auto; padding-left:28px; padding-right:28px; }
-  .fav-tabs button,.library-search input { font-size:16px; }
+  .library-search input { font-size:16px; }
   .favorites-controls { display:flex; gap:16px; align-items:center; padding-top:16px; }
   .fav-tabs { flex:1; margin:0; }
   .library-search { flex:1; min-width:0; }
 }
+
+.fav-tabs { margin-bottom:10px; }
+@media (min-width:680px) { .fav-tabs { margin-bottom:0; } }
+.theme-dark .library-search,.theme-dark .article-list,.theme-dark .article-list .swipe-face { background:var(--card); }

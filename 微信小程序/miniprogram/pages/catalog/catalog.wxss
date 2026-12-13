@@ -46,13 +46,13 @@
 .ir-body { padding: 2px 0 22px; }
 
 /* 网页 .sec-group / .sg-title */
-.sec-group { margin: 12px 0; padding: 0 4px; }
-.sg-title { margin: 10px 9px 5px; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 1.6; }
+.sec-group { margin: 12px 0; padding:0; }
+.sg-title { margin:10px 2px 5px; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 1.6; }
 
 /* 网页 .art-item：标题与作者同段，中间一个全角分隔号 */
 .art-item {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  width: 100%; min-height: 48px; padding: 10px 11px; border-radius: 12px;
+  width: 100%; min-height: 48px; padding:10px 2px; border-radius: 12px;
   color: var(--text); font-size: 15px; line-height: 1.55; text-align: left;
 }
 .art-item:active { background: var(--bg-2); }
@@ -83,7 +83,7 @@
   .ir-title { font-size:18px; }
   .cat-summary,.yb-info,.ir-count,.art-meta { font-size:14px; }
   .sg-title { font-size:15px; margin-top:20px; }
-  .art-item { flex-direction:row; align-items:baseline; justify-content:space-between; gap:20px; padding:13px 12px; }
+  .art-item { flex-direction:row; align-items:baseline; justify-content:space-between; gap:20px; padding:13px 2px; }
   .art-title { flex:1; min-width:0; font-size:17px; }
   .art-meta { max-width:32%; text-align:right; }
   .yb-header,.ir-header,.art-item { cursor:pointer; }

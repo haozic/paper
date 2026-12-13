@@ -6,7 +6,7 @@
 .home-resume {
   display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px;
   margin: 0 auto 30px; padding: 11px 15px;
-  border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass);
+  border: 1px solid var(--glass-border); border-radius: 16px; background: var(--card);
 }
 .home-resume-label { flex: none; color: var(--primary); font-size: 12px; font-weight: 650; }
 .home-resume-title { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -70,3 +70,5 @@
 .main-shell,.main-pane { height:100vh; }
 .main-shell { overflow:hidden; }
 .main-pane[hidden] { display:none; }
+
+.shelf-pressed { opacity:.84; }

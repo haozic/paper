@@ -31,3 +31,5 @@
 .theme-dark .settings-symbol,.theme-dark .settings-chevron { filter:brightness(1.9); }
 
 .preferences.preferences-root { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+
+.theme-dark .group { background:var(--card); backdrop-filter:none; -webkit-backdrop-filter:none; }

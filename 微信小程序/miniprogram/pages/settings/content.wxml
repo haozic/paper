@@ -11,14 +11,14 @@
           <image class="settings-symbol" src="/assets/icons/protect-gray.png" />备份与恢复
           <text class="value {{remind?'attention':''}}">{{remind ? '建议备份' : last ? '已导出' : '未备份'}}</text><image class="settings-chevron" src="/assets/icons/back-gray.png"/>
         </button>
-        <button class="row" bindtap="exportNotes"><image class="settings-symbol" src="/assets/icons/share-gray.png" />导出读书笔记<image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
+        <button class="row" bindtap="exportNotes"><image class="settings-symbol" src="/assets/icons/share-gray.png" />导出读书笔记</button>
         <button class="row" bindtap="open" data-mode="storage"><image class="settings-symbol" src="/assets/icons/disk-gray.png" />存储空间<text class="value">{{cache.total}} 缓存</text><image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
       </view>
       <view class="hint">笔记、收藏和阅读记录仅保存在本机。换机或删除小程序前，请先导出完整备份。</view>
       <view class="section-name">通用</view>
       <view class="group">
         <button class="row" bindtap="open" data-mode="reminders"><image class="settings-symbol" src="/assets/icons/bell-gray.png" />新刊提醒<text class="value">{{enabledCount ? enabledCount + ' 本刊物' : '已关闭'}}</text><image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
-        <button class="row" bindtap="appearance"><image class="settings-symbol" src="/assets/icons/moon-gray.png" />外观<text class="value">{{appearance}}</text><image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
+        <button class="row" bindtap="appearance"><image class="settings-symbol" src="/assets/icons/moon-gray.png" />外观<text class="value">{{appearance}}</text></button>
         <button class="row" bindtap="about"><image class="settings-symbol" src="/assets/icons/info-gray.png" />关于知更助手<image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
       </view>
       <view class="version" wx:if="{{version}}">知更助手 {{version}}</view>
@@ -53,11 +53,11 @@
         <view class="row">阅读记录<text class="value">{{count.positions}} 条</text></view>
       </view>
       <view class="hint attention" wx:else>无法完整读取本机数据，已暂停合并。请保留原数据并重启小程序。</view>
-      <view class="group" wx:if="{{failed && broken}}"><button class="row" bindtap="recoverCopy">恢复上一份本机笔记<image class="settings-chevron" src="/assets/icons/back-gray.png"/></button></view>
+      <view class="group" wx:if="{{failed && broken}}"><button class="row" bindtap="recoverCopy">恢复上一份本机笔记</button></view>
       <view class="section-name">数据备份</view>
       <view class="group">
-        <button class="row" disabled="{{failed}}" bindtap="exportBackup">导出完整备份<text class="value">JSON</text><image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
-        <button class="row" disabled="{{failed}}" bindtap="importBackup">从微信聊天恢复<image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
+        <button class="row" disabled="{{failed}}" bindtap="exportBackup">导出完整备份<text class="value">JSON</text></button>
+        <button class="row" disabled="{{failed}}" bindtap="importBackup">从微信聊天恢复</button>
       </view>
       <view class="hint">{{last ? '上次导出于 '+last : '尚未导出过备份'}}</view>
       <view class="hint">请将备份另存到安全位置，聊天文件可能过期。</view>

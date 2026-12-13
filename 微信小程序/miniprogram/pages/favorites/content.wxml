@@ -5,9 +5,9 @@
     <view class="heading-actions fav-more"><view class="heading-action" aria-role="button" aria-label="更多操作" bindtap="more"><view class="more-icon"><view></view><view></view><view></view></view></view></view>
   </view>
   <view class="favorites-controls">
-    <view class="fav-tabs">
-      <button class="{{tab === 'articles' ? 'selected' : ''}}" data-tab="articles" bindtap="switchView">文章 {{favorites.length}}</button>
-      <button class="{{tab === 'excerpts' ? 'selected' : ''}}" data-tab="excerpts" bindtap="switchView">笔记 {{noteCount}}</button>
+    <view class="fav-tabs reader-segments">
+      <button class="reader-segment {{tab === 'articles' ? 'selected' : ''}}" data-tab="articles" bindtap="switchView">文章 {{favorites.length}}</button>
+      <button class="reader-segment {{tab === 'excerpts' ? 'selected' : ''}}" data-tab="excerpts" bindtap="switchView">笔记 {{noteCount}}</button>
     </view>
     <view class="library-search" wx:if="{{tab === 'articles' ? favorites.length : noteCount}}">
       <image src="/assets/icons/search-gray.png"/><input placeholder="{{tab === 'articles' ? '搜篇名、作者或刊物' : '搜划线、想法或出处'}}" value="{{noteQuery}}" bindinput="searchNotes" confirm-type="search"/>
@@ -54,20 +54,20 @@
       <view wx:else class="notebook-list">
         <view class="swipe-row note-post" wx:for="{{noteFeed}}" wx:key="id">
           <button wx:if="{{swipeKey === item.id || dragKey === item.id}}" class="swipe-delete" data-id="{{item.id}}" catchtap="removeClip">删除</button>
-          <view class="swipe-face post-body" data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px)">
+          <view class="swipe-face post-body" data-id="{{item.id}}" bindtap="openClip" data-key="{{item.id}}" bindtouchstart="swipeStart" bindtouchmove="swipeMove" bindtouchend="swipeEnd" bindtouchcancel="swipeCancel" style="transform:translateX({{dragKey === item.id ? shift : (swipeKey === item.id ? -74 : 0)}}px)">
             <view class="post-meta">
               <text class="note-type">{{item.note ? '想法' : '划线'}}</text><text>{{item.dateLabel}}</text>
               <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="clipMenu" hover-class="more-pressed" aria-label="更多操作，编辑、复制或删除">
                 <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
               </view>
             </view>
-            <view wx:if="{{item.note}}" class="note-copy" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu" hover-class="row-pressed" aria-role="button" aria-label="{{item.note}}，查看原文划线">{{item.note}}</view>
+            <view wx:if="{{item.note}}" class="note-copy" data-id="{{item.id}}" bindlongpress="clipMenu" hover-class="row-pressed" aria-role="button" aria-label="{{item.note}}，查看原文划线">{{item.note}}</view>
             <view class="post-reference {{item.note ? 'note-citation' : 'line-reference'}}">
               <view class="quote-row">
-                <view style="{{fontStyle}}" class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindtap="openClip" bindlongpress="clipMenu">{{item.text}}</view>
+                <view style="{{fontStyle}}" class="clip-text {{expanded === item.id ? 'expanded' : ''}}" data-id="{{item.id}}" bindlongpress="clipMenu">{{item.text}}</view>
                 <view wx:if="{{item.canExpand}}" class="quote-toggle {{expanded === item.id ? 'open' : ''}}" data-id="{{item.id}}" catchtap="expandClip" hover-class="row-pressed" aria-role="button" aria-label="{{expanded === item.id ? '收起引用' : '展开引用'}}"></view>
               </view>
-              <view class="post-source" data-id="{{item.id}}" bindtap="openClip" hover-class="row-pressed"><text class="post-title">{{item.t}}</text><text class="note-source">{{item.source}}</text></view>
+              <view class="post-source" hover-class="row-pressed"><text class="post-title">{{item.t}}</text><text class="note-source">{{item.source}}</text></view>
             </view>
           </view>
         </view>

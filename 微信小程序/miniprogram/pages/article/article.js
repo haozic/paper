@@ -498,7 +498,7 @@ Page({
       });
     });
     // 选区的段落上下文只用于定位，不向视图层重复传输。
-    return Array.from(entries.values(), ({id,text,note,magName,y,i,t,a}) => ({id,text,note:note || '',magName,y,i,t,a}));
+    return Array.from(entries.values(), ({id,text,note,magName,y,i,t,a}) => ({id,text,note:note || '',magName,y,i,t,a,canExpand:!!text && (text.length > 48 || /[\r\n]/.test(text))}));
   },
   viewMarks(e) {
     if (this.data.selection) return this.dismissSelection();
@@ -515,6 +515,10 @@ Page({
     this.setData({panelTab:tab,issueTop:0,issueListHeight:0}, () => {
       if (tab === 'issue') this.centerIssue();
     });
+  },
+  expandQuote(e) {
+    const id = e.currentTarget.dataset.id;
+    this.setData({expandedQuote:this.data.expandedQuote === id ? '' : id});
   },
   jumpToNote(e) {
     const id = e.currentTarget.dataset.id;

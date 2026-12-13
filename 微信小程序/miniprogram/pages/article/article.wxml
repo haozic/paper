@@ -102,9 +102,9 @@
     <!-- 本期目录：从工具栏上方向上弹出 -->
     <view class="reading-issue-menu" wx:if="{{showToc}}">
       <view class="panel-controls">
-        <view class="panel-tabs">
-          <view aria-role="button" class="panel-tab {{panelTab === 'issue' ? 'chosen' : ''}}" data-tab="issue" bindtap="switchPanelTab">本期目录</view>
-          <view aria-role="button" class="panel-tab {{panelTab === 'notes' ? 'chosen' : ''}}" data-tab="notes" bindtap="switchPanelTab">本篇笔记{{viewedNotes.length ? ' ' + viewedNotes.length : ''}}</view>
+        <view class="panel-tabs reader-segments">
+          <view aria-role="button" class="reader-segment {{panelTab === 'issue' ? 'selected' : ''}}" data-tab="issue" bindtap="switchPanelTab">本期目录</view>
+          <view aria-role="button" class="reader-segment {{panelTab === 'notes' ? 'selected' : ''}}" data-tab="notes" bindtap="switchPanelTab">本篇笔记{{viewedNotes.length ? ' ' + viewedNotes.length : ''}}</view>
         </view>
         <view class="panel-close" aria-role="button" aria-label="关闭" bindtap="closeSheets"><image class="dock-icon" src="/assets/icons/close-gray.png"/></view>
       </view>
@@ -122,16 +122,17 @@
       </block>
       <block wx:else>
       <scroll-view scroll-y scroll-into-view="{{noteTarget}}" wx:if="{{viewedNotes.length}}" class="mark-scroll {{viewedNotes.length === 1 ? 'single' : ''}}">
-        <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
+        <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" data-id="{{item.id}}" bindtap="jumpToNote" aria-role="button" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
           <view class="mark-entry-head">
-            <text wx:if="{{item.id === activeNoteId}}" class="current-label">当前划线</text>
-            <text>{{item.note ? '我的想法' : '原文摘录'}}</text>
+            <text>{{item.note ? '想法' : '划线'}}</text>
             <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="markMenu" hover-class="more-pressed" aria-label="笔记操作">
               <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
             </view>
           </view>
           <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
-          <view style="{{fontStyle}}" data-id="{{item.id}}" bindtap="jumpToNote" aria-role="button" aria-label="返回这处划线" class="{{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text user-select="{{true}}">{{item.text}}</text></view>
+          <view style="{{fontStyle}}" class="reader-quote {{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text class="{{item.canExpand && expandedQuote !== item.id ? 'clamped-quote' : ''}}">{{item.text}}</text>
+            <view wx:if="{{item.canExpand}}" class="quote-disclosure {{expandedQuote === item.id ? 'open' : ''}}" catchtap="expandQuote" data-id="{{item.id}}" aria-role="button" aria-label="{{expandedQuote === item.id ? '收起引用' : '展开引用'}}"><image src="/assets/icons/back-gray.png"/></view>
+          </view>
         </view>
       </scroll-view>
         <view wx:else class="notes-empty">长按正文，划线或写想法。</view>

@@ -31,7 +31,7 @@ function exportNotes() {
   wx.showActionSheet({itemList:['Markdown 文件','纯文本文件 TXT','复制到剪贴板'],success:({tapIndex}) => {
     const content = backup.render(list, tapIndex === 0);
     if (tapIndex === 2) wx.setClipboardData({data:content,fail:()=>error('复制失败，请改用文件导出。')});
-    else send(content,tapIndex === 0 ? 'md' : 'txt');
+    else send(content,tapIndex === 0 ? 'md' : 'txt', () => wx.showToast({title:'笔记文件已发送',icon:'success'}));
   }});
 }
 function exportBackup(refresh) {

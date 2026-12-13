@@ -249,7 +249,14 @@ Page({
     if (open) require('../../utils/issue-state.js').visit(this.data.mag, year, issue);
     const path = 'years[' + y + '].issues[' + i + ']';
     this.setData({ [path + '.open']: open, [path + '.sections']: open ? this.sectionsByIssue.get(year + '-' + issue) : [] }, () => {
-      if (open) this.centerEdition('#edition-' + year + '-' + issue, 180);
+      if (!open) return;
+      const selector = '#edition-' + year + '-' + issue;
+      const window = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      wx.createSelectorQuery().in(this).select(selector + ' .ir-header').boundingClientRect(rect => {
+        if (rect && (rect.top < this.data.headingTop + 104 || rect.bottom + 52 > window.windowHeight - 72)) {
+          this.centerEdition(selector, 180);
+        }
+      }).exec();
     });
   },
 

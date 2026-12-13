@@ -321,3 +321,9 @@ button.swipe-delete { position: absolute; right: 0; top: 0; bottom: 0; width: 74
 }
 @keyframes panel-appear { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:reduce) { .more-icon { transition:none; } }
+
+.reader-segments { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px; padding:2px; background:var(--bg-2); border-radius:12px; }
+.reader-segments .reader-segment { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:100%; min-width:0; height:44px; margin:0; padding:0 2px; border:0; border-radius:10px; font-size:14px; line-height:20px; font-weight:500; white-space:nowrap; color:var(--text-2); background:transparent; }
+.reader-segment::after { border:0; }
+.reader-segments .selected { color:var(--text); background:var(--card); font-weight:600; box-shadow:inset 0 0 0 1px var(--border); }
+.reader-segment:active { opacity:.8; }
