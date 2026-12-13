@@ -3,7 +3,7 @@
     <view wx:if="{{mode !== 'settings'}}" class="back" aria-role="button" aria-label="返回" bindtap="back"><image class="settings-chevron" src="/assets/icons/back-gray.png"/></view>
     <text class="page-heading-title">{{title}}</text>
   </view>
-  <view class="preferences">
+  <view class="preferences {{tabVisible && mode === 'settings' ? 'tab-content-visible' : ''}} {{mode === 'settings' ? 'preferences-root' : ''}}">
     <block wx:if="{{mode === 'settings'}}">
       <view class="section-name">数据管理</view>
       <view class="group">
@@ -21,7 +21,6 @@
         <button class="row" bindtap="appearance"><image class="settings-symbol" src="/assets/icons/moon-gray.png" />外观<text class="value">{{appearance}}</text><image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
         <button class="row" bindtap="about"><image class="settings-symbol" src="/assets/icons/info-gray.png" />关于知更助手<image class="settings-chevron" src="/assets/icons/back-gray.png"/></button>
       </view>
-      <browse-nav settings-root="{{true}}" night="{{themeClass==='theme-dark'}}"/>
       <view class="version" wx:if="{{version}}">知更助手 {{version}}</view>
     </block>
     <block wx:elif="{{mode === 'reminders'}}">

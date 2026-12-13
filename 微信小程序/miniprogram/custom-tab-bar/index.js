@@ -1,5 +1,4 @@
 Component({
-  properties:{settingsRoot:Boolean,night:Boolean},
   data: {
     selected: 0,
     hidden: true,
@@ -17,7 +16,6 @@ Component({
       const item = this.data.items[index];
       const pages=getCurrentPages(), page=pages[pages.length-1];
       if (!item || '/'+page.route===item.url) return;
-      if(index===2) return wx.navigateTo({url:item.url});
       wx.switchTab({ url: item.url });
     },
   },

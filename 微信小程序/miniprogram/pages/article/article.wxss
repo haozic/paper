@@ -377,12 +377,12 @@ button.asp-share { display:flex; align-items:center; justify-content:center; mar
 .article-root .reading-dock,.article-root.theme-dark .reading-dock { padding:0; border:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 .ap-nav { display:flex; gap:var(--dock-gap); height:var(--dock-height); }
 
-.reader-group { display:flex; flex:1; min-width:0; align-items:center; padding:1px 2px; }
-.reader-group .dock-item { flex:1; height:44px; min-height:44px; border-radius:22px; }
+.reader-group { display:flex; flex:1; min-width:0; align-items:center; padding:3px; }
+.reader-group .dock-item { flex:1; height:100%; min-height:44px; border-radius:999px; }
 .ap-nav .dock-item { box-sizing:border-box; min-height:44px; padding:1px 2px; gap:2px; }
-.next-action { width:58px; flex:none; border-radius:28px; }
-.dock-text { font-size:11px; line-height:14px; white-space:nowrap; }
+.next-action { width:68px; flex:none; border-radius:999px; }
+.dock-text { font-size:12px; line-height:14px; white-space:nowrap; }
 .font-back { display:inline-flex; align-items:center; min-height:44px; }
 
-.glass-dock .dock-icon { width:21px; height:21px; }
+.glass-dock .dock-icon { width:24px; height:24px; }
 @media (prefers-reduced-motion:reduce) { .font-spinner { animation:none; } }

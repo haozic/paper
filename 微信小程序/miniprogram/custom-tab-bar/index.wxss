@@ -1,11 +1,11 @@
 @import "../styles/dock.wxss";
 .mini-tabbar { position:fixed; z-index:80; left:50%; transform:translateX(-50%); bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 12px)); width:calc(100% - 28px); max-width:var(--dock-width); height:var(--dock-height); display:flex; gap:var(--dock-gap); }
-.nav-group { flex:1; min-width:0; display:flex; align-items:center; padding:1px 2px; }
+.nav-group { flex:1; min-width:0; display:flex; align-items:center; padding:3px; }
 .mini-tabbar-item,.nav-search { display:flex; align-items:center; justify-content:center; }
-.mini-tabbar-item { position:relative; flex:1; min-width:44px; height:44px; flex-direction:column; gap:2px; border-radius:22px; font-size:11px; line-height:14px; color:#535760; }
+.mini-tabbar-item { position:relative; flex:1; min-width:44px; height:100%; flex-direction:column; gap:2px; border-radius:999px; font-size:12px; line-height:14px; color:#535760; }
 .mini-tabbar-item.active { background:rgba(106,100,91,.12); color:#26272a; font-weight:600; }
 .nav-search { width:var(--dock-height); }
-.mini-tabbar-icon { width:21px; height:21px; }
+.mini-tabbar-icon { width:24px; height:24px; }
 .dark .mini-tabbar-icon { filter:brightness(1.95); }
 .dark .mini-tabbar-item { color:#babdc4; }
 .dark .mini-tabbar-item.active { background:rgba(215,219,226,.12); color:#ced0d4; }

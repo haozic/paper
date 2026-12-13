@@ -21,7 +21,9 @@ Page(Object.assign({}, swipe, {
     this.setData(nav.metrics());
   },
 
+  onHide() { this.setData({tabVisible:false}); },
   onShow() {
+    this.setData({tabVisible:true});
     this.setData({ tab: wx.getStorageSync('reader_fav_tab') || 'articles', swipeKey: '', dragKey: '' });
     tabbar.sync(this, 1, false);
     this.refreshList();
@@ -146,7 +148,7 @@ Page(Object.assign({}, swipe, {
       }], ['复制收藏清单', () => this.exportFavorites()]);
     }
     actions.push(['导出读书笔记', () => require('../../utils/transfer.js').exportNotes()],
-      ['备份与恢复', () => wx.navigateTo({url:'/pages/settings/settings?mode=backup'})]);
+      ['备份与恢复', () => wx.navigateTo({url:'/pages/settings/detail?mode=backup'})]);
     wx.showActionSheet({itemList:actions.map(a=>a[0]),success:({tapIndex}) => actions[tapIndex][1]()});
   },
 

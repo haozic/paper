@@ -840,7 +840,7 @@ async function main() {
     eq('本机关闭指定刊物的新刊标记',reminders.badges(issues.state()).qs,false);
     reminders.set('qs',true);
     eq('打开标记不丢失新刊状态',reminders.badges(issues.state()).qs,true);
-    const preferences=loadPage('pages/settings/settings.js');
+    const preferences=loadPage('pages/settings/detail.js');
     preferences.onLoad({mode:'reminders'});
     const original={available:reminders.available,request:reminders.request};
     const actions=[];

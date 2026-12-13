@@ -1,5 +1,5 @@
-<view class="glass-dock mini-tabbar {{dark || night ? 'dark' : ''}}" wx:if="{{!hidden || settingsRoot}}">
-  <view class="nav-group dock-surface"><view class="mini-tabbar-item {{(settingsRoot ? 2 : selected) === index ? 'active' : ''}}" wx:for="{{items}}" wx:for-item="item" wx:for-index="index" wx:key="url" data-index="{{index}}" bindtap="onSelect">
+<view class="glass-dock mini-tabbar {{dark ? 'dark' : ''}}" wx:if="{{!hidden}}">
+  <view class="nav-group dock-surface"><view class="mini-tabbar-item {{selected === index ? 'active' : ''}}" wx:for="{{items}}" wx:for-item="item" wx:for-index="index" wx:key="url" data-index="{{index}}" bindtap="onSelect">
     <image class="mini-tabbar-icon" src="/assets/icons/{{item.icon}}-gray.png" mode="aspectFit"></image>
     <text>{{item.label}}</text><view wx:if="{{index===2 && backupReminder}}" class="backup-badge"></view>
   </view>

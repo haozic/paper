@@ -134,7 +134,7 @@ test('备份不包含文章缓存，清理操作保留笔记和进度',()=>{
   const data=backup.snapshot();
   assert(!backup.encode(data).includes('cached-body'));
   global.Page=p=>{p.setData=patch=>Object.assign(p.data,patch);global.page=p;};
-  require('../miniprogram/pages/settings/settings');
+  require('../miniprogram/pages/settings/detail');
   page.onLoad({mode:'storage'});page.onShow();
   assert(page.data.cache.canClear);
   page.clear();form.success({confirm:true});
@@ -168,6 +168,7 @@ test('强制退出后下次启动回滚未提交的恢复，保留本机内容',
 test('首页设置和收藏菜单可进入同一备份页，偏好与备份数量可读',()=>{
   let route,menu;
   wx.navigateTo = o=>{route=o.url;};
+  wx.switchTab = o=>{route='tab:'+o.url;};
   wx.showActionSheet = o=>{menu=o;};
   function load(name) {
     let page;
@@ -178,13 +179,13 @@ test('首页设置和收藏菜单可进入同一备份页，偏好与备份数�
   }
   const home=load('index');
   home.goSettings();
-  assert.equal(route,'/pages/settings/settings');
+  assert.equal(route,'tab:/pages/settings/settings');
   const settings=load('settings');
   settings.onLoad({});settings.onShow();
   assert.equal(settings.data.appearance,'跟随系统');
   settings.open({currentTarget:{dataset:{mode:'backup'}}});
   const url=route;
-  assert.equal(url,'/pages/settings/settings?mode=backup');
+  assert.equal(url,'/pages/settings/detail?mode=backup');
   route='';
   const fav=load('favorites');
   fav.more();

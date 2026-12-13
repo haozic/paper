@@ -9,7 +9,8 @@
     "pages/search/search",
     "pages/favorites/favorites",
     "pages/about/about",
-    "pages/settings/settings"
+    "pages/settings/settings",
+    "pages/settings/detail"
   ],
   "subPackages": [
     {"root":"packs/qs", "pages":[]},
@@ -48,6 +49,12 @@
         "text": "收藏",
         "iconPath": "assets/icons/bookmark-gray.png",
         "selectedIconPath": "assets/icons/bookmark-red.png"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置",
+        "iconPath": "assets/icons/gear-gray.png",
+        "selectedIconPath": "assets/icons/gear-gray.png"
       }
     ]
   },

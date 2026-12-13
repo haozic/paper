@@ -46,7 +46,9 @@ Page({
     } catch (err) { /* 离线时使用上次状态 */ }
   },
 
+  onHide() { this.setData({tabVisible:false}); },
   onShow() {
+    this.setData({tabVisible:true});
     getApp().globalData.coversCleared = false;
     this.refreshIssues();
     tabbar.sync(this, 0, false);
@@ -182,6 +184,6 @@ Page({
   },
 
   goSettings() {
-    wx.navigateTo({ url: '/pages/settings/settings' });
+    wx.switchTab({ url: '/pages/settings/settings' });
   },
 });
