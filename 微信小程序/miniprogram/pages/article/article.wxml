@@ -1,4 +1,4 @@
-<page-meta page-style="background-color:{{themeClass === 'theme-dark' ? '#191c22' : paperBackground}};{{viewedNotes || editor || showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
+<page-meta page-style="background-color:{{themeClass === 'theme-dark' ? '#191c22' : paperBackground}};{{editor || showSettings || showToc ? 'overflow:hidden;' : ''}}"></page-meta>
 <view bindtouchstart="onReaderTouch" bindtap="dismissSelection" class="app-root {{themeClass}} article-root" style="{{rootStyle}}">
   <view class="reading-status-area" style="height:{{navTop}}px;" aria-hidden="true">
   </view>
@@ -74,30 +74,8 @@
   <block wx:if="{{selection && !editor}}">
     <view wx:for="{{handles}}" wx:key="edge" class="drag-handle handle-{{item.edge}}" style="left:{{item.x}}px;top:{{item.y}}px" data-edge="{{item.edge}}" catchtouchstart="handleStart" catchtouchmove="selectionTouchMove" catchtouchend="finishDrag" catchtouchcancel="finishDrag" catchtap="positionSelectionMenu"></view>
   </block>
-  <block wx:if="{{viewedNotes && !editor}}">
-    <view class="mark-shade" bindtap="closeMarks"></view>
-    <view class="mark-sheet">
-      <view class="mark-head">
-        <text>本篇笔记</text><text class="mark-count">{{viewedNotes.length}}</text>
-        <view class="mark-close" bindtap="closeMarks" aria-role="button" aria-label="关闭笔记"><image class="dock-icon" src="/assets/icons/close-gray.png" mode="aspectFit"/></view>
-      </view>
-      <scroll-view scroll-y scroll-into-view="{{noteTarget}}" class="mark-scroll {{viewedNotes.length === 1 ? 'single' : ''}}">
-        <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
-          <view class="mark-entry-head">
-            <text wx:if="{{item.id === activeNoteId}}" class="current-label">当前划线</text>
-            <text>{{item.note ? '我的想法' : '原文摘录'}}</text>
-            <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="markMenu" hover-class="more-pressed" aria-label="笔记操作">
-              <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
-            </view>
-          </view>
-          <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
-          <view style="{{fontStyle}}" class="{{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text user-select="{{true}}">{{item.text}}</text></view>
-        </view>
-      </scroll-view>
-    </view>
-  </block>
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->
-  <view wx:if="{{!selection && !viewedNotes}}" class="reading-dock glass-dock">
+  <view wx:if="{{!selection && !editor}}" class="reading-dock glass-dock">
     <view class="find-bar" wx:if="{{hitCount > 1 && !showToc && !showSettings && !selection}}">
       <text class="find-word">{{findText}}</text><text>{{hitNumber}}/{{hitCount}}</text>
       <button disabled="{{hitNumber === 1}}" data-step="-1" bindtap="stepHit" aria-label="上一处命中">↑</button>
@@ -109,7 +87,7 @@
       </view>
       <view class="dock-item" bindtap="toggleToc">
         <image class="dock-icon" src="/assets/icons/list-gray.png" mode="aspectFit"></image>
-        <text class="dock-text">本期目录</text>
+        <text class="dock-text">目录</text>
       </view>
       <view class="dock-item" bindtap="toggleSettings">
         <image class="dock-icon" src="/assets/icons/settings-gray.png" mode="aspectFit"></image>
@@ -123,6 +101,14 @@
 
     <!-- 本期目录：从工具栏上方向上弹出 -->
     <view class="reading-issue-menu" wx:if="{{showToc}}">
+      <view class="panel-controls">
+        <view class="panel-tabs">
+          <button class="{{panelTab === 'issue' ? 'chosen' : ''}}" data-tab="issue" bindtap="switchPanelTab">本期目录</button>
+          <button class="{{panelTab === 'notes' ? 'chosen' : ''}}" data-tab="notes" bindtap="switchPanelTab">本篇笔记{{viewedNotes.length ? ' ' + viewedNotes.length : ''}}</button>
+        </view>
+        <view class="panel-close" aria-role="button" aria-label="关闭" bindtap="closeSheets"><image class="dock-icon" src="/assets/icons/close-gray.png"/></view>
+      </view>
+      <block wx:if="{{panelTab === 'issue'}}">
       <view class="reading-issue-heading">
         <text class="reading-issue-mag">{{magName}} · {{issueLabel}}</text>
         <text class="reading-issue-count">{{issueArticles.length}} 篇</text>
@@ -133,6 +119,23 @@
           <text class="reading-issue-title">{{item.t}}</text>
         </view>
       </scroll-view>
+      </block>
+      <block wx:else>
+      <scroll-view scroll-y scroll-into-view="{{noteTarget}}" wx:if="{{viewedNotes.length}}" class="mark-scroll {{viewedNotes.length === 1 ? 'single' : ''}}">
+        <view wx:for="{{viewedNotes}}" wx:key="id" id="note-entry-{{index}}" class="mark-entry note-surface {{item.id === activeNoteId ? 'current' : ''}}">
+          <view class="mark-entry-head">
+            <text wx:if="{{item.id === activeNoteId}}" class="current-label">当前划线</text>
+            <text>{{item.note ? '我的想法' : '原文摘录'}}</text>
+            <view class="note-more" aria-role="button" data-id="{{item.id}}" catchtap="markMenu" hover-class="more-pressed" aria-label="笔记操作">
+              <view class="more-icon" aria-hidden="true"><view></view><view></view><view></view></view>
+            </view>
+          </view>
+          <text wx:if="{{item.note}}" class="note-copy" user-select="{{true}}">{{item.note}}</text>
+          <view style="{{fontStyle}}" data-id="{{item.id}}" bindtap="jumpToNote" aria-role="button" aria-label="返回这处划线" class="{{item.note ? 'note-citation mark-quote' : 'note-copy'}}"><text user-select="{{true}}">{{item.text}}</text></view>
+        </view>
+      </scroll-view>
+        <view wx:else class="notes-empty">长按正文，划线或写想法。</view>
+      </block>
     </view>
 
     <!-- 阅读设置：从工具栏上方向上弹出 -->

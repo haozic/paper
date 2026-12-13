@@ -1170,12 +1170,29 @@ async function main() {
     const first={id:'a',text:'第一条',start:0}, second={id:'b',text:'第二条',start:0};
     reader.notesByParagraph={0:[first],1:[first],2:[second]};
     reader.viewMarks({currentTarget:{dataset:{index:2,ids:['b']}}});
+    ok('点击正文划线打开同一个目录面板的笔记标签',reader.data.showToc && reader.data.panelTab==='notes');
     eq('点击后段笔记定位对应条目',reader.data.noteTarget,'note-entry-1');
     eq('当前划线按笔记 ID 高亮',reader.data.activeNoteId,'b');
     reader.editMark({currentTarget:{dataset:{id:'a'}}});
     reader.closeEditor();
     eq('编辑其他想法后定位跟随该条',reader.data.noteTarget,'note-entry-0');
     eq('点击后段笔记展示本篇全部且跨段不重复',JSON.stringify(reader.data.viewedNotes.map(c=>c.id)),JSON.stringify(['a','b']));
+    reader.closeSheets();
+    reader.toggleToc();
+    eq('从底栏重开默认回到本期目录',reader.data.panelTab,'issue');
+    eq('本篇笔记数量跨段去重',reader.data.viewedNotes.length,2);
+    reader.switchPanelTab({currentTarget:{dataset:{tab:'notes'}}});
+    eq('从目录手动切换本篇笔记',reader.data.panelTab,'notes');
+    reader.cleanBlocks=[{id:3},{id:8},{id:11}];
+    const originalScroll=wx.pageScrollTo, originalSet=reader.setData;
+    let selector;
+    try {
+      wx.pageScrollTo = options=>{selector=options.selector;};
+      reader.setData=function(patch,done){originalSet.call(this,patch);if(done)done();};
+      reader.jumpToNote({currentTarget:{dataset:{id:'b'}}});
+      eq('点摘录关闭面板并返回对应原文段落',selector,'#para-11');
+      eq('摘录跳转后恢复阅读',reader.data.showToc,false);
+    } finally {clearTimeout(reader.flashTimer);wx.pageScrollTo=originalScroll;reader.setData=originalSet;}
   }
 
   {

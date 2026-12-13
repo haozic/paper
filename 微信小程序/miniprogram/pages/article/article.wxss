@@ -388,3 +388,14 @@ button.asp-share { display:flex; align-items:center; justify-content:center; mar
 @media (prefers-reduced-motion:reduce) { .font-spinner { animation:none; } }
 
 .article-root.theme-dark .reading-operation-menu { animation:none; }
+
+.panel-controls { display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+.panel-tabs { display:flex; flex:1; background:var(--bg-2); border-radius:12px; padding:2px; }
+.panel-tabs button { flex:1; margin:0; padding:0 4px; line-height:38px; font-size:14px; color:var(--paper-text-2); background:transparent; border-radius:10px; }
+.panel-tabs button::after { border:0; }
+.panel-tabs .chosen { background:var(--card); color:var(--paper-text); font-weight:600; box-shadow:var(--shadow); }
+.panel-close { display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
+.reading-issue-menu .mark-scroll { height:min(44vh,390px); }
+.reading-issue-menu .mark-scroll.single { height:auto; max-height:min(44vh,390px); }
+.reading-issue-menu .mark-entry { margin:3px 2px 8px; }
+.notes-empty { padding:24px 8px; text-align:center; font-size:14px; color:var(--paper-text-2); }

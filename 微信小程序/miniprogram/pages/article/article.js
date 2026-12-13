@@ -83,6 +83,7 @@ Page({
     related: [],
     issueArticles: [],
     showToc: false,
+    panelTab:'issue', viewedNotes:[],
     showSettings: false,
     // 阅读设置：选项与取值对齐网页 index.html 的阅读设置面板
     fontSize: 18,
@@ -488,11 +489,7 @@ Page({
     this.setData({ marks, markedHtml, interactive });
   },
 
-  viewMarks(e) {
-    if (this.data.selection) return this.dismissSelection();
-    const {index,ids} = e.currentTarget.dataset;
-    const notes = (this.notesByParagraph || {})[index] || [];
-    if (!notes.some(c => !Array.isArray(ids) || ids.includes(c.id))) return;
+  articleNotes() {
     // 跨段划线只展示一次，按文章中的首次出现位置排列。
     const entries = new Map();
     Object.keys(this.notesByParagraph || {}).map(Number).sort((a,b)=>a-b).forEach(i => {
@@ -501,12 +498,35 @@ Page({
       });
     });
     // 选区的段落上下文只用于定位，不向视图层重复传输。
-    const items=Array.from(entries.values(), ({id,text,note,magName,y,i,t,a}) => ({id,text,note:note || '',magName,y,i,t,a}));
-    const clicked=notes.find(c => !Array.isArray(ids) || ids.includes(c.id));
-    const target='note-entry-'+items.findIndex(c=>c.id===clicked.id);
-    this.setData({viewedNotes:items,noteTarget:target,activeNoteId:clicked.id});
+    return Array.from(entries.values(), ({id,text,note,magName,y,i,t,a}) => ({id,text,note:note || '',magName,y,i,t,a}));
   },
-  closeMarks() { this.setData({viewedNotes:null}); },
+  viewMarks(e) {
+    if (this.data.selection) return this.dismissSelection();
+    const {index,ids} = e.currentTarget.dataset;
+    const clicked = ((this.notesByParagraph || {})[index] || []).find(c => !Array.isArray(ids) || ids.includes(c.id));
+    if (!clicked) return;
+    const items = this.articleNotes();
+    this.setData({showToc:true,showSettings:false,panelTab:'notes',viewedNotes:items,
+      noteTarget:'note-entry-'+items.findIndex(c=>c.id===clicked.id),activeNoteId:clicked.id});
+  },
+  switchPanelTab(e) {
+    const tab = e.currentTarget.dataset.tab;
+    if (tab === this.data.panelTab) return;
+    this.setData({panelTab:tab,issueTop:0,issueListHeight:0}, () => {
+      if (tab === 'issue') this.centerIssue();
+    });
+  },
+  jumpToNote(e) {
+    const id = e.currentTarget.dataset.id;
+    const index = Object.keys(this.notesByParagraph || {}).find(i => this.notesByParagraph[i].some(c => c.id === id));
+    const block = this.cleanBlocks && this.cleanBlocks[index];
+    if (!block) return wx.showToast({title:'原文已调整',icon:'none'});
+    clearTimeout(this.flashTimer);
+    this.setData({showToc:false,flashId:block.id}, () => {
+      wx.pageScrollTo({selector:'#para-'+block.id, offsetTop:-(this.data.navTop+24),duration:0});
+      this.flashTimer = setTimeout(()=>this.setData({flashId:-1}),2500);
+    });
+  },
   markMenu(e) {
     const id = e.currentTarget.dataset.id;
     const clip = (this.data.viewedNotes || []).find(c => c.id === id);
@@ -530,7 +550,7 @@ Page({
       if (res.confirm && clips.write(clips.all().filter(c => c.id !== id))) {
         const remaining = this.data.viewedNotes.filter(c => c.id !== id);
         const active = remaining.find(c => c.id === this.data.activeNoteId) || remaining[Math.min(this.data.viewedNotes.findIndex(c => c.id === id),remaining.length-1)];
-        this.setData({viewedNotes:remaining.length ? remaining : null, activeNoteId:active ? active.id : '',
+        this.setData({viewedNotes:remaining, activeNoteId:active ? active.id : '',
           noteTarget:active ? 'note-entry-'+remaining.indexOf(active) : ''});
         this.refreshMarks();
       }
@@ -874,7 +894,8 @@ Page({
   },
 
   toggleToc() {
-    this.setData({ showToc: !this.data.showToc, showSettings:false,
+    if (this.data.showToc) return this.closeSheets();
+    this.setData({ showToc:true, showSettings:false, panelTab:'issue', viewedNotes:this.articleNotes(), noteTarget:'',activeNoteId:'',
       issueTop:0, issueListHeight:0 }, () => this.centerIssue());
   },
 
