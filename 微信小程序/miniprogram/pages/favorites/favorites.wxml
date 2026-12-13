@@ -1,4 +1,4 @@
-<page-meta page-style="{{editor ? 'overflow:hidden;' : ''}}"></page-meta>
+<page-meta page-style="background-color:{{themeClass === 'theme-dark' ? '#191c22' : '#f3f4f7'}};{{editor ? 'overflow:hidden;' : ''}}"></page-meta>
 <view class="app-root {{themeClass}}">
   <view class="favorites-header">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px; --capsule-gap:{{headingRight}}px;">
@@ -14,7 +14,7 @@
       <image src="/assets/icons/search-gray.png"/><input placeholder="{{tab === 'articles' ? '搜篇名、作者或刊物' : '搜划线、想法或出处'}}" value="{{noteQuery}}" bindinput="searchNotes" confirm-type="search"/>
     </view>
   </view></view>
-  <view class="page favorites-page {{tabVisible ? 'tab-content-visible' : ''}}">
+  <view class="page favorites-page">
     <block wx:if="{{tab === 'articles'}}">
     <view class="fav-head" wx:if="{{favorites.length}}">
       <text class="fav-count">{{noteQuery ? "找到" : "已收藏"}} {{visibleArticles.length}} 篇</text>

@@ -27,16 +27,14 @@ function storage() {
 }
 module.exports = function settingsPage() {
   return {
-    data:{title:'设置',mode:'settings',headingTop:24,headingRight:108,themeClass:'',version:'',last:'',count:{},cache:{}},
+    data:{title:'设置',mode:'settings',headingTop:24,headingRight:108,themeClass:require('../../utils/theme.js').initialClass(),version:'',last:'',count:{},cache:{}},
     onLoad(options = {}) {
       const mode = ['backup','storage','reminders'].includes(options.mode) ? options.mode : 'settings';
       const version = wx.getAccountInfoSync ? (wx.getAccountInfoSync().miniProgram || {}).version : '';
       this.setData({...nav.metrics(),mode,title:titles[mode],version:version || ''});
     },
     onResize() { this.setData(nav.metrics()); },
-    onHide() { this.setData({tabVisible:false}); },
     onShow() {
-      this.setData({tabVisible:true});
       this.refresh();
       if (this.data.mode === 'reminders' && this.data.pending && !this.data.busy) this.changeSubscription();
     },

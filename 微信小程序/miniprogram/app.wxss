@@ -317,8 +317,3 @@ button.swipe-delete { position: absolute; right: 0; top: 0; bottom: 0; width: 74
 }
 @keyframes panel-appear { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:reduce) { .more-icon { transition:none; } }
-
-@media (prefers-reduced-motion:no-preference) {
-  .tab-content-visible { animation:tab-content-appear .16s ease-out; }
-}
-@keyframes tab-content-appear { from { opacity:.8; } to { opacity:1; } }

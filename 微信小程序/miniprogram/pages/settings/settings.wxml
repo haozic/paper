@@ -1,9 +1,10 @@
+<page-meta page-style="background-color:{{themeClass === 'theme-dark' ? '#191c22' : '#f3f4f7'}};"/>
 <view class="app-root {{themeClass}}">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px;padding-right:{{headingRight}}px;">
     <view wx:if="{{mode !== 'settings'}}" class="back" aria-role="button" aria-label="返回" bindtap="back"><image class="settings-chevron" src="/assets/icons/back-gray.png"/></view>
     <text class="page-heading-title">{{title}}</text>
   </view>
-  <view class="preferences {{tabVisible && mode === 'settings' ? 'tab-content-visible' : ''}} {{mode === 'settings' ? 'preferences-root' : ''}}">
+  <view class="preferences {{mode === 'settings' ? 'preferences-root' : ''}}">
     <block wx:if="{{mode === 'settings'}}">
       <view class="section-name">数据管理</view>
       <view class="group">

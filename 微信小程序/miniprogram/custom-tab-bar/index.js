@@ -9,6 +9,7 @@ Component({
       {url:'/pages/settings/settings', label:'设置', icon:'gear'},
     ],
   },
+  pageLifetimes: { hide() { this.setData({slide:false}); } },
   methods: {
     search(){const pages=getCurrentPages(),page=pages[pages.length-1];wx.navigateTo({url:'/pages/search/search'+(page.route==='pages/catalog/catalog'?'?mag='+page.data.mag:'')});},
     onSelect(e) {
@@ -16,7 +17,7 @@ Component({
       const item = this.data.items[index];
       const pages=getCurrentPages(), page=pages[pages.length-1];
       if (!item || '/'+page.route===item.url) return;
-      wx.switchTab({ url: item.url });
+      require('../utils/tabbar.js').switchMain(this.data.selected,index,item.url);
     },
   },
 });

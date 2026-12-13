@@ -14,7 +14,7 @@ Page({
   onShareAppMessage: require('../../utils/share.js').homeCard,
 
   data: {
-    themeClass: '',
+    themeClass:require('../../utils/theme.js').initialClass(),
     headingTop: 24, headingRight: 108,
     magazines: [],
     resume: null,
@@ -46,9 +46,7 @@ Page({
     } catch (err) { /* 离线时使用上次状态 */ }
   },
 
-  onHide() { this.setData({tabVisible:false}); },
   onShow() {
-    this.setData({tabVisible:true});
     getApp().globalData.coversCleared = false;
     this.refreshIssues();
     tabbar.sync(this, 0, false);

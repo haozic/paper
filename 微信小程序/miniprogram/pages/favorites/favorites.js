@@ -10,7 +10,7 @@ const swipe = require('../../utils/swipe.js');
 
 Page(Object.assign({}, swipe, {
   data: {
-    themeClass: '',
+    themeClass:require('../../utils/theme.js').initialClass(),
     favorites: [], tab: 'articles', excerpts: [], filterUrl: '', expanded: '', undo: false,
     managing: false,
     headingTop: 24,
@@ -21,9 +21,7 @@ Page(Object.assign({}, swipe, {
     this.setData(nav.metrics());
   },
 
-  onHide() { this.setData({tabVisible:false}); },
   onShow() {
-    this.setData({tabVisible:true});
     this.setData({ tab: wx.getStorageSync('reader_fav_tab') || 'articles', swipeKey: '', dragKey: '' });
     tabbar.sync(this, 1, false);
     this.refreshList();

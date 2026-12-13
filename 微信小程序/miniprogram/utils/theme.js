@@ -14,6 +14,10 @@ function isDark(preference) {
   return preference === 'dark' || (preference === 'auto' && systemTheme === 'dark');
 }
 
+function initialClass() {
+  return isDark(require('./store.js').getReadingSettings().theme) ? 'theme-dark' : '';
+}
+
 function syncWindow(dark, paper) {
   const color = dark ? '#191c22' : paper || '#f3f4f7';
   wx.setBackgroundColor({backgroundColor:color, backgroundColorTop:color, backgroundColorBottom:color});
@@ -29,4 +33,4 @@ function syncPage(page, preference) {
   return dark;
 }
 
-module.exports = { syncSystem, isDark, syncWindow, syncPage };
+module.exports = { syncSystem, isDark, initialClass, syncWindow, syncPage };
