@@ -1,1 +1,1 @@
-module.exports = {"updated":"2026 年 12 月 12 日","magazines":{"qs":{"articles":3467,"issues":191,"first":[2019,1],"latest":[2026,23]},"hqwg":{"articles":2301,"issues":167,"first":[2020,1],"latest":[2026,23]},"djyj":{"articles":1773,"issues":72,"first":[2020,12],"latest":[2026,11]}}};
+module.exports = {"updated":"2026 年 12 月 16 日","magazines":{"qs":{"articles":3467,"issues":191,"first":[2019,1],"latest":[2026,23]},"hqwg":{"articles":2301,"issues":167,"first":[2020,1],"latest":[2026,23]},"djyj":{"articles":1773,"issues":72,"first":[2020,12],"latest":[2026,11]}}};
