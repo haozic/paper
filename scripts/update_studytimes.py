@@ -181,7 +181,12 @@ def publish(days):
         save(ROOT / "issues" / (key + ".json"), bundle)
     for year, rows in years.items():
         save(ROOT / "years" / (year + ".json"), rows)
-    save(ROOT / "catalog.json", dict(months=months_data, articles=sum(map(len, years.values())), issues=len(days)))
+    catalog = ROOT / "catalog.json"
+    previous = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {}
+    latest = max(days)
+    updated = previous.get("updatedAt") if previous.get("months", {}).get(latest[:7], [{}])[0].get("date") == latest else None
+    updated = updated or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    save(catalog, dict(months=months_data, articles=sum(map(len, years.values())), issues=len(days), updatedAt=updated))
 
 
 def main():

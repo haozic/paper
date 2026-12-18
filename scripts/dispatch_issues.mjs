@@ -4,6 +4,9 @@ const key = process.env.ISSUE_DISPATCH_KEY;
 if (!key) throw new Error('Missing ISSUE_DISPATCH_KEY');
 const versions = JSON.parse(readFileSync('data/reader/versions.json'));
 const latest = Object.fromEntries(Object.entries(versions).map(([mag,{latest:[y,i]}])=>[mag,100*y+i]));
+const paper=JSON.parse(readFileSync('data/studytimes/catalog.json'));
+const month=Object.keys(paper.months).sort().pop();
+latest.studytimes=Number(paper.months[month][0].date.replace(/-/g,''));
 for (let attempt=0; attempt<60; attempt++) {
   const response=await fetch('https://paper.zhouhao.cn/issue-reminders',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),

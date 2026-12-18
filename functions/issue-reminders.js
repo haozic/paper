@@ -1,5 +1,5 @@
 // 仅在生产环境绑定 D1、配置已审核的期刊模板后启用。禁止从客户端传入收件人或消息正文。
-const names = {qs:'求是',hqwg:'红旗文稿',djyj:'党建研究'};
+const names = {qs:'求是',hqwg:'红旗文稿',djyj:'党建研究',studytimes:'学习时报'};
 const api = 'https://api.weixin.qq.com/';
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 
@@ -9,7 +9,14 @@ async function wechat(path,body) {
   return res.json();
 }
 
+// 旧表有三刊 CHECK 约束，报纸独立存储，避免重建已有订阅表。
+const table=mag=>mag==='studytimes' ? 'paper_reminders' : 'issue_reminders';
 function issue(versions,mag) {
+  if (mag==='studytimes') {
+    const date=versions[mag].date;
+    if (!/^20\d\d-\d\d-\d\d$/.test(date) || new Date(date).toISOString().slice(0,10)!==date) throw new Error('Invalid date');
+    return {serial:Number(date.replace(/-/g,'')),title:date.replace('-','年').replace('-','月')+'日'};
+  }
   const [year,no] = versions[mag].latest;
   if (!Number.isInteger(year) || !Number.isInteger(no) || year < 2000 || no < 1 || no > 99) throw new Error('Invalid edition');
   return {serial:year*100+no,title:year+'年第'+no+'期'};
@@ -32,9 +39,10 @@ async function dispatch(env,versions,fields) {
   for (const mag of Object.keys(names)) {
     if (sent+expired>=10) break;
     const current=issue(versions,mag);
-    const data=messageData(versions,mag,fields);
-    const {results}=await db.prepare('SELECT openid FROM issue_reminders WHERE template=? AND mag=? AND baseline<? AND claim IS NULL LIMIT 10')
+    const {results}=await db.prepare('SELECT openid FROM ' + table(mag) + ' WHERE template=? AND mag=? AND baseline<? AND claim IS NULL LIMIT 10')
       .bind(template,mag,current.serial).all();
+    if (!results.length) continue;
+    const data=messageData(versions,mag,fields);
     for (const {openid} of results) {
       if (sent+expired>=10) break;
       if (!token) {
@@ -43,7 +51,7 @@ async function dispatch(env,versions,fields) {
         token=res.access_token;
       }
       const claim=crypto.randomUUID();
-      const locked=await db.prepare('UPDATE issue_reminders SET claim=? WHERE openid=? AND mag=? AND template=? AND baseline<? AND claim IS NULL')
+      const locked=await db.prepare('UPDATE ' + table(mag) + ' SET claim=? WHERE openid=? AND mag=? AND template=? AND baseline<? AND claim IS NULL')
         .bind(claim,openid,mag,template,current.serial).run();
       if (!locked.meta.changes) continue;
       // 网络结果未知时保留 claim 供人工核对，避免重试误消耗另一刊的一次性授权。
@@ -51,11 +59,11 @@ async function dispatch(env,versions,fields) {
         touser:openid,template_id:template,page:'pages/catalog/catalog?mag='+mag+'&edition='+current.serial,data
       });
       if (res.errcode===0 || res.errcode===43101) {
-        await db.prepare('DELETE FROM issue_reminders WHERE openid=? AND mag=? AND template=? AND claim=?')
+        await db.prepare('DELETE FROM ' + table(mag) + ' WHERE openid=? AND mag=? AND template=? AND claim=?')
           .bind(openid,mag,template,claim).run();
         if (res.errcode===0) sent++; else expired++;
       } else {
-        if (Number.isInteger(res.errcode)) await db.prepare('UPDATE issue_reminders SET claim=NULL WHERE claim=?').bind(claim).run();
+        if (Number.isInteger(res.errcode)) await db.prepare('UPDATE ' + table(mag) + ' SET claim=NULL WHERE claim=?').bind(claim).run();
         return reply({error:'send failed',code:res.errcode},502);
       }
     }
@@ -75,12 +83,21 @@ export async function onRequestPost({request,env}) {
       new Set(Object.values(fields)).size !== Object.keys(fields).length ||
       Object.entries(fields).some(([key,v])=>v==='time' ? !/^date[1-9]\d*$/.test(key) :
         !(/^thing[1-9]\d*$/.test(key) && ['magazine','issue'].includes(v)))) return reply({disabled:true},503);
+    if (action==='capabilities') {
+      await env.REMINDERS.prepare('SELECT mag FROM issue_reminders UNION ALL SELECT mag FROM paper_reminders LIMIT 0').all();
+      return reply({template:env.ISSUE_TEMPLATE});
+    }
     if (action==='dispatch') {
       if (request.headers.get('Authorization')!=='Bearer '+env.ISSUE_DISPATCH_KEY) return reply({},403);
     } else if (!['selftest','subscribe','cancel','status'].includes(action) || body.template!==env.ISSUE_TEMPLATE ||
       (action!=='status' && !Object.hasOwn(names,mag)) || typeof code!=='string' || !code || code.length>256) return reply({},400);
     const url=new URL('/data/reader/versions.json',request.url);
     const versions=['dispatch','subscribe','selftest'].includes(action) ? await (await env.ASSETS.fetch(url)).json() : null;
+    if (action==='dispatch' || (versions && mag==='studytimes')) {
+      const paper=await (await env.ASSETS.fetch(new URL('/data/studytimes/catalog.json',request.url))).json();
+      const month=Object.keys(paper.months).sort().pop();
+      versions.studytimes={date:paper.months[month][0].date,updatedAt:paper.updatedAt};
+    }
     if (action==='dispatch') {
       if (!Object.keys(names).every(k=>issue(versions,k).serial===body.latest[k])) return reply({waiting:true},409);
       return await dispatch(env,versions,fields);
@@ -103,13 +120,13 @@ export async function onRequestPost({request,env}) {
     }
     const db=env.REMINDERS, template=env.ISSUE_TEMPLATE;
     if (action==='subscribe') {
-      await db.prepare('INSERT OR IGNORE INTO issue_reminders(openid,mag,template,baseline) VALUES(?,?,?,?)')
+      await db.prepare('INSERT OR IGNORE INTO ' + table(mag) + '(openid,mag,template,baseline) VALUES(?,?,?,?)')
         .bind(openid,mag,template,issue(versions,mag).serial).run();
     } else if (action==='cancel') {
-      await db.prepare('DELETE FROM issue_reminders WHERE openid=? AND mag=? AND template=? AND claim IS NULL')
+      await db.prepare('DELETE FROM ' + table(mag) + ' WHERE openid=? AND mag=? AND template=? AND claim IS NULL')
         .bind(openid,mag,template).run();
     }
-    const {results}=await db.prepare('SELECT mag,claim FROM issue_reminders WHERE openid=? AND template=?').bind(openid,template).all();
+    const {results}=await db.prepare('SELECT mag,claim FROM issue_reminders WHERE openid=? AND template=? UNION ALL SELECT mag,claim FROM paper_reminders WHERE openid=? AND template=?').bind(openid,template,openid,template).all();
     return reply({pending:results.map(row=>row.mag),processing:results.filter(row=>row.claim).map(row=>row.mag)});
   } catch (_) { return reply({error:'unavailable'},502); }
 }

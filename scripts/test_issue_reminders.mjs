@@ -9,11 +9,12 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   db.exec(readFileSync(new URL('issue-reminders.sql',import.meta.url),'utf8'));
   const versions={qs:{latest:[2026,1]},hqwg:{latest:[2026,2]},djyj:{latest:[2026,3]}};
   for (const info of Object.values(versions)) info.updatedAt='2026-12-15T17:32:00.000Z';
+  const paper={months:{'2026-12':[{date:'2026-12-18'}]},updatedAt:'2026-12-18T02:00:00Z'};
   const env = {
     ISSUE_ENABLED:'true',ISSUE_DISPATCH_KEY:'test',ISSUE_TEMPLATE:'sample',
     ISSUE_FIELDS:'{"thing4":"magazine","thing1":"issue","date2":"time"}',WX_APP_ID:'test',WX_APP_SECRET:'mock',
-    ASSETS:{fetch:()=>Response.json(versions)},
-    REMINDERS:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {
+    ASSETS:{fetch:url=>Response.json(url.pathname.includes('studytimes') ? paper : versions)},
+    REMINDERS:{prepare(sql){return {all:()=>({results:db.prepare(sql).all()}),bind(...args){const stmt=db.prepare(sql);return {
       run:()=>({meta:stmt.run(...args)}),all:()=>({results:stmt.all(...args)})
     };}};}}
   };
@@ -28,10 +29,10 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
     if (errorCode===null) throw new Error('timeout');
     return Response.json({errcode:errorCode});
   };
-  const latest={qs:202601,hqwg:202602,djyj:202603};
-  const call=(action,auth='test')=>onRequestPost({env,request:new Request('https://example.org/issue-reminders',{
+  const latest={qs:202601,hqwg:202602,djyj:202603,studytimes:20261218};
+  const call=(action,auth='test',mag='qs')=>onRequestPost({env,request:new Request('https://example.org/issue-reminders',{
     method:'POST',headers:{Authorization:'Bearer '+auth},
-    body:JSON.stringify({action,template:'sample',code:'login',mag:'qs',latest})
+    body:JSON.stringify({action,template:'sample',code:'login',mag,latest})
   })});
   env.ISSUE_ENABLED='false';
   assert.equal((await call('subscribe')).status,503);
@@ -76,6 +77,18 @@ test('只给订阅人发送已经上线的新一期，不重复下发', async t 
   errorCode=43101;
   assert.deepEqual(await (await self()).json(),{step:'发送',code:43101});
   env.ISSUE_ENABLED='true';
+  assert.deepEqual(await (await call('capabilities')).json(),{template:'sample'});
+  errorCode=0;
+  await call('subscribe','test','studytimes');
+  assert.deepEqual((await (await call('status')).json()).pending,['qs','studytimes']);
+  assert.equal((await (await call('dispatch')).json()).sent,0);
+  paper.months['2027-01']=[{date:'2027-01-01'}];
+  assert.equal((await call('dispatch')).status,409);
+  latest.studytimes=20270101;
+  assert.equal((await (await call('dispatch')).json()).sent,1);
+  assert.equal(out.at(-1).page,'pages/catalog/catalog?mag=studytimes&edition=20270101');
+  assert.equal(out.at(-1).data.thing1.value,'2027年01月01日已更新');
+  assert.equal((await (await call('dispatch')).json()).sent,0);
   env.ISSUE_FIELDS='{"thing1":"magazine","date2":"issue"}';
   assert.equal((await call('dispatch')).status,503);
 });
