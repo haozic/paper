@@ -4,6 +4,7 @@
 <view class="app-root {{themeClass}}">
   <view class="page-heading page-heading-sticky" style="padding-top:{{headingTop}}px; padding-right:{{headingRight}}px; --capsule-gap:{{headingRight}}px;">
     <text class="page-heading-title">知更助手</text>
+    <view class="history-entry" bindtap="goHistory" aria-role="button">阅读记录</view>
   </view>
 
   <view class="home-body">
@@ -21,7 +22,7 @@
         </view>
         <view class="mag-info">
           <text class="mag-name">{{item.name}}<text wx:if="{{badges[item.key]}}" class="new-issue">新一期</text></text>
-          <text class="mag-meta">{{item.articles}} 篇 · {{item.issues}} 期</text>
+          <text class="mag-meta">{{item.issues ? item.articles + ' 篇 · ' + item.issues + ' 期' : '按日期阅读'}}</text>
         </view>
       </view>
     </view>

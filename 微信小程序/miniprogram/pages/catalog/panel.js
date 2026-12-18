@@ -28,7 +28,7 @@ Component({
       this.scrollCatalogTo(0);
       this.loadCatalog(mag);
     },
-    recordScroll(e) { this.scrollPosition=e.detail.scrollTop; },
+    recordScroll(e) { this.scrollPosition=e.detail.scrollTop; this.autoExpand(e.detail.scrollTop); },
     scrollCatalogTo(top) {
       this.setData({scrollTop:this.scrollPosition || 0},()=>this.setData({scrollTop:top}));
     },

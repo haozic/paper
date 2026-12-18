@@ -2,21 +2,22 @@ const { syncPage } = require('../../utils/theme.js');
 const net = require('../../utils/net.js');
 const store = require('../../utils/store.js');
 const search = require('../../utils/search.js');
-const { MAGAZINES, MAGAZINE_ORDER, PAGE_SIZE, BODY_YEAR_SPAN } = require('../../utils/config.js');
-const { issueLabel, formatBytes, cnIssue } = require('../../utils/format.js');
+const { MAGAZINES, SHELF_ORDER, PAGE_SIZE, BODY_YEAR_SPAN } = require('../../utils/config.js');
+const { issueLabel, formatBytes } = require('../../utils/format.js');
 const { findPassage } = require('../../utils/render.js');
 const nav = require('../../utils/nav.js');
 
 Page({
   data: {
+    keyboardHeight: 0,
     themeClass: '',
     navTop: 24,
     query: '',
     focus: false,
     scope: 'all',
     match: 'title',
-    scopes: [{ v: 'all', name: '全部刊物' }].concat(
-      MAGAZINE_ORDER.map((k) => ({ v: k, name: MAGAZINES[k].name }))),
+    scopes: [{ v: 'all', name: '全部' }].concat(
+      SHELF_ORDER.map((k) => ({ v: k, name: MAGAZINES[k].name }))),
     matches: [{ v: 'title', name: '标题' }, { v: 'all', name: '标题与正文' }, { v: 'body', name: '正文' }],
     groups: [],
     results: [],
@@ -37,6 +38,15 @@ Page({
   onNetworkChange() {
     if (this.bodyIssues && this.bodyIssues.length) this.updateBodyAction();
   },
+
+  onKeyboardHeight(e) { this.setData({keyboardHeight:e.detail.height || 0}); },
+  onReachBottom() {
+    if (this.data.bodyRunning || this.data.results.length >= 120 || this.data.page >= this.data.pageCount) return;
+    this.appendResults = true;
+    this.nextPage();
+    this.appendResults = false;
+  },
+  onUnload() { this.token++; },
 
   onResize() { this.setData(nav.metrics()); },
 
@@ -130,14 +140,18 @@ Page({
     try {
       if (this.data.scope === 'all') {
         // 跨刊：只匹配标题，走全局索引
-        const index = await search.loadIndex();
+        const [index, papers] = await Promise.all([
+          search.loadIndex(), require('../../utils/studytimes.js').metadata().catch(() => []),
+        ]);
         if (token !== this.token) return;
         const hits = search.searchTitles(index, query);
+        const q = query.toLowerCase();
+        for (const a of papers) if (a.t.toLowerCase().includes(q)) hits.push({...a, m:'studytimes'});
         const groups = search.groupCrossMagResults(hits).map((group) => ({
           mag: group.mag,
           name: group.name,
           count: group.count,
-          items: group.items.slice(0, 6),
+          items: group.items.slice(0, 6).map(a => ({...a, titleParts:this.highlightTitle(a.t), label:issueLabel(a.y,a.i,a.m)})),
           more: group.count > 6,
         }));
         this.setData({
@@ -147,7 +161,7 @@ Page({
           searched: true,
           page: 1,
           pageCount: 1,
-          status: '找到 ' + hits.length + ' 篇 · 全部刊物',
+          status: '找到 ' + hits.length + ' 篇 · ' + (papers.partial ? '学习时报仅搜索本机部分索引' : papers.length ? '全部刊物' : '学习时报索引暂不可用'),
         });
         this.resetBody();
         return;
@@ -185,6 +199,7 @@ Page({
    * @returns {Promise<Array>} 目录
    */
   async loadMeta(conf) {
+    if (conf.key === 'studytimes') return require('../../utils/studytimes.js').metadata();
     if (this.meta && this.metaMag === conf.metaUrl) return this.meta;
     try {
       const res = await net.getJSON(conf.metaUrl, {timeout:30000, maxAgeMs:300000});
@@ -203,6 +218,23 @@ Page({
    * @param {Array} hits 命中条目
    * @returns {Array}
    */
+  highlightTitle(title) {
+    const q=(this.data.query || '').trim();
+    if (!q) return [{text:title,hit:false}];
+    const parts=[]; let cursor=0, at;
+    while ((at=title.toLowerCase().indexOf(q.toLowerCase(),cursor))>=0) {
+      if(at>cursor) parts.push({text:title.slice(cursor,at),hit:false});
+      parts.push({text:title.slice(at,at+q.length),hit:true}); cursor=at+q.length;
+    }
+    if(cursor<title.length) parts.push({text:title.slice(cursor),hit:false});
+    return parts.map((part, offset) => ({...part, offset}));
+  },
+  jumpPage(e) {
+    const page = Math.max(1, Math.min(this.data.pageCount, parseInt(e.detail.value, 10) || 1));
+    if (page === this.data.page) return;
+    this.setData({page}); this.refreshBodyResults();
+    wx.pageScrollTo({scrollTop:0,duration:0});
+  },
   paginate(hits) {
     const start = (this.data.page - 1) * PAGE_SIZE;
     const page = hits.slice(start, start + PAGE_SIZE);
@@ -210,11 +242,12 @@ Page({
       mag: this.data.scope,
       url: a.u,
       title: a.t,
+      titleParts:this.highlightTitle(a.t),
       author: a.a || '',
       section: a.s || '',
       year: a.y,
       issue: a.i,
-      issueLabel: a.y + ' 年第 ' + cnIssue(a.i) + ' 期',
+      issueLabel: issueLabel(a.y, a.i, this.data.scope),
       hasBody: !!a.h,
       passage: this.passages[a.u] || null,
     }));
@@ -229,7 +262,7 @@ Page({
     if (resetPage) this.setData({ page: 1 });
     const count = hits.length;
     this.setData({
-      results: this.paginate(hits),
+      results: this.appendResults ? this.data.results.concat(this.paginate(hits)) : this.paginate(hits),
       pageCount: Math.max(1, Math.ceil(count / PAGE_SIZE)),
     });
     this.setData({ status: this.buildStatus(count) });
@@ -241,7 +274,7 @@ Page({
    * @returns {string}
    */
   buildStatus(count) {
-    const base = '找到 ' + count + ' 篇 · ' + MAGAZINES[this.data.scope].name;
+    const base = '找到 ' + count + ' 篇 · ' + MAGAZINES[this.data.scope].name + (this.meta && this.meta.partial ? '（部分索引）' : '');
     if (this.data.match === 'title') return base;
     return base + ' · 正文已加载 ' + this.data.bodyDone + '/' + this.bodyIssues.length + ' 期';
   },
@@ -289,7 +322,7 @@ Page({
       return;
     }
     const rest = this.bodyIssues.slice(cursor);
-    const win = search.pickBodyWindow(rest, BODY_YEAR_SPAN);
+    const win = this.data.scope === 'studytimes' ? rest.slice(0,12) : search.pickBodyWindow(rest, BODY_YEAR_SPAN);
     const names = net.cachedIssueNames();
     const missing = win.filter(it => !net.hasIssue(names, this.data.scope, it.y, it.i));
     const bytes = missing.length ? search.estimateBodyBytes(this.data.scope, missing) : 0;
@@ -297,6 +330,11 @@ Page({
       const count = rest.filter(it => net.hasIssue(names, this.data.scope, it.y, it.i)).length;
       this.setData({bodyAction:count ? '搜索本机已保存的正文' : '',
         bodyHint:'当前离线 · 剩余 ' + rest.length + ' 期中，本机可搜 ' + count + ' 期'});
+      return;
+    }
+    if (this.data.scope === 'studytimes') {
+      this.setData({bodyAction:(cursor ? '继续搜索 ' : '搜索最近 ') + win.length + ' 期正文',
+        bodyHint:'已搜 ' + this.data.bodyDone + '/' + total + ' 期 · 已保存的正文优先在本机搜索'});
       return;
     }
     if (cursor === 0) {
@@ -328,9 +366,22 @@ Page({
     }
     const localOnly = net.offline();
     const names = localOnly && net.cachedIssueNames();
-    const win = localOnly ? rest.filter(it => net.hasIssue(names, this.data.scope, it.y, it.i))
-      : retry ? rest : search.pickBodyWindow(rest, BODY_YEAR_SPAN);
-    if (localOnly && !retry) {
+    const paper = this.data.scope === 'studytimes';
+    let win = retry ? rest : search.pickBodyWindow(rest, BODY_YEAR_SPAN);
+    if (paper) win = rest.slice(0, 12);
+    if (localOnly) {
+      const available = rest.filter(it => net.hasIssue(names, this.data.scope, it.y, it.i));
+      win = paper ? available.slice(0, 12) : available;
+      if (paper && !retry) {
+        const skipped = win.length ? rest.indexOf(win[win.length - 1]) + 1 : rest.length;
+        for (const it of rest.slice(0, skipped)) {
+          if (!win.includes(it)) this.failedIssues.set(it.y + '-' + it.i, it);
+        }
+        this.bodyCursor += skipped - win.length;
+      }
+    }
+
+    if (localOnly && !retry && !paper) {
       for (const it of rest) {
         if (!net.hasIssue(names, this.data.scope, it.y, it.i)) this.failedIssues.set(it.y + '-' + it.i, it);
       }
@@ -341,7 +392,7 @@ Page({
     const token = this.token;
     this.setData({ bodyRunning: true, bodyTotal: total, bodyDone: Object.keys(this.shards).length });
     this.updateBodyAction();
-    await this.runBodySearch(token, win, retry || localOnly);
+    await this.runBodySearch(token, win, retry || (localOnly && !paper));
   },
 
   /**
@@ -360,7 +411,14 @@ Page({
       await Promise.all(batch.map((it) => search.loadIssueShard(conf.key, it.y, it.i).then((shard) => {
         if (token !== this.token) return;
         const key = it.y + '-' + it.i;
-        this.shards[key] = shard;
+        if (conf.key === 'studytimes') {
+          const query=(this.data.query || '').trim().toLowerCase();
+          for (const a of this.meta || []) {
+            if (a.y !== it.y || a.i !== it.i || !shard[a.u]) continue;
+            this.passages[a.u]=findPassage(shard[a.u],a.t,query);
+          }
+          this.shards[key] = true;
+        } else this.shards[key] = shard;
         this.failedIssues.delete(key);
       }).catch(() => {
         if (token === this.token) this.failedIssues.set(it.y + '-' + it.i, it);
@@ -418,12 +476,12 @@ Page({
 
   prevPage() {
     if (this.data.page <= 1) return;
-    this.setData({ page: this.data.page - 1 });
-    this.refreshBodyResults();
+    this.jumpPage({detail:{value:this.data.page - 1}});
   },
 
   nextPage() {
     if (this.data.page >= this.data.pageCount) return;
+    if (!this.appendResults) return this.jumpPage({detail:{value:this.data.page + 1}});
     this.setData({ page: this.data.page + 1 });
     this.refreshBodyResults();
   },

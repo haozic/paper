@@ -4,6 +4,7 @@
   "themeLocation": "theme.json",
   "pages": [
     "pages/index/index",
+    "pages/history/history",
     "pages/catalog/catalog",
     "pages/article/article",
     "pages/search/search",

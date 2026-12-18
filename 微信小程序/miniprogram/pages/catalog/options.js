@@ -31,7 +31,7 @@ module.exports = () => ({
     return {
       title: MAGAZINES[mag].fullName + ' · 知更助手',
       path: '/pages/catalog/catalog?mag=' + mag,
-      imageUrl: '/assets/share/' + mag + '.jpg',
+      imageUrl: (mag === 'studytimes' ? 'https://paper.zhouhao.cn/data/studytimes/cover.jpg' : '/assets/share/' + mag + '.jpg'),
     };
   },
 
@@ -43,6 +43,7 @@ module.exports = () => ({
   },
   refreshCover() {
     const mag = this.data.mag;
+    if (mag === 'studytimes') { this.setData({cover:'https://paper.zhouhao.cn/data/studytimes/cover.jpg'}); return; }
     if (!this.data.wide) return;
     this.setData({cover:covers.getCached()[mag] || ''});
     covers.ensure((key, path) => {
@@ -56,6 +57,10 @@ module.exports = () => ({
   },
   jumpLatest() {
     this.edition = null;
+    if (this.data.mag === 'studytimes') {
+      if (this.data.months.length) this.showPaperMonth(this.data.months[0]);
+      return;
+    }
     const year = this.data.years[0], issue = year && year.issues[0];
     if (!issue) return;
     const sections = this.sectionsByIssue.get(year.year+'-'+issue.issue);
@@ -122,7 +127,24 @@ module.exports = () => ({
     if (!conf) return;
     const requestId = (this.catalogRequest || 0) + 1;
     this.catalogRequest = requestId;
+    this.requestedDate = null;
+    this.manualClosed = new Set();
+    this.setData({months:[],sections:[],years:[],preview:false,stale:false});
     this.refreshCover();
+    if (mag === 'studytimes') {
+      this.setData({years:[], loading:true, showLoadingHint:true, error:''});
+      try {
+        const result = await require('../../utils/studytimes.js').catalog(forceRefresh);
+        if (requestId !== this.catalogRequest) return;
+        this.paperMonths = result.data.months;
+        const months = Object.keys(this.paperMonths).sort().reverse();
+        this.setData({months, month:months[0], totalArticles:result.data.articles, totalIssues:result.data.issues});
+        await this.showPaperMonth(months[0]);
+      } catch (err) {
+        if (requestId === this.catalogRequest) this.setData({loading:false, error:err.message});
+      }
+      return;
+    }
     clearTimeout(this.loadingTimer);
     const snapshot = require('../../data/mini_catalog.js').mags.find(item => item.key === mag);
     const preview = snapshot && search.buildCatalog(snapshot.latestArticles);
@@ -222,6 +244,66 @@ module.exports = () => ({
     this.catalogRequest++;
   },
 
+  selectMonth(e) {
+    this.showPaperMonth(this.data.months[Number(e.detail.value)]);
+  },
+  showPaperMonth(month) {
+    const dates = (this.paperMonths[month] || []).map(item => ({...item, label:Number(item.date.slice(-2)) + '日'}));
+    if (!dates || !dates.length) { this.setData({loading:false,sections:[],dates:[]}); return; }
+    return this.showPaperDate(dates[0].date, {month, dates, monthIndex:this.data.months.indexOf(month)});
+  },
+  selectDate(e) { this.showPaperDate(e.currentTarget.dataset.date); },
+  async showPaperDate(date, patch = {}) {
+    this.requestedDate = date;
+    const requestId=this.catalogRequest;
+    const dayRequest=this.dayRequest=(this.dayRequest || 0)+1;
+    this.setData({...patch, date, sections:[], loading:true, error:''});
+    try {
+      const result = await require('../../utils/studytimes.js').day(date);
+      if (this.closed || requestId !== this.catalogRequest || dayRequest !== this.dayRequest || this.data.mag !== 'studytimes' || date !== this.requestedDate) return;
+      const sections = result.data.pages.map(name => ({name, items:result.data.articles.filter(a => a.s === name || (a.also && a.also.includes(name)))}));
+      this.setData({sections, loading:false, stale:result.stale});
+    } catch (err) {
+      if (!this.closed && requestId === this.catalogRequest && dayRequest === this.dayRequest && this.data.mag === 'studytimes' && date === this.requestedDate) this.setData({loading:false, error:err.message});
+    }
+  },
+
+  onPageScroll(e) { this.autoExpand(e.scrollTop); },
+  autoExpand(top) {
+    const previous = this.autoScrollTop || 0;
+    this.autoScrollTop = top;
+    if (top <= previous || this.autoBusy || this.data.mag === 'studytimes') return;
+    this.autoBusy = true;
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const request = this.catalogRequest;
+    const query = this.createSelectorQuery ? this.createSelectorQuery() : wx.createSelectorQuery();
+    query.selectAll('.issue-row').boundingClientRect(rects => {
+      this.autoBusy = false;
+      if (this.closed || request !== this.catalogRequest) return;
+      const visible = new Set((rects || []).filter(rect =>
+        rect.top > this.data.headingTop + 104 && rect.top < info.windowHeight - 100
+      ).map(rect => rect.id));
+      for (const [y, year] of this.data.years.entries()) {
+        if (!year.open) continue;
+        const i = year.issues.findIndex(issue => {
+          const id = 'edition-' + year.year + '-' + issue.issue;
+          return !issue.open && visible.has(id) && !this.manualClosed.has(id);
+        });
+        if (i < 0) continue;
+        const path = 'years[' + y + '].issues[' + i + ']';
+        const sections = this.sectionsByIssue.get(year.year + '-' + year.issues[i].issue);
+        this.setData({[path+'.open']:true, [path+'.sections']:sections || []});
+        break;
+      }
+    }).exec();
+  },
+  pickPaperDate(e) {
+    const date=e.detail.value;
+    const month=date.slice(0,7);
+    const dates=(this.paperMonths[month] || []).map(item => ({...item, label:Number(item.date.slice(-2)) + '日'}));
+    if (!dates.some(item => item.date === date)) { wx.showToast({title:'该日没有报纸',icon:'none'}); return; }
+    this.showPaperDate(date,{month,dates,monthIndex:this.data.months.indexOf(month)});
+  },
   toggleYear(e) {
     this.edition = null;
     const year = e.currentTarget.dataset.year;
@@ -251,6 +333,9 @@ module.exports = () => ({
     const i = this.data.years[y].issues.findIndex((row) => row.issue === issue);
     if (i < 0) return;
     const open = !this.data.years[y].issues[i].open;
+    const id='edition-'+year+'-'+issue;
+    if (!this.manualClosed) this.manualClosed=new Set();
+    if(open) this.manualClosed.delete(id); else this.manualClosed.add(id);
     if (open) require('../../utils/issue-state.js').visit(this.data.mag, year, issue);
     const path = 'years[' + y + '].issues[' + i + ']';
     this.setData({ [path + '.open']: open, [path + '.sections']: open ? this.sectionsByIssue.get(year + '-' + issue) : [] }, () => {

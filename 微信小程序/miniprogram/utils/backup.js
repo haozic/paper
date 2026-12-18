@@ -20,7 +20,7 @@ function check(valid) {
   if (!valid) throw Error('数据格式异常或版本不兼容，未执行恢复');
 }
 function entry(x) {
-  return object(x) && link(x.url) && validMag(x.mag) && optional(x.ts,number) &&
+  return object(x) && link(x.url) && validMag(x.mag) && optional(x.ts,number) && optional(x.tags,v => Array.isArray(v) && v.every(t => typeof t === 'string' && t.length <= 30)) &&
     ['t','a','s','mag','magName'].every(k => optional(x[k],v => typeof v === 'string')) &&
     ['y','i'].every(k => optional(x[k],number));
 }
@@ -34,7 +34,7 @@ function validate(data) {
   check(data.favorites.every(entry));
   for (const n of data.notes) {
     check(entry(n) && segment(n) && isText(n.id) && /^[\w.:-]+$/.test(n.id) &&
-      optional(n.note, v => typeof v === 'string') && optional(n.noteAt, number) &&
+      optional(n.color,v => ['#70a58b','#c49a39','#6195c8','#c77d98'].includes(v)) && optional(n.note, v => typeof v === 'string') && optional(n.noteAt, number) &&
       optional(n.segments,v => Array.isArray(v) && v.length && v.every(segment)));
   }
   for (const [url,p] of Object.entries(data.positions)) {
@@ -150,7 +150,7 @@ function render(list, markdown) {
   for (const rows of groups.values()) {
     const first = rows[0];
     const source = [first.magName || (MAGAZINES[first.mag] || {}).name,
-      first.y && first.i && first.y+'年第'+first.i+'期',first.a].filter(Boolean).join(' · ');
+      first.y && first.i && (first.mag === 'studytimes' ? require('./format.js').issueLabel(first.y,first.i,first.mag) : first.y+'年第'+first.i+'期'),first.a].filter(Boolean).join(' · ');
     lines.push('',(markdown ? '## ' : '')+(first.t || '未命名文章'),'',source,first.url);
     for (const n of rows) {
       lines.push('',date(n.noteAt || n.ts));

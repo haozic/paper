@@ -5,7 +5,7 @@
 
   <view class="page about-page">
     <view class="group-label">简介</view>
-    <view class="glass-block prose">按期浏览三本刊物，也可按关键词查找往期文章。</view>
+    <view class="glass-block prose">按期浏览三刊和《学习时报》，也可按关键词查找往期文章。</view>
 
     <view class="group-label">更新与来源</view>
     <view class="glass-block about-list">
@@ -16,7 +16,7 @@
       <view class="about-row" wx:for="{{mags}}" wx:key="key">
         <view class="row-head">
           <text class="about-mag">{{item.name}}</text>
-          <text class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text>
+          <text wx:if="{{item.issues}}" class="about-count">{{item.articles}} 篇 · {{item.issues}} 期</text>
         </view>
         <text class="range">{{item.range}}</text>
         <text class="publisher">{{item.publisher}}</text>

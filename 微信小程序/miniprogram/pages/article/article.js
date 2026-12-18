@@ -53,7 +53,7 @@ function articleShare(data) {
   if (!url || !Object.prototype.hasOwnProperty.call(MAGAZINES, mag)) return null;
   return {
     title: article && article.t,
-    imageUrl: '/assets/share/' + mag + '.jpg',
+    imageUrl: (mag === 'studytimes' ? 'https://paper.zhouhao.cn/data/studytimes/cover.jpg' : '/assets/share/' + mag + '.jpg'),
     query: 'mag=' + mag + '&url=' + encodeURIComponent(url),
   };
 }
@@ -81,7 +81,7 @@ Page({
     showLoadingHint: false,
     error: '',
     stale: false,
-    selection: null, selectionActions: ['划线','写想法','复制'],
+    nativeSelection:false, selectionMode: 'annotation', selection: null, selectionActions: ['复制','划线','写想法'],
     progress: 0,
     showBackTop: false,
     resume: null,
@@ -111,6 +111,8 @@ Page({
   },
 
   onLoad(query) {
+    this.setData({nativeSelection:!!(wx.canIUse && wx.canIUse('selection'))});
+    if (wx.getStorageSync('reading-selection-mode') === 'system') this.setData({selectionMode:'system'});
     const mag = (query && query.mag) || 'qs';
     let url = (query && query.url) || '';
     try {
@@ -146,6 +148,7 @@ Page({
   },
 
   onShow() {
+    require('../../utils/history.js').resume(this);
     this.readerVisible = true;
     this.scheduleIssuePrefetch();
     const settings = store.getReadingSettings();
@@ -228,7 +231,7 @@ Page({
   scheduleIssuePrefetch() {
     clearTimeout(this.issuePrefetchTimer);
     const article = this.data.article;
-    if (!this.readerVisible || !article || !article.y || !article.i || !wx.getNetworkType) return;
+    if (this.data.mag === 'studytimes' || !this.readerVisible || !article || !article.y || !article.i || !wx.getNetworkType) return;
     this.issuePrefetchTimer = setTimeout(() => wx.getNetworkType({
       success: result => {
         if (result.networkType === 'wifi' && this.readerVisible && this.data.url === article.u) {
@@ -257,7 +260,9 @@ Page({
         if (!result.data.article || result.data.article.u !== url) throw new Error('文章编号不匹配');
         ({ body, article } = result.data);
         stale = result.stale;
+        meta = result.neighbors;
       } catch (err) {
+        if (conf.key === 'studytimes') throw err;
         // 兼容离线设备中已有的整期缓存及尚未部署单篇文件的数据源。
         const missing = err.status === 404 || err.status === 410;
         meta = net.cachedCatalog(conf.metaUrl);
@@ -283,12 +288,13 @@ Page({
           stale = issue.stale;
         }
       }
-      this.setData({ article, issueLabel: issueLabel(article.y, article.i), faved: store.isFavorite(url), stale: !!stale });
+      this.setData({ article, issueLabel: issueLabel(article.y, article.i, this.data.mag), faved: store.isFavorite(url), stale: !!stale });
       require('../../utils/issue-state.js').visit(conf.key, article.y, article.i);
       this.retryOnReconnect = false;
       this.rawBody = body;
       clearTimeout(this.loadingHintTimer);
       this.renderBody(body, article);
+      require('../../utils/history.js').open(this, this.data.mag, article);
       this.scheduleIssuePrefetch();
       wx.setNavigationBarTitle({ title: '阅读' });
       wx.nextTick(() => this.measure());
@@ -324,7 +330,7 @@ Page({
       const rel = related.findRelated(meta, pos, 3).map((r) => ({
         url: r.article.u,
         t: r.article.t,
-        issueLabel: issueLabel(r.article.y, r.article.i),
+        issueLabel: issueLabel(r.article.y, r.article.i, conf.key),
         section: r.article.s || '',
       }));
 
@@ -368,7 +374,7 @@ Page({
     }
     this.hits = render.indexMatches(out.blocks, this.keyword);
     const words = out.words;
-    const parts = [issueLabel(article.y, article.i)];
+    const parts = [issueLabel(article.y, article.i, this.data.mag)];
     if (article.s) parts.push(article.s);
     if (article.a) parts.push(article.a);
     if (!words && out.blocks.some((block) => block.image)) parts.push('图表');
@@ -465,9 +471,18 @@ Page({
     if (Math.abs(top - currentTop) > 2) wx.pageScrollTo({ scrollTop: Math.max(0, Math.round(top)), duration: 0 });
   },
 
+  recordActivity() { require('../../utils/history.js').touch(this); },
   onPageScroll(e) {
+    require('../../utils/history.js').touch(this);
     const delta = e.scrollTop - (this.currentScrollTop || 0);
     this.currentScrollTop = e.scrollTop;
+    if (delta && this.data.selection && this.data.selection.native && this.nativeAnchor) {
+      const anchor = this.nativeAnchor;
+      anchor.top -= delta;
+      const viewport = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      this.setData({...this.menuPlacement(anchor.x, anchor.top, anchor.top + anchor.height),
+        menuOffscreen:anchor.top < this.data.navTop || anchor.top > viewport.windowHeight});
+    }
     if (delta && this.data.selection && this.selectionRects) {
       this.selectionShift = (this.selectionShift || 0) + delta;
       if (this.dragPoint) this.queueDrag();
@@ -684,7 +699,7 @@ Page({
   },
   menuPlacement(x, firstTop, lastBottom) {
     const viewport = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    const width = Math.min(168, viewport.windowWidth - 16);
+    const width = Math.min(232, viewport.windowWidth - 16);
     const left = Math.max(8, Math.min(x - width / 2, viewport.windowWidth - width - 8));
     const safeTop = (this.data.navTop || 0) + 6;
     const below = firstTop - 76 < safeTop;
@@ -708,7 +723,51 @@ Page({
     const x = first.top === last.top ? (first.left + last.right)/2 : (anchor.left + anchor.right)/2;
     this.setData({...this.menuPlacement(x, menuAnchor.top, menuEnd.bottom), menuOffscreen:!visible(first) && !visible(last), handles:this.selectionHandles(s.start,s.end)});
   },
+  nativeSelectionChanged(e) {
+    if (this.data.selectionMode === 'system' || !this.data.nativeSelection) return;
+    const d = e.detail || {};
+    clearTimeout(this.nativeCollapse);
+    if (d.isCollapsed || !d.selectedString) {
+      this.nativeCollapse = setTimeout(() => {
+        if (!this.data.editor && !this.choosingColor && this.data.selection && this.data.selection.native) this.endSelection();
+      }, 180);
+      return;
+    }
+    const first = this.cleanBlocks.findIndex(b => 'native-p-'+b.id === d.firstNodeId);
+    const last = this.cleanBlocks.findIndex(b => 'native-p-'+b.id === d.lastNodeId);
+    if (first < 0 || last < first || d.firstOffset == null || d.lastOffset == null) return this.endSelection();
+    const chars = [], positions = [];
+    for (let index = first; index <= last; index++) {
+      const text = clips.visible(this.cleanBlocks[index]);
+      let offset = index === first ? Number(d.firstOffset) : 0;
+      const limit = index === last ? Number(d.lastOffset) : text.length;
+      for (const char of text.slice(offset, limit)) {
+        chars.push(char);
+        positions.push({index, offset});
+        offset += char.length;
+      }
+    }
+    if (!chars.length || chars.join('').replace(/\s/g, '') !== d.selectedString.replace(/\s/g, '')) {
+      return this.endSelection();
+    }
+    const start = 0, end = chars.length - 1;
+    this.selectionModel = {chars, positions};
+    this.selectionRects = null;
+    const rect = d.firstRangeRect || {};
+    const left = Number(rect.left || rect.x) || 16, top = Number(rect.top || rect.y) || 120;
+    this.nativeAnchor = {x:left + (Number(rect.width) || 80) / 2, top, height:Number(rect.height) || 24};
+    this.setData({...this.menuPlacement(left+(Number(rect.width)||80)/2,top,Number(rect.bottom)||top+(Number(rect.height)||24)),
+      selection:{native:true,start,end,index:first},handles:[],dragging:false,menuOffscreen:false});
+  },
+  keepSelection() {},
+  setSelectionMode(e) {
+    this.endSelection();
+    const selectionMode = e.currentTarget.dataset.mode;
+    wx.setStorageSync('reading-selection-mode', selectionMode);
+    this.setData({selectionMode});
+  },
   beginSelection(e) {
+    if (this.data.selectionMode === 'system' || this.data.nativeSelection) return;
     this.stopEdgeScroll();
     const index = Number(e.currentTarget.dataset.index);
     const text = clips.visible(this.cleanBlocks[index]);
@@ -780,7 +839,13 @@ Page({
       const block = this.cleanBlocks[pieces[0].index];
       const previous = clips.all().find(c => c.url === this.data.url && c.paragraph === block.id && c.start === start && c.text === text);
       this.setData({editor:{quote:text,initial:previous && previous.note || ''}});
-    } else if (action === '划线') this.saveSelection(s, action, '');
+    } else if (action === '划线') {
+      this.choosingColor = true;
+      wx.showActionSheet({itemList:['绿色','金色','蓝色','粉色'], complete:() => { this.choosingColor = false; }, success:r => {
+        this.pendingMarkColor = ['#70a58b','#c49a39','#6195c8','#c77d98'][r.tapIndex];
+        this.saveSelection(s, action, '');
+      }});
+    }
     else this.endSelection();
   },
   closeEditor() { this.setData({editor:null}); },
@@ -804,9 +869,11 @@ Page({
     const saved = clips.all();
     const old = saved.find(c => c.url === a.u && c.paragraph === this.cleanBlocks[index].id && c.paragraphText === paragraphText && c.start === start && c.text === text);
     const clip = { id:old ? old.id : 'q'+Date.now().toString(36)+'-'+index, paragraph:this.cleanBlocks[index].id,
+      color:this.pendingMarkColor || old && old.color || '#70a58b',
       kind:old && kind === '收藏' ? old.kind : kind, note:note || old && old.note || '', paragraphText, text, start, segments,
       before:clips.visible(this.cleanBlocks[index-1]), after:clips.visible(this.cleanBlocks[index+1]),
       url:a.u, articleId:articleId(a.u), mag:this.data.mag, magName:this.data.magName, t:a.t, a:a.a, y:a.y, i:a.i, ts:Date.now() };
+    this.pendingMarkColor = null;
     if (clip.note) clip.noteAt = (old && (old.noteAt || (old.note && old.ts))) || clip.ts;
     if (clips.write([clip].concat(saved.filter(c => c.id !== clip.id)))) {
       this.endSelection();
@@ -865,6 +932,7 @@ Page({
   },
 
   onHide() {
+    require('../../utils/history.js').pause(this);
     this.readerVisible = false;
     clearTimeout(this.issuePrefetchTimer);
     this.stopEdgeScroll();
@@ -881,6 +949,8 @@ Page({
   },
 
   onUnload() {
+    clearTimeout(this.nativeCollapse);
+    require('../../utils/history.js').pause(this);
     this.readerVisible = false;
     clearTimeout(this.issuePrefetchTimer);
     this.stopEdgeScroll();
@@ -1024,6 +1094,7 @@ Page({
     });
     if (now === null) return wx.showToast({ title: '保存失败，请重试', icon: 'none' });
     this.setData({ faved: now });
+    if (now) require('../../utils/favorite-tags.js').choose(this.data.url);
     wx.showToast({ title: now ? '已收藏' : '已取消', icon: 'none' });
   },
 
@@ -1112,6 +1183,11 @@ Page({
   },
 
   onShareAppMessage() {
+    if (this.data.selection && this.selectionModel) {
+      const text = clips.selectedSegments({...this.selectionModel,...this.data.selection}, this.cleanBlocks).map(p => p.text).join(' ');
+      const card = articleShare(this.data);
+      return {title:text.slice(0,100), imageUrl:card.imageUrl, path:'/pages/article/article?' + card.query};
+    }
     const card = articleShare(this.data);
     if (!card || !card.title) return require('../../utils/share.js').homeCard();
     return {title:card.title, imageUrl:card.imageUrl, path:'/pages/article/article?' + card.query};

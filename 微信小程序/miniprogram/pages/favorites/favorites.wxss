@@ -58,3 +58,6 @@
 .fav-tabs { margin-bottom:10px; }
 @media (min-width:680px) { .fav-tabs { margin-bottom:0; } }
 .theme-dark .library-search,.theme-dark .article-list,.theme-dark .article-list .swipe-face { background:var(--card); }
+
+.tag-filter { padding:0 8px; line-height:44px; color:var(--primary); font-size:14px; max-width:48vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tag-link { color:var(--primary); padding:6px 0; }

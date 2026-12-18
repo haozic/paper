@@ -48,5 +48,16 @@ Page({
     } catch (e) {
       this.setData(archiveView(snapshot));
     }
+    const result = await require('../../utils/studytimes.js').catalog().catch(() => null);
+    const paper = MAGAZINES.studytimes;
+    const info = {key:paper.key, name:paper.fullName, publisher:'学习时报数字报', source:paper.source};
+    if (result) {
+      const {months, articles, issues} = result.data;
+      const keys = Object.keys(months).sort();
+      const first = months[keys[0]];
+      info.range = first[first.length - 1].date + ' 至 ' + months[keys[keys.length - 1]][0].date;
+      Object.assign(info, {articles, issues});
+    }
+    this.setData({mags:this.data.mags.filter(item => item.key !== paper.key).concat(info)});
   },
 });

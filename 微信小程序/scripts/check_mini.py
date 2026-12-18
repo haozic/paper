@@ -348,7 +348,7 @@ def check_only_three(ck):
             # 允许出现在「明确排除」的说明文字里，但不允许出现在配置或数据里
             if bad_key in text and rel.endswith('.json'):
                 bad.append('%s 含 %s' % (rel, bad_key))
-    ck.check('S9', not bad, '只收录三刊，没有《旗帜》与讲话库' if not bad else '；'.join(bad))
+    ck.check('S9', not bad, '收录三刊与学习时报，未混入《旗帜》与讲话库' if not bad else '；'.join(bad))
 
     # 索引里也不能有第四本刊
     index_path = os.path.join(MINI_ROOT, 'data', 'mini_index.js')

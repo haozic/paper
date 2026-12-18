@@ -1,0 +1,129 @@
+page {
+  background: #f3f4f7;
+}
+.history {
+  padding: 40rpx 32rpx;
+  color: #20252c;
+}
+.subtitle,
+.foot {
+  display: block;
+  color: #8b9199;
+  font-size: 24rpx;
+  margin: 18rpx 0 30rpx;
+}
+.calendar-scroll {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 0;
+}
+.calendar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 22rpx);
+  grid-auto-columns: 22rpx;
+  gap: 6rpx;
+  width: max-content;
+  padding: 0 24rpx;
+}
+.cell {
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 5rpx;
+  background: #ebedf0;
+  flex-shrink: 0;
+}
+.level-1 {
+  background: #9be9a8;
+}
+.level-2 {
+  background: #40c463;
+}
+.level-3 {
+  background: #30a14e;
+}
+.level-4 {
+  background: #216e39;
+}
+.selected {
+  outline: 3rpx solid #20252c;
+  outline-offset: 2rpx;
+}
+.legend {
+  display: flex;
+  gap: 6rpx;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 20rpx;
+  color: #92979f;
+  margin: 18rpx 0 38rpx;
+}
+.date {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.stats {
+  font-size: 25rpx;
+  color: #858c96;
+  margin: 15rpx 0 25rpx;
+}
+.list {
+  background: #fff;
+  border-radius: 24rpx;
+  overflow: hidden;
+}
+.row {
+  padding: 28rpx;
+  border-bottom: 1rpx solid #f0f1f3;
+}
+.article-title {
+  display: block;
+  font-size: 29rpx;
+  line-height: 1.6;
+}
+.meta {
+  display: block;
+  color: #92979f;
+  font-size: 23rpx;
+  margin-top: 10rpx;
+}
+.empty {
+  padding: 65rpx 20rpx;
+  text-align: center;
+  color: #9399a1;
+  font-size: 27rpx;
+}
+.foot {
+  text-align: center;
+  font-size: 21rpx;
+}
+.history {
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+.theme-dark {
+  background: #191c22;
+  color: #e6e8ed;
+}
+.theme-dark .list,
+.theme-dark .calendar-scroll {
+  background: #252a32;
+}
+.theme-dark .row {
+  border-color: #343a44;
+}
+.theme-dark .level-0 {
+  background: #353c45;
+}
+
+.theme-dark .selected { outline-color:#d7dfeb; }
+@media (min-width:680px) {
+  .history { max-width:780px; margin:auto; padding:24px; }
+  .article-title { font-size:17px; }
+  .date { font-size:20px; }
+  .stats,.subtitle,.meta,.empty,.foot { font-size:14px; }
+  .row { padding:16px; }
+  .calendar { grid-template-rows:repeat(7,18px); grid-auto-columns:18px; gap:6px; }
+  .cell { width:18px; height:18px; border-radius:4px; }
+}

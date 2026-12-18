@@ -194,7 +194,7 @@ function request(path, opts) {
 // 只驻留最近打开的目录与期次，连续阅读时复用已经解析的对象。
 const recent = new Map();
 function remember(path, data, checkedAt) {
-  if (!/\/(?:meta|issues\/\d+-\d+|reader\/\w+\/[0-9a-f]{8})\.json$/.test(path)) return;
+  if (!path.startsWith('data/studytimes/issues/') && !/\/(?:meta|issues\/\d+-\d+|reader\/\w+\/[0-9a-f]{8})\.json$/.test(path)) return;
   recent.delete(path);
   recent.set(path, { data, checkedAt });
   if (recent.size > 4) recent.delete(recent.keys().next().value);
@@ -210,7 +210,7 @@ function remember(path, data, checkedAt) {
  */
 const pendingCatalogs = new Map();
 function getJSON(path, opts) {
-  if (path !== 'data/reader/versions.json' && (!path.endsWith('/meta.json') || (opts && opts.forceRefresh))) return loadJSON(path, opts);
+  if (!path.startsWith('data/studytimes/') && path !== 'data/reader/versions.json' && (!path.endsWith('/meta.json') || (opts && opts.forceRefresh))) return loadJSON(path, opts);
   if (!pendingCatalogs.has(path)) {
     pendingCatalogs.set(path, loadJSON(path, opts).finally(() => pendingCatalogs.delete(path)));
   }
@@ -240,7 +240,7 @@ async function loadJSON(path, opts) {
   const etag = cached && saved.etag;
   let res;
   try {
-    const version = path === 'data/reader/versions.json' ? Math.floor(Date.now() / 60000) : revision && revision.version;
+    const version = path === 'data/reader/versions.json' || path.startsWith('data/studytimes/') ? Math.floor(Date.now() / 60000) : revision && revision.version;
     res = await request(version ? path + '?v=' + version : path, { etag: etag, timeout: o.timeout });
   } catch (err) {
     if (cached) {
@@ -299,6 +299,10 @@ let pausePrefetch = false;
 const issueMaxAge = 7 * 86400000;
 
 function issuePath(mag, year, issue) {
+  if (mag === 'studytimes') {
+    const paper = require('./studytimes.js');
+    return paper.dayPath(paper.issueDate(year, issue));
+  }
   return MAGAZINES[mag].issuesBase + '/' + year + '-' + issue + '.json';
 }
 
@@ -312,6 +316,10 @@ function hasIssue(names, mag, year, issue) {
 }
 
 function loadIssue(mag, year, issue, prefetch) {
+  if (mag === 'studytimes') {
+    const paper = require('./studytimes.js');
+    return paper.day(paper.issueDate(year, issue)).then(result => ({...result, data:result.data.bodies}));
+  }
   const path = issuePath(mag, year, issue);
   if (prefetch && (pausePrefetch || offline())) return Promise.resolve(null);
   const saved = recent.get(path) || record(path);
@@ -358,6 +366,7 @@ function articleFromIssue(mag, url) {
 
 const openingArticles = new Map();
 function readArticle(mag, url) {
+  if (mag === 'studytimes') return require('./studytimes.js').read(url);
   const id = require('./article-id.js').articleId(url);
   const path = 'data/reader/' + mag + '/' + id + '.json';
   if (openingArticles.has(path)) return openingArticles.get(path);

@@ -12,7 +12,7 @@
 .home-resume-progress { flex: none; margin-left: auto; color: var(--text-3); font-size: 12px; }
 
 /* 小程序首页的阅读视口更窄，封面控制在 260px 内，保留完整比例。 */
-.magazine-grid { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.magazine-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); justify-items:center; gap:24px 16px; }
 .magazine-card { width: 100%; max-width: 260px; display: flex; flex-direction: column; align-items: center; }
 
 /* 封面：网页 .mag-cover */
@@ -52,7 +52,7 @@
   .home-resume { max-width:580px; margin-bottom:clamp(24px,5vh,56px); padding:14px 20px; }
   .home-resume-title { font-size:16px; }
   .home-resume-label,.home-resume-progress,.mag-meta { font-size:14px; }
-  .magazine-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:1080px; margin:0 auto; gap:clamp(24px,4vw,56px); align-items:start; }
+  .magazine-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); max-width:1080px; margin:0 auto; gap:clamp(24px,4vw,56px); align-items:start; }
   .magazine-card { max-width:330px; justify-self:center; cursor:pointer; }
   .mag-info { padding-top:20px; }
   .mag-name { font-size:22px; }
@@ -71,3 +71,5 @@
 .main-pane[hidden] { display:none; }
 
 .shelf-pressed { opacity:.84; }
+
+.history-entry { margin-left:auto; padding:0 8px; line-height:44px; color:var(--text-2); font-size:14px; }

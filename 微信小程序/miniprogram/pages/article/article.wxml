@@ -20,7 +20,9 @@
 
   <block wx:else>
     <view class="article-head" style="padding-top:{{navTop}}px;">
+      <text class="ap-meta" wx:if="{{article.intro}}">{{article.intro}}</text>
       <text class="ap-title" style="{{fontStyle}}" user-select="{{true}}">{{article.t}}</text>
+      <view wx:if="{{article.subtitle}}" class="ap-meta">{{article.subtitle}}</view>
       <view class="ap-meta">{{metaText}}</view>
     </view>
 
@@ -29,8 +31,21 @@
       <view class="btn btn-ghost btn-sm" bindtap="scrollToResume">继续阅读</view>
     </view>
 
-    <view class="article-body-wrap" style="{{bodyStyle}}{{fontStyle}}">
-      <view class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" bindlongpress="beginSelection" data-index="{{index}}" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
+    <selection wx:if="{{nativeSelection && selectionMode !== 'system'}}" disable-context-menu bind:selectionchange="nativeSelectionChanged">
+      <view class="article-body-wrap" style="{{bodyStyle}}{{fontStyle}}" bindtouchstart="recordActivity">
+        <view wx:for="{{blocks}}" wx:key="id" class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" id="para-{{item.id}}">
+          <button wx:if="{{item.image && failedImages['p' + item.id]}}" class="reading-image-retry" data-id="{{item.id}}" data-src="{{item.image}}" bindtap="retryImage">图片加载失败 · 点按重试</button>
+          <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"/>
+          <block wx:else>
+            <rich-text wx:if="{{item.id === hitBlock}}" class="hit-probe" aria-hidden="true" nodes="{{hitPrefix}}"></rich-text>
+            <rich-text id="native-p-{{item.id}}" user-select="{{true}}" data-index="{{index}}" catchtap="viewMarks" nodes="{{markedHtml['p' + item.id] && hitBlock !== item.id ? markedHtml['p' + item.id] : item.html}}"/>
+          </block>
+        </view>
+        <view class="ap-no-body" wx:if="{{!blocks.length}}">本条已收录目录，暂无正文。</view>
+      </view>
+    </selection>
+    <view wx:else class="article-body-wrap" style="{{bodyStyle}}{{fontStyle}}">
+      <view class="reading-paragraph {{marks['p' + item.id] ? 'marked' : ''}} {{flashId === item.id ? 'flash' : ''}}" bindtouchstart="recordActivity" bindlongpress="beginSelection" data-index="{{index}}" wx:for="{{blocks}}" wx:key="id" id="para-{{item.id}}">
         <button wx:if="{{item.image && failedImages['p' + item.id]}}" class="reading-image-retry" data-id="{{item.id}}" data-src="{{item.image}}" bindtap="retryImage">图片加载失败 · 点按重试</button>
         <image wx:elif="{{item.image}}" src="{{item.image}}" aria-label="{{item.alt}}" mode="widthFix" class="reading-image" data-id="{{item.id}}" data-src="{{item.image}}" bindload="imageSettled" binderror="imageFailed"></image>
         <block wx:else>
@@ -38,9 +53,9 @@
           <view wx:if="{{selection && selection.paragraphs['p' + item.id]}}" class="selectable-line" style="{{selection.paragraphs['p' + item.id].style}}">
             <text wx:for="{{selection.paragraphs['p' + item.id].glyphs}}" wx:for-item="ch" wx:for-index="n" wx:key="id" style="{{ch.style}}" data-n="{{ch.id}}" catchtap="adjustSelection" class="select-char {{ch.id >= selection.start && ch.id <= selection.end ? 'chosen' : ''}} {{ch.id === selection.start ? 'sel-start' : ''}} {{ch.id === selection.end ? 'sel-end' : ''}}">{{ch.value}}</text>
           </view>
-          <view wx:elif="{{interactive['p' + item.id] && hitBlock !== item.id}}" style="{{interactive['p' + item.id].style}}"><text wx:for="{{interactive['p' + item.id].runs}}" wx:for-item="run" wx:for-index="runIndex" wx:key="offset" style="{{run.style}}" data-index="{{index}}" data-ids="{{run.ids}}" catchtap="viewMarks">{{run.text}}</text></view>
-          <rich-text wx:else nodes="{{markedHtml['p' + item.id] && hitBlock !== item.id ? markedHtml['p' + item.id] : item.html}}" user-select="{{!item.selectable}}"></rich-text>
-          <view wx:if="{{item.selectable && (!interactive['p' + item.id] || hitBlock === item.id) && !(selection && selection.paragraphs['p' + item.id])}}" class="selection-target" data-index="{{index}}" catchtap="viewMarks"></view>
+          <view wx:elif="{{selectionMode !== 'system' && interactive['p' + item.id] && hitBlock !== item.id}}" style="{{interactive['p' + item.id].style}}"><text wx:for="{{interactive['p' + item.id].runs}}" wx:for-item="run" wx:for-index="runIndex" wx:key="offset" style="{{run.style}}" data-index="{{index}}" data-ids="{{run.ids}}" catchtap="viewMarks">{{run.text}}</text></view>
+          <rich-text wx:else nodes="{{markedHtml['p' + item.id] && hitBlock !== item.id ? markedHtml['p' + item.id] : item.html}}" user-select="{{selectionMode === 'system' || !item.selectable}}"></rich-text>
+          <view wx:if="{{selectionMode !== 'system' && item.selectable && (!interactive['p' + item.id] || hitBlock === item.id) && !(selection && selection.paragraphs['p' + item.id])}}" class="selection-target" data-index="{{index}}" catchtap="viewMarks"></view>
         </block>
       </view>
       <view class="ap-no-body" wx:if="{{!blocks.length}}">{{article.h ? '正文内容未能显示。' : '本条已收录目录，暂无正文。'}}</view>
@@ -69,9 +84,10 @@
 
   <view wx:if="{{selection && !editor && !dragging && !menuOffscreen}}" class="select-menu {{menuBelow ? 'menu-below' : ''}}" style="top:{{menuTop}}px;left:{{menuLeft}}px;width:{{menuWidth}}px">
     <button wx:for="{{selectionActions}}" wx:key="*this" data-action="{{item}}" catchtap="selectionAction">{{item}}</button>
+    <button open-type="share" catchtap="keepSelection">分享</button>
     <view aria-hidden="true" class="menu-tip" style="left:{{menuTip}}px"></view>
   </view>
-  <block wx:if="{{selection && !editor}}">
+  <block wx:if="{{selection && !selection.native && !editor}}">
     <view wx:for="{{handles}}" wx:key="edge" class="drag-handle handle-{{item.edge}}" style="left:{{item.x}}px;top:{{item.y}}px" data-edge="{{item.edge}}" catchtouchstart="handleStart" catchtouchmove="selectionTouchMove" catchtouchend="finishDrag" catchtouchcancel="finishDrag" catchtap="positionSelectionMenu"></view>
   </block>
   <!-- 底部工具栏：与网页 .reading-dock 同款 -->
@@ -165,6 +181,7 @@
           </view>
         </view>
         <block wx:else>
+        <view class="asp-section asp-full"><text class="asp-label">选取</text><view class="asp-btn-group"><view class="asp-btn {{selectionMode === 'annotation' ? 'active' : ''}}" data-mode="annotation" bindtap="setSelectionMode">批注</view><view class="asp-btn {{selectionMode === 'system' ? 'active' : ''}}" data-mode="system" bindtap="setSelectionMode">系统选取</view></view></view>
         <view class="asp-section asp-full">
           <text class="asp-label">字号</text>
           <view class="asp-btn-group">

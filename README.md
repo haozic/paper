@@ -95,7 +95,7 @@ python scripts/build_styles.py --check
 
 四刊抓取步骤、期次参数和正文修复方法见 [采集脚本说明](scripts/README.md)。抓取脚本需要 `requests` 与 `beautifulsoup4`；纯数据检查和构建脚本不依赖这两个包。
 
-GitHub Actions 的 [Update official content](.github/workflows/auto-update.yml) 每天北京时间 09:17、20:17 自动检查四刊和讲话库官网目录。发现新增内容后，它会抓取、重建索引、同步本页“数据范围”、更新页面日期与缓存版本，通过数据和脚本检查后提交到 `main`，再由 Cloudflare Pages 的 Git 集成发布；无更新时不提交。抓取或校验失败会使任务失败，不发布部分结果。也可在 GitHub 仓库的 **Actions → Update official content → Run workflow** 手动运行，或本地只读检查：
+GitHub Actions 的 [Update official content](.github/workflows/auto-update.yml) 每天北京时间 09:17、20:17 自动检查四刊、讲话库及小程序《学习时报》官网目录。发现新增内容后，它会抓取、重建索引、同步本页“数据范围”、更新页面日期与缓存版本，通过数据和脚本检查后提交到 `main`，再由 Cloudflare Pages 的 Git 集成发布；无更新时不提交。抓取或校验失败会使任务失败，不发布部分结果。也可在 GitHub 仓库的 **Actions → Update official content → Run workflow** 手动运行，或本地只读检查：
 
 ```bash
 python scripts/auto_update.py --check-only

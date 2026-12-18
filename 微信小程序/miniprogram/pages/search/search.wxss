@@ -93,3 +93,16 @@
   .result-title,.search-input { font-size:17px; }
   .result-meta,.chip,.search-btn { font-size:14px; }
 }
+
+.search-row {position:fixed;left:0;right:0;z-index:20;background:var(--glass);backdrop-filter:blur(24px);padding:10px 16px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;}
+.page {padding-bottom:120px;}
+@media(min-width:768px){.search-row{left:calc((100% - 720px)/2);right:calc((100% - 720px)/2);border-radius:16px 16px 0 0;}}
+
+.result-title .mark { color:var(--primary); font-weight:650; }
+.page-number{width:48px;text-align:center;padding:10px;border:1px solid var(--border);border-radius:8px;}
+
+@media (max-width:360px) {
+  .search-head { padding-left:10px; padding-right:10px; }
+  .search-head .scope-chips .chip:first-child { flex:.65; }
+  .search-head .scope-chips .chip:nth-child(2) { flex:.65; }
+}

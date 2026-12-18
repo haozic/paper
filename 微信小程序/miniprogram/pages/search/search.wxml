@@ -3,10 +3,10 @@
     <text class="search-title">搜索</text>
   </view>
   <view class="search-head">
-    <view class="search-row">
+    <view class="search-row" style="bottom:{{keyboardHeight}}px;">
       <view class="search-input-shell">
         <image class="search-icon" src="/assets/icons/search-gray.png" mode="aspectFit"></image>
-        <input class="search-input" value="{{query}}" placeholder="{{scope === 'all' ? '搜索三刊文章标题' : (match === 'body' ? '搜索正文关键词' : '搜索标题、作者或栏目')}}" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" adjust-position="true" cursor-spacing="20" />
+        <input class="search-input" value="{{query}}" placeholder="{{scope === 'all' ? '搜索报刊文章标题' : (match === 'body' ? '搜索正文关键词' : '搜索标题、作者或栏目')}}" placeholder-class="search-ph" confirm-type="search" bindinput="onInput" bindconfirm="doSearch" focus="{{focus}}" adjust-position="false" bindkeyboardheightchange="onKeyboardHeight" cursor-spacing="20" />
         <view class="search-clear" aria-role="button" wx:if="{{query}}" bindtap="clearQuery" aria-label="清空搜索">×</view>
       </view>
       <view class="search-btn {{query ? 'ready' : ''}}" bindtap="doSearch">搜索</view>
@@ -43,8 +43,8 @@
         </view>
         <view class="card">
           <view class="result-item" wx:for="{{item.items}}" wx:for-item="hit" wx:key="u" data-url="{{hit.u}}" data-mag="{{item.mag}}" bindtap="openArticle">
-            <text class="result-title">{{hit.t}}</text>
-            <text class="result-meta">{{hit.y}} 年第 {{hit.i}} 期</text>
+            <text class="result-title"><text wx:for="{{hit.titleParts}}" wx:for-item="part" wx:key="offset" class="{{part.hit ? 'mark' : ''}}">{{part.text}}</text></text>
+            <text class="result-meta">{{hit.label}}</text>
           </view>
           <view class="group-more" wx:if="{{item.more}}" data-mag="{{item.mag}}" bindtap="openGroup">查看全部 {{item.count}} 篇 <text>›</text></view>
         </view>
@@ -54,7 +54,7 @@
     <!-- 单刊结果 -->
     <view class="card" wx:if="{{results.length}}">
       <view class="result-item" wx:for="{{results}}" wx:key="url" data-url="{{item.url}}" data-mag="{{item.mag}}" bindtap="openArticle">
-        <text class="result-title">{{item.title}}</text>
+        <text class="result-title"><text wx:for="{{item.titleParts}}" wx:for-item="part" wx:key="offset" class="{{part.hit ? 'mark' : ''}}">{{part.text}}</text></text>
         <view class="passage" wx:if="{{item.passage}}"><text>{{item.passage.before}}</text><text class="mark">{{item.passage.match}}</text><text>{{item.passage.after}}</text></view>
         <view class="result-meta">
           <text>{{item.issueLabel}}</text>
@@ -78,7 +78,7 @@
     <!-- 分页 -->
     <view class="pager" wx:if="{{pageCount > 1}}">
       <view class="btn btn-ghost btn-sm {{page <= 1 ? 'disabled' : ''}}" bindtap="prevPage">上一页</view>
-      <text class="pager-info">{{page}} / {{pageCount}}</text>
+      <input class="page-number" type="number" value="{{page}}" bindconfirm="jumpPage" bindblur="jumpPage" aria-label="跳转页码"/><text class="pager-info">/ {{pageCount}}</text>
       <view class="btn btn-ghost btn-sm {{page >= pageCount ? 'disabled' : ''}}" bindtap="nextPage">下一页</view>
     </view>
   </view>

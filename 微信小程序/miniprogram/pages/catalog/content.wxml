@@ -4,15 +4,24 @@
   </view>
 
   <view class="page catalog-layout" style="--catalog-heading-height:{{headingTop + 44}}px;">
-    <view wx:if="{{wide && years.length && years[0].issues.length}}" class="cover-rail" bindtap="jumpLatest" aria-role="button" aria-label="打开最新一期">
+    <view wx:if="{{wide && (mag === 'studytimes' || (years.length && years[0].issues.length))}}" class="cover-rail" bindtap="jumpLatest" aria-role="button" aria-label="打开最新一期">
       <view class="issue-cover">
         <image wx:if="{{cover}}" src="{{cover}}" mode="aspectFit" binderror="coverFailed" data-path="{{cover}}"></image>
         <text wx:else>{{magName}}</text>
       </view>
-      <text class="cover-date">{{years[0].year}} 年第 {{years[0].issues[0].issue}} 期</text>
+      <text class="cover-date">{{mag === 'studytimes' ? date : years[0].year + ' 年第 ' + years[0].issues[0].issue + ' 期'}}</text>
       <text class="cover-count">共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>
     </view>
     <view class="catalog-main">
+    <view wx:if="{{mag === 'studytimes' && months.length}}">
+      <picker mode="selector" range="{{months}}" value="{{monthIndex}}" bindchange="selectMonth">
+        <view class="yb-header"><text class="yb-title">{{month}}</text><text class="yb-info">往期 ›</text></view>
+      </picker>
+      <picker mode="date" value="{{date}}" bindchange="pickPaperDate"><view class="paper-date-picker">选择日期 · {{date}} ›</view></picker>
+      <scroll-view scroll-x class="paper-dates" scroll-into-view="day-{{date}}">
+        <text wx:for="{{dates}}" wx:key="date" id="day-{{item.date}}" data-date="{{item.date}}" bindtap="selectDate" class="paper-day {{date === item.date ? 'current' : ''}}">{{item.label}}</text>
+      </scroll-view>
+    </view>
     <view wx:if="{{loading}}">
       <view wx:if="{{showLoadingHint}}" class="catalog-pending">
       <text class="state-title">目录加载中…</text>
@@ -26,6 +35,18 @@
       <view class="btn btn-ghost btn-sm state-retry" bindtap="reload">重试</view>
     </view>
 
+    <view wx:elif="{{mag === 'studytimes'}}">
+      <view class="sec-group" wx:for="{{sections}}" wx:key="name">
+        <view class="sg-title">{{item.name}}</view>
+        <view class="art-item" wx:for="{{item.items}}" wx:for-item="art" wx:key="u" data-url="{{art.u}}" bindtap="openArticle">
+          <text wx:if="{{art.intro}}" class="art-meta">{{art.intro}}</text>
+          <text class="art-title">{{art.t}}</text><text wx:if="{{art.subtitle}}" class="art-meta">{{art.subtitle}}</text>
+          <text wx:if="{{art.a}}" class="art-meta">{{art.a}}</text>
+          <text wx:if="{{!art.h}}" class="art-no-body">官网仅有目录</text>
+        </view>
+        <text wx:if="{{!item.items.length}}" class="art-meta">本版无文字条目</text>
+      </view>
+    </view>
     <view wx:else>
       <view class="cat-summary">
         <text wx:if="{{!wide}}">共 {{totalArticles}} 篇 · {{totalIssues}} 期</text>

@@ -17,6 +17,7 @@
     <block wx:if="{{tab === 'articles'}}">
     <view class="fav-head" wx:if="{{favorites.length}}">
       <text class="fav-count">{{noteQuery ? "找到" : "已收藏"}} {{visibleArticles.length}} 篇</text>
+      <picker wx:if="{{tagOptions.length && !managing}}" range="{{tagPicker}}" value="{{tagIndex}}" bindchange="chooseTag"><view class="tag-filter">{{tagFilter || '全部标签'}} ▾</view></picker>
       <view wx:if="{{managing}}" class="fav-manage" bindtap="toggleManage" aria-role="button">完成</view>
     </view>
 
@@ -34,8 +35,8 @@
         <text class="result-title">{{item.t}}</text>
 
         <view class="result-meta">
-          <text>{{item.magName}}</text>
-          <text wx:if="{{item.y}}"> · {{item.y}} 年第 {{item.i}} 期</text>
+          <text>{{item.magName}}</text><text class="tag-link" data-url="{{item.url}}" catchtap="editTags"> · {{item.tagText || '添加标签'}}</text>
+          <text wx:if="{{item.y}}"> · {{item.issueLabel}}</text>
           <text wx:if="{{item.a}}"> · {{item.a}}</text>
           <text wx:if="{{item.count}}" class="notes-link" data-tab="excerpts" data-url="{{item.url}}" catchtap="switchView">{{item.count}} 条笔记</text>
         </view>

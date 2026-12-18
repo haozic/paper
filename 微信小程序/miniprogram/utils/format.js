@@ -26,7 +26,8 @@ function cnIssue(issue) {
  * @param {number} issue 期
  * @returns {string}
  */
-function issueLabel(year, issue) {
+function issueLabel(year, issue, mag) {
+  if (mag === 'studytimes') return year + '年' + Math.floor(issue / 100) + '月' + (issue % 100) + '日';
   return year + '年第' + cnIssue(issue) + '期';
 }
 

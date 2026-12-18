@@ -1,7 +1,7 @@
 const { isDark } = require('../../utils/theme.js');
 const store = require('../../utils/store.js');
 const net = require('../../utils/net.js');
-const { MAGAZINES, MAGAZINE_ORDER } = require('../../utils/config.js');
+const { MAGAZINES, SHELF_ORDER } = require('../../utils/config.js');
 const nav = require('../../utils/nav.js');
 const tabbar = require('../../utils/tabbar.js');
 const covers = require('../../utils/covers.js');
@@ -14,7 +14,7 @@ Page({
   onShareAppMessage() {
     const mag = this.data.catalogMag;
     if (this.data.mainTab === 3 && MAGAZINES[mag]) return {
-      title:MAGAZINES[mag].fullName+' · 知更助手',path:'/pages/catalog/catalog?mag='+mag,imageUrl:'/assets/share/'+mag+'.jpg',
+      title:MAGAZINES[mag].fullName+' · 知更助手',path:'/pages/catalog/catalog?mag='+mag,imageUrl:mag === 'studytimes' ? this.paperCover() : '/assets/share/'+mag+'.jpg',
     };
     return require('../../utils/share.js').homeCard();
   },
@@ -45,7 +45,7 @@ Page({
   async refreshShelf() {
     if (this.data.refreshing) return;
     this.setData({refreshing:true});
-    try { await this.refreshIssues(); } finally { this.setData({refreshing:false}); }
+    try { await Promise.all([this.refreshIssues(), this.loadPaper(true)]); } finally { this.setData({refreshing:false}); }
   },
 
   async refreshIssues() {
@@ -112,9 +112,24 @@ Page({
     if (online) this.loadCovers();
   },
 
+  goHistory() { wx.navigateTo({url:'/pages/history/history'}); },
+
+  paperCover() {
+    return require('../../utils/config.js').DATA_HOST + '/data/studytimes/cover.jpg?v=' + (this.latestPaperDate || 'latest');
+  },
+  async loadPaper(forceRefresh) {
+    try {
+      const {data} = await require('../../utils/studytimes.js').catalog(forceRefresh);
+      const latestMonth = Object.keys(data.months).sort().pop();
+      this.latestPaperDate = data.months[latestMonth][0].date;
+      this.setData({magazines:this.data.magazines.map(item => item.key === 'studytimes'
+        ? {...item, cover:this.paperCover(), articles:data.articles, issues:data.issues} : item)});
+    } catch (err) { /* 没有网络时保留书架入口 */ }
+  },
+
   loadCovers() {
     this.covers = covers.getCached();
-    this.setData({ magazines:this.data.magazines.map(m => ({...m,cover:this.covers[m.key] || ''})) });
+    this.setData({ magazines:this.data.magazines.map(m => ({...m,cover:m.key === 'studytimes' ? this.paperCover() : this.covers[m.key] || ''})) });
     return covers.ensure((key, path) => {
       this.covers[key] = path;
       this.setData({ magazines: this.data.magazines.map((m) =>
@@ -126,7 +141,7 @@ Page({
    * 载入三刊计数；网络不可用时使用包内目录快照。
    */
   async loadData() {
-    const magazines = MAGAZINE_ORDER.map((key) => {
+    const magazines = SHELF_ORDER.map((key) => {
       const conf = MAGAZINES[key];
       const snap = CATALOG_SNAPSHOT.mags.filter((m) => m.key === key)[0] || {};
       return {
@@ -139,16 +154,17 @@ Page({
       };
     });
     this.setData({ magazines: magazines });
+    this.loadPaper(false);
 
     // 计数（很小，失败不影响页面）
     try {
       const res = await net.getJSON('data/counts.json', { maxAgeMs: 10 * 60 * 1000 });
       const counts = res.data || {};
-      const merged = magazines.map((m) => ({
+      const merged = this.data.magazines.map((m) => ({
         key: m.key,
         name: m.name,
         desc: m.desc,
-        cover: this.covers[m.key] || '',
+        cover: m.key === 'studytimes' ? m.cover : this.covers[m.key] || '',
         articles: counts[m.key] ? counts[m.key].articles : m.articles,
         issues: counts[m.key] ? counts[m.key].issues : m.issues,
       }));
@@ -198,6 +214,10 @@ Page({
    */
   onCoverError(e) {
     const key = e.currentTarget.dataset.mag;
+    if (key === 'studytimes') {
+      this.setData({magazines:this.data.magazines.map(m => m.key === key ? {...m, cover:''} : m)});
+      return;
+    }
     if (this.covers[key] !== e.currentTarget.dataset.path) return;
     covers.invalidate(key);
     delete this.covers[key];

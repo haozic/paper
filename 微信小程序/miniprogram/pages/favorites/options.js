@@ -1,3 +1,4 @@
+const { issueLabel } = require('../../utils/format.js');
 const fonts = require('../../utils/reading-fonts.js');
 const clips = require('../../utils/excerpts.js');
 const store = require('../../utils/store.js');
@@ -11,7 +12,7 @@ const swipe = require('../../utils/swipe.js');
 module.exports = () => Object.assign({}, swipe, {
   data: {
     themeClass:require('../../utils/theme.js').initialClass(),
-    favorites: [], tab: 'articles', excerpts: [], filterUrl: '', expanded: '', undo: false,
+    tagFilter: '', tagOptions: [], favorites: [], tab: 'articles', excerpts: [], filterUrl: '', expanded: '', undo: false,
     managing: false,
     headingTop: 24,
     headingRight: 108,
@@ -37,6 +38,8 @@ module.exports = () => Object.assign({}, swipe, {
     }).catch(() => { if (this.fontRequest === token) this.setData({fontStyle:''}); });
   },
 
+  chooseTag(e) { this.setData({tagFilter:Number(e.detail.value) === 0 ? '' : this.data.tagOptions[Number(e.detail.value)-1]}); this.refreshList(); },
+  editTags(e) { require('../../utils/favorite-tags.js').choose(e.currentTarget.dataset.url,() => this.refreshList()); },
   refreshList() {
     const excerpts = clips.all().map(c => ({...c, note: (c.note || '').trim(), text: c.text || ''}))
       .filter(c => c.note || c.text.trim());
@@ -51,7 +54,7 @@ module.exports = () => Object.assign({}, swipe, {
       const date = new Date(created);
       const dateLabel = created && Number.isFinite(date.getTime())
         ? date.getFullYear()+'年'+(date.getMonth()+1)+'月'+date.getDate()+'日' : '';
-      const source = [clip.a, clip.magName && '《'+clip.magName+'》', clip.y && clip.i && clip.y+'年第'+clip.i+'期'].filter(Boolean).join(' · ');
+      const source = [clip.a, clip.magName && '《'+clip.magName+'》', clip.y && clip.i && issueLabel(clip.y,clip.i,clip.mag)].filter(Boolean).join(' · ');
       noteFeed.push({id:clip.id, note:clip.note, text:clip.text, t:clip.t, mag:clip.mag, url:clip.url,
         source, created, dateLabel, canExpand:clip.text.length > 48 || /[\r\n]/.test(clip.text)});
     }
@@ -59,15 +62,25 @@ module.exports = () => Object.assign({}, swipe, {
     this.feed = noteFeed;
     this.setData({noteFeed:noteFeed.slice(0,20),noteCount:excerpts.length});
     const list = store.getFavorites().map((f) => ({
+      tags: Array.isArray(f.tags) ? f.tags : [], tagText:(f.tags || []).join(' · '),
       count: counts.get(f.url) || 0, url: f.url,
       t: f.t || '（无标题）',
       a: f.a || '',
+      issueLabel:issueLabel(f.y,f.i,f.mag),
       y: f.y || 0,
       i: f.i || 0,
       mag: f.mag || 'qs',
       magName: MAGAZINES[f.mag] ? MAGAZINES[f.mag].name : (f.mag || ''),
     }));
-    this.setData(Object.assign(nav.metrics(), { favorites: list, visibleArticles:list.filter(f => !query || [f.t,f.a,f.magName].join(' ').toLowerCase().includes(query)), managing: false }));
+    const tagOptions = require('../../utils/favorite-tags.js').tags();
+    const tagFilter = tagOptions.includes(this.data.tagFilter) ? this.data.tagFilter : '';
+    const visibleArticles = list.filter(item => {
+      if (tagFilter && !item.tags.includes(tagFilter)) return false;
+      return !query || [item.t,item.a,item.magName,item.tagText].join(' ').toLowerCase().includes(query);
+    });
+    this.setData({...nav.metrics(), favorites:list, tagFilter, tagOptions,
+      tagPicker:['全部标签', ...tagOptions], tagIndex:tagOptions.indexOf(tagFilter) + 1,
+      visibleArticles, managing:false});
   },
 
   onReachBottom() {
@@ -174,7 +187,7 @@ module.exports = () => Object.assign({}, swipe, {
 
   exportFavorites() {
     const lines = this.data.favorites.map((f) => {
-      const issue = f.y ? f.y + '年第' + f.i + '期' : '';
+      const issue = !f.y ? '' : f.mag === 'studytimes' ? issueLabel(f.y,f.i,f.mag) : f.y + '年第' + f.i + '期';
       return f.t + '\n' + [f.magName, issue].filter(Boolean).join(' · ') + '\n' + f.url;
     });
     wx.setClipboardData({

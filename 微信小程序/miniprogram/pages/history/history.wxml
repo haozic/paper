@@ -1,0 +1,42 @@
+<page-meta page-style="background:{{themeClass ? '#191c22' : '#f3f4f7'}}" />
+<view class="history {{themeClass}}">
+
+  <text class="subtitle">近半年 · 颜色越深，阅读越久</text>
+  <scroll-view scroll-x scroll-left="{{9999}}" class="calendar-scroll">
+    <view class="calendar">
+      <view
+        wx:for="{{days}}"
+        wx:key="date"
+        class="cell level-{{item.level}} {{selected === item.date ? 'selected' : ''}}"
+        data-date="{{item.date}}"
+        bindtap="selectDay"
+        aria-label="{{item.date}}"
+      />
+    </view>
+  </scroll-view>
+  <view class="legend"
+    >少 <view class="cell level-0" />
+    <view class="cell level-1" />
+    <view class="cell level-2" />
+    <view class="cell level-3" />
+    <view class="cell level-4" /> 多</view
+  >
+  <picker mode="date" start="{{earliest}}" end="{{today}}" value="{{selected}}" bindchange="selectDay"><text class="date">{{selected}} ›</text></picker>
+  <view class="stats">{{minutes}} 分钟　·　{{count}} 篇　·　{{visits}} 次</view>
+  <view class="list">
+    <view
+      wx:for="{{rows}}"
+      wx:key="url"
+      class="row"
+      data-index="{{index}}"
+      bindtap="openArticle"
+    >
+      <text class="article-title">{{item.title}}</text>
+      <text class="meta"
+        >{{item.time}} · {{item.duration}} · {{item.count}} 次　›</text
+      >
+    </view>
+    <view wx:if="{{!rows.length}}" class="empty">这一天还没有阅读记录</view>
+  </view>
+  <text class="foot">保留近一年记录 · 两分钟无操作后暂停计时</text>
+</view>

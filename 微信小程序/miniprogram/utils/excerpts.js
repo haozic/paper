@@ -1,3 +1,4 @@
+function markColor(mark) { return ['#70a58b','#c49a39','#6195c8','#c77d98'].includes(mark.color) ? mark.color : '#70a58b'; }
 const {all, write} = require('./notebook.js');
 function visible(block) {
   if (!block || block.image || /font-size:\.85em|<img\b/.test(block.html)) return '';
@@ -28,7 +29,7 @@ function underline(html, clips) {
       const mark = clips.find(c => from >= c.start && from < c.start + c.text.length);
       if (!mark) return part;
       const line = mark.note ? 'dotted' : 'solid';
-      return '<span style="border-bottom:1px ' + line + ' #70a58b">' + part + '</span>';
+      return '<span style="border-bottom:1px ' + line + ' ' + markColor(mark) + '">' + part + '</span>';
     }).join('');
   });
 }
@@ -55,7 +56,7 @@ function interactiveParagraph(block, notes) {
       const from = points[i-1];
       const marks = notes.filter(c => !c.paragraphText || (from >= c.start && from < c.start+c.text.length));
       let style = (bold ? 'font-weight:bold;' : '') + (italic ? 'font-style:italic;' : '');
-      if (marks.length) style += 'border-bottom:1px ' + (marks.some(c=>c.note) ? 'dotted' : 'solid') + ' #70a58b;';
+      if (marks.length) style += 'border-bottom:1px ' + (marks.some(c=>c.note) ? 'dotted' : 'solid') + ' ' + markColor(marks[0]) + ';';
       runs.push({offset:from,text:text.slice(from-offset,points[i]-offset),style,ids:marks.map(c=>c.id)});
     }
     offset = end;
@@ -104,7 +105,7 @@ function selectedSegments(selection, blocks) {
   return pieces;
 }
 
-function citation(item) { return [item.a, '《' + item.magName + '》', item.y + ' 年第 ' + item.i + ' 期', item.t].filter(Boolean).join(' · '); }
+function citation(item) { return [item.a, '《' + item.magName + '》', item.mag === 'studytimes' ? require('./format.js').issueLabel(item.y,item.i,item.mag) : item.y + ' 年第 ' + item.i + ' 期', item.t].filter(Boolean).join(' · '); }
 function open(item) {
   getApp().globalData.pendingExcerpt = item;
   wx.navigateTo({ url: '/pages/article/article?mag=' + item.mag + '&url=' + encodeURIComponent(item.url) + '&excerpt=' + item.id });

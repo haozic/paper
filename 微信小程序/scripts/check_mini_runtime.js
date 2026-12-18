@@ -78,6 +78,7 @@ function serveLocal(rel, opts) {
 }
 
 const wxMock = {
+  showActionSheet({success}) { if (success) success({tapIndex:0}); },
   env: { USER_DATA_PATH: '/mock/user_data' },
   getStorageSync(key) { return storage.has(key) ? storage.get(key) : ''; },
   setStorageSync(key, value) { storage.set(key, value); },
@@ -323,7 +324,7 @@ async function main() {
     const loadingCatalog = page.loadCatalog('qs');
     ok('目录网络请求返回前可点开包内最新一期文章', !page.data.loading && page.data.preview && page.data.years[0].issues[0].sections[0].items[0].u);
     await loadingCatalog;
-    eq('D1 求是篇数', page.data.totalArticles, 3467);
+    eq('D1 求是篇数', page.data.totalArticles, require('../../data/counts.json').qs.articles);
     ok('D2 目录树有年份', page.data.years.length >= 8, page.data.years.length + ' 个年份');
     eq('D3 默认展开第一年', page.data.years[0].open, true);
     eq('D4 默认展开最新一期', page.data.years[0].issues[0].open, true);
@@ -338,21 +339,21 @@ async function main() {
     eq('D8 再点展开年份', page.data.years[0].open, true);
 
     await page.loadCatalog('djyj');
-    eq('D9 党建研究篇数（目录文件在 data 根）', page.data.totalArticles, 1773);
+    eq('D9 党建研究篇数（目录文件在 data 根）', page.data.totalArticles, require('../../data/counts.json').djyj.articles);
     await page.loadCatalog('hqwg');
     eq('D10 红旗文稿篇数', page.data.totalArticles, require('../../data/counts.json').hqwg.articles);
 
     // 目录头部「共 N 篇 · M 期」的 M 必须是全部期次总数，不是年份数；
     // 每个年份标题上的「X 期」也必须来自该年自己的期数。
     await page.loadCatalog('qs');
-    eq('D11 求是期数', page.data.totalIssues, 191);
+    eq('D11 求是期数', page.data.totalIssues, require('../../data/counts.json').qs.issues);
     eq('D12 期数不是年份数', page.data.totalIssues === page.data.years.length, false);
     const yearCountsOk = page.data.years.every((y) => y.issueCount === y.issues.length);
     eq('D13 每个年份都带正确的期数', yearCountsOk, true);
     await page.loadCatalog('hqwg');
     eq('D14 红旗文稿期数', page.data.totalIssues, require('../../data/counts.json').hqwg.issues);
     await page.loadCatalog('djyj');
-    eq('D15 党建研究期数', page.data.totalIssues, 72);
+    eq('D15 党建研究期数', page.data.totalIssues, require('../../data/counts.json').djyj.issues);
   }
 
   /* ---------- 5. 检索 ---------- */
@@ -418,7 +419,7 @@ async function main() {
     page.onLoad({});
     page.setData({ query: '中国' });
     await page.doSearch();
-    ok('F1 跨刊检索出分组', page.data.groups.length === 3, page.data.groups.length + ' 组');
+    ok('F1 跨刊检索出分组', page.data.groups.length === 4, page.data.groups.length + ' 组');
     ok('F1b 每刊先显示至多 6 条', page.data.groups.every((g) => g.items.length <= 6 && g.count >= g.items.length));
     ok('F2 状态行有命中数', page.data.status.indexOf('找到 ') === 0, page.data.status);
     ok('F3 跨刊模式不显示正文按钮', page.data.bodyAction === '');
@@ -618,7 +619,85 @@ async function main() {
     page.loadData();
     for (let i = 0; i < 5; i++) await tick();
     const mags = page.data.magazines;
-    eq('K1 首页列出三刊', mags.length, 3);
+    const paper = require(path.join(MINI, 'utils/studytimes.js'));
+    const summary = (await paper.catalog()).data;
+    ok('学习时报包含2020年以来的出版日', summary.issues >= 1070 && summary.months['2020-01'].length);
+    const newest = Object.keys(summary.months).sort().pop();
+    for (const date of ['2020-01-01', summary.months[newest][0].date]) {
+      const issue = (await paper.day(date)).data;
+      const sample = issue.articles.find(a => a.h);
+      const reader = await paper.read(sample.u);
+      ok('学习时报分享链接回到原文 ' + date, reader.data.body === issue.bodies[sample.u]);
+      eq('报纸期次映射到出版日 ' + date, paper.issueDate(sample.y, sample.i), date);
+      ok('目录与文章可离线复用 ' + date, reader.neighbors.length === issue.articles.length);
+    }
+    const paperCatalog = loadPage('pages/catalog/catalog.js');
+    paperCatalog.setData({mag:'studytimes'});
+    await paperCatalog.loadCatalog('studytimes');
+    ok('学习时报默认打开最新一期并按版面展示', paperCatalog.data.date === summary.months[newest][0].date && paperCatalog.data.sections.length >= 4);
+    const searchPage = loadPage('pages/search/search.js');
+    searchPage.onLoad({mag:'studytimes'});
+    searchPage.setData({query:'学习'});
+    await searchPage.doSearch();
+    const firstHit = searchPage.data.results[0];
+    ok('报纸标题搜索日期可读', !!firstHit && firstHit.issueLabel.includes('月') && firstHit.titleParts.some(part => part.hit));
+    searchPage.onReachBottom();
+    eq('触底继续追加报刊结果', searchPage.data.results.length, 40);
+    searchPage.jumpPage({detail:{value:'3'}});
+    eq('跳页只展示目标页', searchPage.data.results.length, 20);
+    const autoPage = loadPage('pages/catalog/catalog.js');
+    await autoPage.loadCatalog('qs');
+    const year = autoPage.data.years[0];
+    const id = 'edition-' + year.year + '-' + year.issues[1].issue;
+    autoPage.createSelectorQuery = () => ({selectAll:() => ({
+      boundingClientRect:callback => ({exec:() => callback([{id,top:320}])}),
+    })});
+    autoPage.manualClosed.add(id);
+    autoPage.autoExpand(50);
+    ok('自动展开尊重手动收起', !year.issues[1].open);
+    autoPage.manualClosed.clear();
+    autoPage.autoExpand(100);
+    ok('向下滚动展开进入视口的刊期', year.issues[1].open && year.issues[1].sections.length > 0);
+    const native = loadPage('pages/article/article.js');
+    native.setData({nativeSelection:true,mag:'qs',url:'https://example.com/test',article:{t:'选择测试'}});
+    native.cleanBlocks = [{id:0,html:'<p>首段内容</p>'},{id:1,html:'<p>下一段</p>'}];
+    native.nativeSelectionChanged({detail:{firstNodeId:'native-p-0',lastNodeId:'native-p-1',
+      firstOffset:2,lastOffset:2,selectedString:'内容\n下一',firstRangeRect:{left:20,top:100,width:40,height:20}}});
+    eq('原生选区跨段分享选中文字', native.onShareAppMessage().title, '内容 下一');
+    native.endSelection();
+    const history = require(path.join(MINI, 'utils/history.js'));
+    const clock = Date.now;
+    let now = new Date().setHours(11, 0, 0, 0);
+    const articlePage = {};
+    try {
+      Date.now = () => now;
+      history.resume(articlePage);
+      history.open(articlePage, 'studytimes', {u:'https://test.invalid/history',t:'计时测试'});
+      now += 180000;
+      history.pause(articlePage);
+      now += 300000;
+      history.resume(articlePage);
+      now += 10000;
+      history.pause(articlePage);
+      const records = Object.values(history.read()[history.day(now)]);
+      const entry = records.find(item => item.title === '计时测试');
+      eq('阅读时长排除后台与闲置时间', entry.ms, 130000);
+      eq('前后台切换不重复计算次数', entry.count, 1);
+    } finally { history.pause(articlePage); Date.now = clock; }
+    const oldFavorites = store.getFavorites();
+    const tags = require(path.join(MINI,'utils/favorite-tags.js'));
+    const oldMenu = wx.showActionSheet;
+    try {
+      store.saveFavorites([{url:'one',tags:['理论']},{url:'two'}]);
+      wx.showActionSheet = opts => opts.success({tapIndex:0});
+      tags.choose('two');
+      eq('收藏复用已有标签', store.getFavorites()[1].tags[0], '理论');
+      tags.choose('two');
+      eq('再次选择移除标签', store.getFavorites()[1].tags.length, 0);
+    } finally { wx.showActionSheet = oldMenu; store.saveFavorites(oldFavorites); }
+    const excerpts = require(path.join(MINI, 'utils/excerpts.js'));
+    ok('划线按所选颜色呈现', excerpts.underline('测试', [{start:0,text:'测试',color:'#6195c8'}]).includes('#6195c8'));
+    eq('K1 首页列出三刊和学习时报', mags.map(m => m.key).join(','), 'qs,hqwg,djyj,studytimes');
     const metaOf = { qs: 'data/qs/meta.json', hqwg: 'data/hqwg/meta.json', djyj: 'data/meta.json' };
     for (const key of Object.keys(metaOf)) {
       const m = mags.filter((x) => x.key === key)[0];
@@ -1019,14 +1098,14 @@ async function main() {
     const placement = reader.menuPlacement(2,44,68);
     ok('选区靠近左上角时气泡下移并保留边距', placement.menuBelow && placement.menuLeft === 8 && placement.menuTop > 68);
     const normal = reader.menuPlacement(180,230,256);
-    ok('正文中部选词菜单紧贴选区上方', !normal.menuBelow && normal.menuWidth === 168 && normal.menuTop < 230);
+    ok('正文中部选词菜单紧贴选区上方', !normal.menuBelow && normal.menuWidth === 232 && normal.menuTop < 230);
   }
   for (const name of ['index', 'about', 'article']) {
     const page = loadPage('pages/'+name+'/'+name+'.js');
     page.setData({resume:{title:'私人记录'},url:'',article:{}});
     const card = page.onShareAppMessage({from:'menu'});
     eq(name+' 菜单分享进入首页',card.path,'/pages/index/index');
-    ok(name+' 使用固定配图且不传个人信息',card.title==='读三刊，查往期，记想法' && card.imageUrl==='/assets/share/home.jpg' &&
+    ok(name+' 使用固定配图且不传个人信息',card.title==='读报刊，查往期，记想法' && card.imageUrl==='/assets/share/home.jpg' &&
       fs.existsSync(path.join(MINI,card.imageUrl)) && !JSON.stringify(card).includes('私人记录'));
   }
   for (const mag of ['qs', 'hqwg', 'djyj']) {

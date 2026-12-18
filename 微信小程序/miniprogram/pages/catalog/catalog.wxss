@@ -109,3 +109,9 @@
 }
 
 .theme-dark .yb-chevron,.theme-dark .ir-chevron { filter:brightness(1.9); }
+
+
+.paper-dates { white-space:nowrap; width:100%; padding:8px 0 14px; }
+.paper-date-picker { color:var(--text-2); font-size:14px; padding:12px 4px; }
+.paper-day { display:inline-block; text-align:center; min-width:46px; padding:12px 4px; margin-right:6px; border-radius:14px; font-size:14px; background:var(--bg-2); }
+.paper-day.current { background:var(--primary); color:var(--card); font-weight:600; }
