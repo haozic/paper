@@ -17,7 +17,7 @@ app=Payload/Zhigeng.app
 plutil -lint "$app/Info.plist"
 test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = cn.zhouhao.paper.zhigeng
 test -s "$app/Assets.car"
-xcrun lipo -verify_arch arm64 "$app/Zhigeng"
+xcrun lipo "$app/Zhigeng" -verify_arch arm64
 ditto -c -k --keepParent Payload Zhigeng-unsigned.ipa
 unzip -tq Zhigeng-unsigned.ipa
 shasum -a 256 Zhigeng-unsigned.ipa > SHA256.txt

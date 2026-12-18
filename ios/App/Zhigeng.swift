@@ -174,25 +174,30 @@ struct Contents: View {
     var body: some View {
         Group {
             if let edition {
-                let articles = edition.readable
+                let articles = edition.articles
+                let readable = edition.readable
                 ForEach(articles.indices, id: \.self) { index in
                     let item = articles[index]
                     if !item.section.isEmpty && (index == 0 || item.section != articles[index-1].section) {
                         Text(item.section).font(.subheadline.bold()).foregroundStyle(.secondary)
                     }
-                    NavigationLink {
-                        Reader(issue: issue, edition: edition, articles: articles, index: index)
-                    } label: {
+                    if let position = readable.firstIndex(where: { $0.id == item.id }) {
+                        NavigationLink {
+                            Reader(issue: issue, edition: edition, articles: readable, index: position)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(item.t).fixedSize(horizontal: false, vertical: true)
+                                if !item.author.isEmpty {
+                                    Text(item.author).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }.padding(.vertical, 4)
+                        }
+                    } else {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(item.t).fixedSize(horizontal: false, vertical: true)
-                            if !item.author.isEmpty {
-                                Text(item.author).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }.padding(.vertical, 4)
+                            Text(item.t)
+                            Text("暂无正文").font(.caption)
+                        }.foregroundStyle(.secondary)
                     }
-                }
-                if articles.count < edition.articles.count {
-                    Text("部分文章暂无正文").font(.footnote).foregroundStyle(.secondary)
                 }
             } else if failed {
                 Retry(message: "本期内容暂不可用") { retry += 1 }
@@ -205,7 +210,7 @@ struct Contents: View {
             failed = false
             do {
                 let result = try await Library.edition(issue, version: version)
-                guard !result.readable.isEmpty else { throw LibraryError.unavailable }
+                guard !result.articles.isEmpty else { throw LibraryError.unavailable }
                 edition = result
             } catch { if !Task.isCancelled { failed = true } }
         }

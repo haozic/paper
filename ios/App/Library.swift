@@ -16,6 +16,18 @@ enum Publication: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct Article: Decodable, Identifiable {
+    enum Availability: Decodable {
+        case available, missing
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let flag = try? value.decode(Bool.self) {
+                self = flag ? .available : .missing
+            } else {
+                self = try value.decode(Int.self) == 0 ? .missing : .available
+            }
+        }
+    }
+    let h: Availability?
     let t: String
     let u: String
     let s: String?
@@ -110,6 +122,9 @@ enum Library {
             let batch: [String: Edition] = try await fetch(issue.path, version: version)
             guard let edition = batch[issue.date] else { throw LibraryError.unavailable }
             return edition
+        }
+        if issue.articles.allSatisfy({ $0.h == .missing }) {
+            return Edition(articles: issue.articles, bodies: [:])
         }
         let bodies: [String: String] = try await fetch(issue.path, version: version)
         return Edition(articles: issue.articles, bodies: bodies)
