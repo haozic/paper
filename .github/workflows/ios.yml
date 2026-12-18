@@ -1,0 +1,41 @@
+name: Build Zhigeng iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ios
+            data/qs
+            data/hqwg
+            data/issues
+            data/studytimes
+      - name: Prepare XcodeGen
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          xcodegen version
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+      - name: Test data, compile and verify unsigned IPA
+        run: bash ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zhigeng-iOS-unsigned
+          path: |
+            ios/build/Zhigeng-unsigned.ipa
+            ios/build/SHA256.txt
+          if-no-files-found: error
+          retention-days: 30
