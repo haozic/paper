@@ -1,6 +1,6 @@
 import Foundation
 
-enum Publication: String, CaseIterable, Identifiable, Hashable {
+enum Publication: String, Codable, CaseIterable, Identifiable, Hashable {
     case qs, hqwg, djyj, studytimes
     var id: String { rawValue }
     var name: String {
@@ -15,11 +15,12 @@ enum Publication: String, CaseIterable, Identifiable, Hashable {
     var cover: String { self == .studytimes ? "\(root)/cover.jpg" : "assets/img/cover_\(rawValue).jpg" }
 }
 
-struct Article: Decodable, Identifiable {
-    enum Availability: Decodable {
+struct Article: Codable, Identifiable {
+    enum Availability: String, Codable {
         case available, missing
         init(from decoder: Decoder) throws {
             let value = try decoder.singleValueContainer()
+            if let key = try? value.decode(String.self), let state = Self(rawValue: key) { self = state; return }
             if let flag = try? value.decode(Bool.self) {
                 self = flag ? .available : .missing
             } else {
@@ -39,7 +40,7 @@ struct Article: Decodable, Identifiable {
     var section: String { (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
-struct Issue: Identifiable {
+struct Issue: Codable, Identifiable {
     let source: Publication
     let year: Int
     let number: Int
@@ -59,7 +60,7 @@ struct Issue: Identifiable {
     }
 }
 
-struct Edition: Decodable {
+struct Edition: Codable {
     let articles: [Article]
     let bodies: [String: String]
     var readable: [Article] {

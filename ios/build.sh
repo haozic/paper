@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p ios/build
-xcrun swiftc ios/App/Library.swift ios/App/Paragraph.swift ios/Tests/main.swift -o ios/build/check
+xcrun swiftc ios/App/Library.swift ios/App/Paragraph.swift ios/App/Records.swift ios/Tests/main.swift -o ios/build/check
 ios/build/check
 cd ios
 sips -z 1024 1024 Logo.png --out App/Assets.xcassets/AppIcon.appiconset/Icon.png

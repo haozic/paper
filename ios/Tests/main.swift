@@ -29,3 +29,26 @@ for source in Publication.allCases {
         print(source.name, issue.label, articles.count)
     }
 }
+
+let sample: [Article] = try json("data/qs/meta.json")
+let item = Entry(source: .qs, article: sample[0])
+var records = Records()
+let now = Date()
+records.visit(item, at: now)
+records.visit(item, at: now, seconds: 45)
+let note = Mark(entry:item, paragraph:2, offset:2, quote:"读书")
+precondition(note.range(in:"📖读书")?.length == 2 && note.range(in:"📖读报") == nil)
+records.update(note)
+var changed = note
+changed.note = "重读"
+records.update(changed)
+records.favorites.append(item)
+records.tags[item.id] = ["学习"]
+let restored = try JSONDecoder().decode(Records.self, from: JSONEncoder().encode(records))
+precondition(restored.days[Records.key(now)]?[item.id]?.seconds == 45)
+precondition(restored.notes.count == 1 && restored.notes.first?.note == "重读")
+precondition(restored.tags[item.id] == ["学习"] && restored.favorites.first?.id == item.id)
+let local = Download(issue: item.issue, edition: Edition(articles: [item.article], bodies: [item.article.u:"离线正文"]))
+let copy = try JSONDecoder().decode(Download.self, from: JSONEncoder().encode(local))
+precondition(copy.edition.readable.first?.id == item.article.u)
+print("Records and offline tests passed")

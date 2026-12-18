@@ -4,7 +4,7 @@ import SwiftUI
 struct ZhigengApp: App {
     var body: some Scene {
         WindowGroup {
-            NavigationStack { Shelf() }
+            Home()
                 .tint(.red)
         }
     }
@@ -43,6 +43,7 @@ struct Shelf: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("知更助手")
+        .toolbar { NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"clock") } }
         .task(id: phase) {
             if phase == .active { await update() }
         }
@@ -165,6 +166,7 @@ struct Catalog: View {
 }
 
 struct Contents: View {
+    @EnvironmentObject private var store: Personal
     let issue: Issue
     let version: String
     @State private var edition: Edition?
@@ -176,6 +178,15 @@ struct Contents: View {
             if let edition {
                 let articles = edition.articles
                 let readable = edition.readable
+                if !readable.isEmpty {
+                    if store.downloads.contains(where: { $0.id == issue.id }) {
+                        Label("正文已下载",systemImage:"checkmark.circle").foregroundStyle(.secondary)
+                    } else {
+                        Button("下载本期正文（不含图片）",systemImage:"arrow.down.circle") {
+                            store.save(Download(issue:issue,edition:edition))
+                        }
+                    }
+                }
                 ForEach(articles.indices, id: \.self) { index in
                     let item = articles[index]
                     if !item.section.isEmpty && (index == 0 || item.section != articles[index-1].section) {
@@ -209,6 +220,10 @@ struct Contents: View {
             guard edition == nil else { return }
             failed = false
             do {
+                if version == "offline" {
+                    edition = try LocalFiles.read(issue).edition
+                    return
+                }
                 let result = try await Library.edition(issue, version: version)
                 guard !result.articles.isEmpty else { throw LibraryError.unavailable }
                 edition = result

@@ -1,0 +1,142 @@
+import SwiftUI
+import CoreText
+
+enum Ink {
+    static let colors: [Color] = [.green, .orange, .blue, .pink]
+    static let names = ["绿色","橙色","蓝色","粉色"]
+}
+
+struct NoteEditor: View {
+    @State var mark: Mark
+    @EnvironmentObject private var store: Personal
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var writing: Bool
+    @State private var confirm = false
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(mark.quote).font(.subheadline).foregroundStyle(.secondary).lineLimit(4)
+                    HStack {
+                        ForEach(Ink.colors.indices,id:\.self) { i in
+                            Button { mark.color = i } label: {
+                                Circle().fill(Ink.colors[i]).frame(width: 28,height: 28)
+                                    .overlay { if i == mark.color { Image(systemName:"checkmark").foregroundStyle(.white) } }
+                                    .frame(maxWidth:.infinity,minHeight:44)
+                            }.buttonStyle(.plain).accessibilityLabel(Ink.names[i])
+                        }
+                    }
+                }
+                Section("我的想法") {
+                    TextEditor(text: $mark.note).focused($writing).frame(minHeight:110)
+                }
+                if store.records.notes.contains(where: { $0.id == mark.id }) {
+                    Button("删除划线与想法",role:.destructive) { confirm = true }
+                        .confirmationDialog("删除这条笔记？",isPresented:$confirm) {
+                            Button("删除",role:.destructive) {
+                                if store.change({ $0.notes.removeAll { $0.id == mark.id } }) { dismiss() }
+                            }
+                        }
+                }
+            }.navigationTitle("笔记").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement:.confirmationAction) {
+                    Button("保存") {
+                        mark.note = mark.note.trimmingCharacters(in:.whitespacesAndNewlines)
+                        if store.change({ $0.update(mark) }) { dismiss() }
+                    }
+                }
+            }
+            .onAppear { writing = !store.records.notes.contains { $0.id == mark.id } }
+        }.presentationDetents([.medium,.large]).interactiveDismissDisabled()
+    }
+}
+
+struct Selectable: UIViewRepresentable {
+    let block: Paragraph
+    let entry: Entry
+    let number: Int
+    let marks: [Mark]
+    let face: String
+    let size: CGFloat
+    let spacing: CGFloat
+    let hit: String
+    let edit: (Mark) -> Void
+    let save: (Mark) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.backgroundColor = .clear
+        view.isEditable = false
+        view.isSelectable = true
+        view.isScrollEnabled = false
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.delegate = context.coordinator
+        view.linkTextAttributes = [:]
+        return view
+    }
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        guard let width = proposal.width, width > 0 else { return nil }
+        return uiView.sizeThatFits(CGSize(width:width,height:.greatestFiniteMagnitude))
+    }
+    func updateUIView(_ view: UITextView, context: Context) {
+        context.coordinator.parent = self
+        let style = NSMutableParagraphStyle()
+        style.alignment = block.centered ? .center : .natural
+        style.lineSpacing = size * spacing
+        if !block.centered && !block.caption && !block.heading { style.firstLineHeadIndent = 2 * size }
+        let points = block.caption ? size * 0.84 : size
+        let font = UIFont(name:face,size:points) ?? UIFont.systemFont(ofSize:points,weight:block.heading ? .semibold : .regular)
+        let plain = block.text.replacingOccurrences(of:"**",with:"")
+        let content = NSMutableAttributedString(string:plain, attributes:[
+            .font:font, .paragraphStyle:style,
+            .foregroundColor:block.caption ? UIColor.secondaryLabel : (block.heading ? UIColor.systemRed : UIColor.label)
+        ])
+        if !hit.isEmpty {
+            let range = (plain as NSString).range(of:hit,options:.caseInsensitive)
+            if range.location != NSNotFound { content.addAttribute(.backgroundColor,value:UIColor.systemYellow.withAlphaComponent(0.35),range:range) }
+        }
+        for mark in marks {
+            guard let range = mark.range(in:plain) else { continue }
+            let color = UIColor(Ink.colors[mark.color])
+            content.addAttributes([.underlineStyle:NSUnderlineStyle.single.rawValue,.underlineColor:color,
+                                   .backgroundColor:color.withAlphaComponent(0.12),
+                                   .link:URL(string:"zhigeng-note://mark/" + mark.id.uuidString)!],range:range)
+        }
+        if !view.attributedText.isEqual(to:content) { view.attributedText = content }
+    }
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: Selectable
+        init(_ parent: Selectable) { self.parent = parent }
+        func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+            guard range.length > 0 else { return nil }
+            let text = textView.text as NSString
+            let quote = text.substring(with:range)
+            let value = parent
+            let draft = Mark(entry:value.entry,paragraph:value.number,offset:range.location,quote:quote)
+            let existing = value.marks.first { mark in
+                guard let old = mark.range(in:text as String) else { return false }
+                return NSIntersectionRange(old,range).length > 0
+            }
+            var actions = suggestedActions
+            if let existing {
+                actions.insert(UIAction(title:"编辑笔记") { _ in value.edit(existing) },at:0)
+            } else {
+                actions.insert(UIAction(title:"写想法") { _ in value.edit(draft) },at:0)
+                actions.insert(UIAction(title:"划线") { [weak textView] _ in
+                    textView?.selectedRange = NSRange(location:0,length:0)
+                    value.save(draft)
+                },at:0)
+            }
+            return UIMenu(children:actions)
+        }
+        func textView(_ textView: UITextView, shouldInteractWith URL: URL, in characterRange: NSRange,
+                      interaction: UITextItemInteraction) -> Bool {
+            if let mark = parent.marks.first(where: { $0.id.uuidString == URL.lastPathComponent }) { parent.edit(mark) }
+            return false
+        }
+    }
+}
