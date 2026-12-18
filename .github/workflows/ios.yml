@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -31,7 +31,7 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
       - name: Test data, compile and verify unsigned IPA
         run: bash ios/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Zhigeng-iOS-unsigned
           path: |

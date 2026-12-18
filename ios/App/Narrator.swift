@@ -7,20 +7,30 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     private let voice = AVSpeechSynthesisVoice(language:"zh-CN")
     private let engine = AVSpeechSynthesizer()
     private var last: AVSpeechUtterance?
+    private var queue = ArraySlice<String>()
+    var speed = 1.0
     var finished: (() -> Void)?
     override init() { super.init(); engine.delegate = self }
     func start(_ title: String, blocks: [Paragraph], speed: Double) {
         stop()
         let lines = [title] + blocks.filter { $0.image == nil }.map { $0.text.replacingOccurrences(of:"**",with:"") }
+        self.speed = speed
         playing = true
-        for (i,line) in lines.enumerated() {
-            let utterance = AVSpeechUtterance(string:line)
-            utterance.voice = voice
-            utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
-            utterance.postUtteranceDelay = 0.2
-            if i == lines.count-1 { last = utterance }
-            engine.speak(utterance)
+        queue = lines[...]
+        advance()
+    }
+    private func advance() {
+        guard let line = queue.popFirst() else {
+            playing = false
+            finished?()
+            return
         }
+        let utterance = AVSpeechUtterance(string:line)
+        utterance.voice = voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
+        utterance.postUtteranceDelay = 0.2
+        last = utterance
+        engine.speak(utterance)
     }
     func toggle() {
         if paused { if engine.continueSpeaking() { paused = false } }
@@ -28,6 +38,7 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     }
     func stop() {
         last = nil
+        queue = []
         engine.stopSpeaking(at:.immediate)
         playing = false
         paused = false
@@ -36,8 +47,7 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         DispatchQueue.main.async { [weak self] in
             guard let self, utterance === self.last else { return }
             self.last = nil
-            self.playing = false
-            self.finished?()
+            self.advance()
         }
     }
 }

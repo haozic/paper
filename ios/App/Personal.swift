@@ -144,7 +144,7 @@ struct CollectionPage: View {
         .navigationTitle("收藏")
         .searchable(text: $text, prompt: "搜索收藏")
         .onChange(of: selection) { _,_ in text = "" }
-        .sheet(item: $editing) { TagEditor(entry: $0) }
+        .sheet(item: $editing, onDismiss: { tag = "" }) { TagEditor(entry: $0) }
         .sheet(item: $note) { NoteEditor(mark: $0) }
     }
     @ViewBuilder private var favorites: some View {

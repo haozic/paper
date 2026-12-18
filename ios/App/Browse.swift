@@ -28,7 +28,7 @@ struct FindPage: View {
                     Section(source.name + " · \(rows.count) 篇") {
                         let limit = limits[source] ?? 15
                         ForEach(Array(rows.prefix(limit))) { row in
-                            ArticleLink(entry: row, query: offline ? query : "")
+                            ArticleLink(entry: row, query: offline ? query.trimmingCharacters(in:.whitespacesAndNewlines) : "")
                         }
                         if rows.count > limit {
                             Button("查看更多") { limits[source] = limit + 20 }

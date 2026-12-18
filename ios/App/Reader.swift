@@ -23,7 +23,7 @@ struct Reader: View {
     @State private var settings = false
     @State private var tagging = false
     @State private var pendingPlay = false
-    @State private var visible = Set<Int>()
+    @State private var position: Int?
     @State private var since: Date?
     @State private var tracking: Entry?
     @State private var match = 0
@@ -48,13 +48,13 @@ struct Reader: View {
                     Text([article.author,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.bottom,12)
-                    ForEach(blocks.indices,id:\.self) { i in
-                        paragraph(i).id(i)
-                            .onAppear { visible.insert(i) }
-                            .onDisappear { visible.remove(i) }
+                    ForEach(Array(blocks.enumerated()),id:\.offset) { i, block in
+                        paragraph(i, block).id(i)
+
                     }
-                }.frame(maxWidth:680).padding(.horizontal,22).padding(.bottom,35).frame(maxWidth:.infinity)
+                }.scrollTargetLayout().frame(maxWidth:680).padding(.horizontal,22).padding(.bottom,35).frame(maxWidth:.infinity)
             }
+            .scrollPosition(id:$position,anchor:.top)
             .id(article.u)
             .safeAreaInset(edge:.bottom) {
                 if voice.playing || !matches.isEmpty {
@@ -87,7 +87,7 @@ struct Reader: View {
                     target = parsed.indices.first(where: { i in
                         i == note.paragraph && parsed[i].text.replacingOccurrences(of:"**",with:"").contains(note.quote)
                     }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
-                } else if let hit = matches.first { target = hit }
+                } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.localizedStandardContains(query) }) { target = hit }
                 if pendingPlay { pendingPlay = false; play() }
                 await Task.yield()
                 if !Task.isCancelled { proxy.scrollTo(parsed.indices.contains(target) && target > 0 ? target : -1,anchor:.top) }
@@ -102,6 +102,7 @@ struct Reader: View {
         .toolbar { controls }
         .sheet(item:$editing) { NoteEditor(mark:$0) }
         .sheet(isPresented:$tagging) { TagEditor(entry:entry) }
+        .onChange(of:speed) { _,_ in voice.speed = speed }
         .sheet(isPresented:$settings) {
             NavigationStack { SettingsPage().navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("完成") { settings = false } } }
@@ -114,8 +115,7 @@ struct Reader: View {
         .onDisappear { flush(); since = nil; voice.finished = nil; voice.stop() }
     }
 
-    @ViewBuilder private func paragraph(_ i: Int) -> some View {
-        let block = blocks[i]
+    @ViewBuilder private func paragraph(_ i: Int, _ block: Paragraph) -> some View {
         if let url = block.image {
             AsyncImage(url:url) { phase in
                 switch phase {
@@ -180,7 +180,7 @@ struct Reader: View {
         flush()
         tracking = nil
         voice.stop()
-        visible.removeAll()
+        position = nil
         match = 0
         blocks = []
         pendingPlay = continuing
@@ -192,7 +192,7 @@ struct Reader: View {
         let now = Date()
         let seconds = Int(now.timeIntervalSince(start))
         since = now
-        let first = visible.min()
+        let first = position
         store.change { data in
             if seconds > 0 { data.visit(tracking,at:now,seconds:seconds) }
             if let first { data.positions[tracking.id] = first }

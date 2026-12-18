@@ -133,10 +133,11 @@ struct Selectable: UIViewRepresentable {
             }
             return UIMenu(children:actions)
         }
-        func textView(_ textView: UITextView, shouldInteractWith URL: URL, in characterRange: NSRange,
-                      interaction: UITextItemInteraction) -> Bool {
-            if let mark = parent.marks.first(where: { $0.id.uuidString == URL.lastPathComponent }) { parent.edit(mark) }
-            return false
+        func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem,
+                      defaultAction: UIAction) -> UIAction? {
+            guard case .link(let url) = textItem.content, url.scheme == "zhigeng-note",
+                  let mark = parent.marks.first(where: { $0.id.uuidString == url.lastPathComponent }) else { return nil }
+            return UIAction(title: "编辑笔记") { [weak self] _ in self?.parent.edit(mark) }
         }
     }
 }

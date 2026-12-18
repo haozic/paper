@@ -17,6 +17,10 @@ app=Payload/Zhigeng.app
 plutil -lint "$app/Info.plist"
 test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = cn.zhouhao.paper.zhigeng
 test -s "$app/Assets.car"
+for font in sans.otf serif.otf round.ttf kai.ttf; do
+  test -s "$app/$font"
+  test -s "$app/${font%.*}-OFL.txt"
+done
 xcrun lipo "$app/Zhigeng" -verify_arch arm64
 ditto -c -k --keepParent Payload Zhigeng-unsigned.ipa
 unzip -tq Zhigeng-unsigned.ipa
