@@ -142,7 +142,21 @@ struct QueuePage:View {
     var body:some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                List(player.articles.indices,id:\.self) { i in
+                List {
+                    if !player.upcoming.isEmpty {
+                        Section("接下来播放") {
+                            ForEach(player.upcoming) { pending in
+                                Button(pending.entry.article.t) {
+                                    player.nextTrack(pending.id)
+                                    player.queueShown = false
+                                }.swipeActions {
+                                    Button("移除",role:.destructive) { player.removePending(pending.id) }
+                                }
+                            }
+                        }
+                    }
+                    Section("本期目录") {
+                    ForEach(player.articles.indices,id:\.self) { i in
                     Button { player.select(i); player.queueShown = false } label: {
                         HStack {
                             if player.index == i { Image(systemName:"waveform") }
@@ -150,7 +164,9 @@ struct QueuePage:View {
                             Text(player.articles[i].t).multilineTextAlignment(.leading)
                         }.foregroundStyle(player.index == i ? Color.selectedInk:Color.pageText).padding(.vertical,5)
                     }.id(i)
-                }.listStyle(.plain).task { await Task.yield(); proxy.scrollTo(player.index,anchor:.center) }
+                    }
+                    }
+                }.listStyle(.plain).task { if player.upcoming.isEmpty { await Task.yield(); proxy.scrollTo(player.index,anchor:.center) } }
             }.navigationTitle("本期队列 · \(player.articles.count) 篇").navigationBarTitleDisplayMode(.inline)
             .toolbar { ClosePanel { player.queueShown = false } }
         }.presentationDetents([.medium,.large])

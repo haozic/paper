@@ -232,12 +232,10 @@ struct CollectionPage: View {
             Picker("内容", selection: $selection) {
                 Text("文章 \(store.records.favorites.count)").tag(0)
                 Text("笔记 \(store.records.notes.count)").tag(1)
-                Text("下载 \(store.downloads.count)").tag(2)
             }.pickerStyle(.segmented).padding(.horizontal)
             List {
                 if selection == 0 { favorites }
                 if selection == 1 { notes }
-                if selection == 2 { DownloadList(query: text) }
             }
         }
         .background(Color.pageBase)
@@ -403,7 +401,7 @@ struct DownloadList: View {
         if store.downloads.isEmpty { Text("在期刊目录中选择「下载本期」").foregroundStyle(Color.detailText) }
         ForEach(store.downloads.filter { query.isEmpty || ($0.source.name + $0.label).contains(query) }) { issue in
             NavigationLink {
-                List { Contents(issue: issue, version: "offline") }.navigationTitle(issue.label)
+                List { SavedContents(issue:issue) }.navigationTitle(issue.label)
             } label: {
                 Label(issue.source.name + " · " + issue.label, systemImage: "arrow.down.circle.fill")
             }.swipeActions { Button("移除", role: .destructive) { store.remove(issue) } }

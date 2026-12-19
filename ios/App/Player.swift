@@ -24,6 +24,28 @@ final class Player: ObservableObject {
     private var lastReport = Date.distantPast
     @Published private(set) var fraction = 0.0
     private var artwork:MPMediaItemArtwork?
+    struct Pending:Identifiable {
+        let entry:Entry
+        let book:Download
+        var id:String { entry.id }
+    }
+    @Published private(set) var upcoming:[Pending] = []
+    func enqueue(_ entry:Entry,book:Download) {
+        guard entry.article.u != current?.u,!upcoming.contains(where:{ $0.id == entry.id }) else { return }
+        upcoming.append(Pending(entry:entry,book:book))
+    }
+    func removePending(_ id:String) { upcoming.removeAll { $0.id == id } }
+    func nextTrack(_ id:String? = nil) {
+        guard let next = upcoming.first(where:{ id == nil || $0.id == id }) else { select(index+1); return }
+        let rows = next.book.edition.readable
+        guard let idx = rows.firstIndex(where:{ $0.u == next.entry.article.u }) else { return }
+        removePending(next.id)
+        issue = next.book.issue
+        edition = next.book.edition
+        articles = rows
+        artwork = IssueArt.artwork(next.book.issue).map { image in MPMediaItemArtwork(boundsSize:image.size) { _ in image } }
+        select(idx)
+    }
     @Published var queueShown = false
     @Published var returnToText = UUID()
     @Published private(set) var sentence = NSRange(location:0,length:0)
@@ -108,7 +130,7 @@ final class Player: ObservableObject {
         bind(remote.playCommand) { $0.resume() }
         bind(remote.pauseCommand) { $0.pause() }
         bind(remote.togglePlayPauseCommand) { $0.toggle() }
-        bind(remote.nextTrackCommand) { $0.select($0.index+1) }
+        bind(remote.nextTrackCommand) { $0.nextTrack() }
         bind(remote.previousTrackCommand) { $0.select(max(0,$0.index-1)) }
     }
     private func publish() {
@@ -173,7 +195,8 @@ final class Player: ObservableObject {
         if paragraph >= blocks.count {
             prefs.removeObject(forKey:key)
             prefs.removeObject(forKey:"sentence."+current.u)
-            if !endAfterArticle && (prefs.object(forKey:"autoplay") as? Bool ?? true) && index+1 < articles.count { select(index+1) }
+            if !endAfterArticle && !upcoming.isEmpty { nextTrack() }
+            else if !endAfterArticle && (prefs.object(forKey:"autoplay") as? Bool ?? true) && index+1 < articles.count { select(index+1) }
             else { stop() }
             return
         }
@@ -256,6 +279,7 @@ final class Player: ObservableObject {
         commands.removeAll()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         try? audio.setActive(false,options:.notifyOthersOnDeactivation)
+        upcoming = []
         articles = []
         artwork = nil
         queueShown = false

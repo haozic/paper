@@ -1,129 +1,131 @@
 import SwiftUI
 
-struct ArticleState:View {
-    @EnvironmentObject private var store:Personal
-    let key:String
+struct SavedContents:View {
+    let issue:Issue
+    @State private var rows:[Article]?
     var body:some View {
-        let data = store.records
-        VStack(alignment:.trailing,spacing:4) {
-            HStack(spacing:5) {
-                if data.favorites.contains(where:{ $0.id == key }) { Image(systemName:"bookmark.fill").accessibilityLabel("收藏") }
-                if data.notes.contains(where:{ $0.entry.id == key }) { Image(systemName:"pencil.line").accessibilityLabel("笔记") }
-            }
-            if let percent = data.progress?[key],percent > 0 {
-                Text(percent == 100 ? "已读" : "\(percent)%")
-            }
-        }.fixedSize().font(.caption).foregroundStyle(Color.selectedInk)
+        Group {
+            if let rows {
+                ForEach(rows) { ArticleLink(entry:Entry(source:issue.source,article:$0)) }
+                if rows.isEmpty { Text("未找到可读正文") }
+            } else { ProgressView() }
+        }.task { rows = await ReadingCache.shared.local(issue)?.readable ?? [] }
     }
 }
 
-struct IssueGrid:View {
-    let issues:[Issue]
-    @Binding var selected:String
-    @State var year:Int
-    @EnvironmentObject private var store:Personal
-    @Environment(\.dismiss) private var dismiss
+struct StoryPreview:View {
+    let entry:Entry
+    @State private var text = ""
     var body:some View {
-        VStack {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack {
-                        ForEach(Set(issues.map(\.year)).sorted(by:>),id:\.self) { value in
-                            Button(String(value)) { year = value }.buttonStyle(.bordered)
-                                .tint(year == value ? Color.readerAccent : Color.secondary).id(value)
-                        }
-                    }.padding(.horizontal)
-                }.scrollIndicators(.hidden).onAppear { proxy.scrollTo(year,anchor:.center) }
-            }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:4),spacing:12) {
-                        ForEach(issues.filter { $0.year == year }) { item in
-                            Button { selected = item.id; dismiss() } label: {
-                                VStack(spacing:5) {
-                                    Text("第\(item.number)期").font(.subheadline.bold())
-                                    HStack(spacing:3) {
-                                        if store.downloads.contains(where:{ $0.id == item.id }) { Image(systemName:"arrow.down.circle.fill") }
-                                        if issues.first?.id == item.id { Text("最新") }
-                                        else { Text("\(item.count)篇") }
-                                    }.font(.caption2)
-                                }.lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth:.infinity,minHeight:68)
-                                .foregroundStyle(selected == item.id ? Color.white:Color.pageText)
-                                .background(selected == item.id ? Color.readerAccent:Color.pageBase,in:RoundedRectangle(cornerRadius:16))
-                            }.id(item.id)
-                        }
-                    }.padding()
-                }.id(year).onAppear { proxy.scrollTo(selected,anchor:.center) }
-            }
+        VStack(alignment:.leading,spacing:12) {
+            Text(entry.subtitle).font(.caption).foregroundStyle(Color.detailText)
+            Text(entry.article.t).font(.headline).lineLimit(4)
+            if !entry.article.author.isEmpty { Text(entry.article.author).font(.caption) }
+            if !text.isEmpty { Text(text).lineSpacing(5).lineLimit(10).foregroundStyle(Color.pageText) }
+        }.padding(22).frame(width:316,alignment:.leading).background(Color.pageBase)
+        .task {
+            guard let book = await ReadingCache.shared.local(entry.issue),
+                  let body = book.bodies[entry.article.u] else { return }
+            text = Paragraph.parse(body,article:entry.article).filter { $0.image == nil && !$0.caption }
+                .prefix(3).map { $0.text.replacingOccurrences(of:"**",with:"") }.joined(separator:"\n")
         }
     }
 }
 
-struct IssueBar:View {
-    let issue:Issue
-    let choose:(()->Void)?
+struct StoryRow:View {
+    let entry:Entry
+    @Binding var detail:Entry?
+    let wide:Bool
+    var reference = false
     @EnvironmentObject private var store:Personal
     @EnvironmentObject private var player:Player
-    @State private var busy = false
-    @State private var notes = false
-    @State private var reading = false
-    private var saved:Bool { store.downloads.contains { $0.id == issue.id } }
-    private var rows:[Entry] { issue.articles.filter { $0.h != .missing }.map { Entry(source:issue.source,article:$0) } }
-    private func load(listen:Bool) {
-        busy = true
-        Task {
-            defer { busy = false }
-            do {
-                let edition = try await ReadingCache.shared.edition(issue,version:Library.stamp)
-                guard !edition.readable.isEmpty else { throw LibraryError.unavailable }
-                if listen { player.start(issue,edition,index:0,from:-1); player.presented = true }
-                else { store.save(Download(issue:issue,edition:edition)) }
-            } catch { store.problem = "本期正文暂不可用，请重试。" }
+    @State private var open = false
+    private var item:Article { entry.article }
+    private var percent:Int { store.records.progress?[entry.id] ?? 0 }
+    private var saved:Bool { store.records.favorites.contains { $0.id == entry.id } }
+    private var missing:Bool { item.h == .missing }
+    private func bookmark() {
+        let wasSaved = saved
+        store.change { data in
+            if wasSaved {
+                data.favorites.removeAll { $0.id == entry.id }
+                data.tags[entry.id] = nil
+                data.pinned?.remove(entry.id)
+            } else { data.favorites.insert(entry,at:0) }
         }
     }
+    private func mark() {
+        let newValue = percent == 100 ? 0 : 100
+        store.change { data in
+            if data.progress == nil { data.progress = [:] }
+            data.progress?[entry.id] = newValue
+            if newValue == 0 { data.positions[entry.id] = nil; data.offsets?[entry.id] = nil }
+        }
+    }
+    private func listen(add:Bool) {
+        Task {
+            do {
+                let book = try await Library.resolve(entry)
+                guard let i = book.edition.readable.firstIndex(where:{ $0.u == item.u }) else { throw LibraryError.unavailable }
+                if add && player.playing { player.enqueue(entry,book:book) }
+                else { player.start(book.issue,book.edition,index:i,from:-1) }
+            } catch { store.problem = "无法打开这篇文章" }
+        }
+    }
+    private var saveButton:some View {
+        Button(saved ? "取消收藏":"收藏",systemImage:saved ? "bookmark.slash":"bookmark",action:bookmark)
+    }
+    private var enqueueButton:some View {
+        Button(player.playing ? "加入待播":"开始朗读",systemImage:"text.badge.plus") { listen(add:true) }
+    }
     var body:some View {
-        let done = rows.filter { store.records.progress?[$0.id] == 100 }.count
-        HStack(spacing:2) {
-            VStack(alignment:.leading,spacing:6) {
-                if let choose {
-                    Button(action:choose) {
-                        HStack { Text(issue.label).font(.headline); Image(systemName:"chevron.down").font(.caption) }
-                    }.foregroundStyle(Color.pageText)
+        Button {
+            if wide { detail = entry } else { open = true }
+        } label: {
+            VStack(alignment:.leading,spacing:5) {
+                if let intro = item.intro,!intro.isEmpty { Text(intro).font(.subheadline).foregroundStyle(Color.detailText) }
+                if reference { Text("接" + item.section.components(separatedBy:"：")[0]).font(.caption).foregroundStyle(Color.selectedInk) }
+                Text(item.t).font(reference ? .subheadline:.body).lineSpacing(4)
+                    .foregroundStyle(missing || percent == 100 || reference ? Color.detailText:Color.pageText)
+                if let subtitle = item.subtitle,!subtitle.isEmpty {
+                    Text(subtitle).font(.subheadline).foregroundStyle(Color.detailText)
                 }
-                Text("\(issue.count) 篇 · 已读 \(done) 篇").font(.caption).foregroundStyle(Color.detailText)
-                ProgressView(value:Double(done),total:Double(max(1,rows.count))).frame(maxWidth:148)
+                metadata
+            }.multilineTextAlignment(.leading).fixedSize(horizontal:false,vertical:true)
+                .frame(maxWidth:.infinity,minHeight:44,alignment:.leading).padding(.vertical,5).contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(missing)
+        .background { NavigationLink(isActive:$open) { OpenEntry(entry:entry,mark:nil,query:"") } label:{ EmptyView() }.hidden() }
+        .listRowBackground(wide && detail?.id == entry.id ? Color.selectionFill : Color(uiColor:.secondarySystemGroupedBackground))
+        .swipeActions(edge:.trailing,allowsFullSwipe:false) {
+            if !missing { saveButton.tint(Color.readerAccent); enqueueButton.tint(.indigo) }
+        }
+        .swipeActions(edge:.leading) {
+            if !missing { Button(percent == 100 ? "未读":"已读",systemImage:"checkmark.circle",action:mark).tint(.teal) }
+        }
+        .contextMenu {
+            if !missing {
+                saveButton
+                Button("从头朗读",systemImage:"headphones") { listen(add:false) }
+                if player.playing { enqueueButton }
+                if let url = URL(string:item.u) { ShareLink(item:url,subject:Text(item.t)) }
             }
-            Spacer()
-            if busy { ProgressView().frame(width:44) }
-            else {
-                Button { load(listen:false) } label: {
-                    Image(systemName:saved ? "checkmark.circle.fill":"arrow.down.circle").frame(width:44,height:44)
-                }.disabled(saved).accessibilityLabel(saved ? "已下载":"下载本期")
-            }
-            Menu {
-                Button("继续阅读",systemImage:"book") { reading = true }
-                Button("从头朗读",systemImage:"headphones") { load(listen:true) }
-                Button("本期笔记",systemImage:"pencil.line") { notes = true }
-                Button("全部标为已读",systemImage:"checkmark.circle") {
-                    let entries = rows
-                    store.change { data in
-                        var values = data.progress ?? [:]
-                        for entry in entries { values[entry.id] = 100 }
-                        data.progress = values
-                    }
-                }
-                if saved { Button("移除下载",systemImage:"trash",role:.destructive) { store.remove(issue) } }
-            } label: { Image(systemName:"ellipsis.circle").frame(width:44,height:44) }.disabled(busy)
-        }.buttonStyle(.borderless)
-        .background { NavigationLink(isActive:$reading) { StartReading(issue:issue) } label: { EmptyView() }.hidden() }
-        .sheet(isPresented:$notes) {
-            NavigationStack {
-                let items = store.records.notes.filter { $0.entry.issue.id == issue.id }
-                List(items) { ArticleLink(entry:$0.entry,mark:$0) }
-                    .overlay { if items.isEmpty { ContentUnavailableView("本期暂无笔记",systemImage:"pencil.line") } }
-                    .navigationTitle("本期笔记").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ClosePanel { notes = false } }
-            }
+            Button("复制标题",systemImage:"doc.on.doc") { UIPasteboard.general.string = item.t }
+        } preview: { StoryPreview(entry:entry) }
+    }
+    @ViewBuilder private var metadata:some View {
+        let note = store.records.notes.contains { $0.entry.id == entry.id }
+        let extra = reference ? "" : (item.also ?? []).map { $0.components(separatedBy:"：")[0] }.joined(separator:"、")
+        if !item.author.isEmpty || !extra.isEmpty || percent > 0 || saved || note || missing {
+            HStack(spacing:7) {
+                if !item.author.isEmpty { Text(item.author) }
+                if !extra.isEmpty { Text("另见 "+extra) }
+                Spacer(minLength:0)
+                if missing { Text("暂无正文") }
+                else if percent == 100 { Image(systemName:"checkmark").accessibilityLabel("已读") }
+                else if percent > 0 { Text("\(percent)%").monospacedDigit() }
+                if saved { Image(systemName:"bookmark.fill").foregroundStyle(Color.selectedInk) }
+                if note { Image(systemName:"pencil.line").accessibilityLabel("笔记") }
+            }.font(.subheadline).foregroundStyle(Color.detailText)
         }
     }
 }

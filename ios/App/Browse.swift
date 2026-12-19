@@ -2,7 +2,10 @@ import SwiftUI
 
 struct FindPage: View {
     let initialSource: Publication?
-    init(source:Publication? = nil) {
+    @State private var number:Int
+    init(source:Publication? = nil,year:Int = 0,number:Int = 0) {
+        _number = State(initialValue:number)
+        _year = State(initialValue:year)
         initialSource = source
         _filter = State(initialValue:source?.id ?? "")
     }
@@ -17,8 +20,8 @@ struct FindPage: View {
     @State private var scanned = 0
     private var term:String { query.trimmingCharacters(in:.whitespacesAndNewlines) }
     @State private var local:[Issue] = []
-    private var eligible:[Issue] { local.filter { (year == 0 || year == $0.year) && (filter.isEmpty || filter == $0.source.id) } }
-    private var signature:String { [query,String(scope),String(year),filter,sources,token.uuidString,String(store.downloads.count)].joined(separator:"|") }
+    private var eligible:[Issue] { local.filter { (number == 0 || $0.number == number) && (year == 0 || year == $0.year) && (filter.isEmpty || filter == $0.source.id) } }
+    private var signature:String { [query,String(scope),String(year),filter,sources,token.uuidString,String(store.downloads.count),String(number)].joined(separator:"|") }
     @State private var hits: [Publication: [Entry]] = [:]
     @State private var failed = [String]()
     @State private var busy = false
@@ -42,6 +45,9 @@ struct FindPage: View {
                 Label([["篇名、作者及栏目","篇名","作者","栏目","离线全文","收藏文章","笔记"][scope],
                        Publication(rawValue:filter)?.name ?? "全部刊物",year == 0 ? "" : String(year)].filter { !$0.isEmpty }.joined(separator:" · "),systemImage:"slider.horizontal.3")
             }
+            if number > 0,let source = initialSource {
+                Button("本期 · " + Issue(source:source,year:year,number:number,count:0,articles:[]).label + "  ×") { number = 0 }
+            }
             if scope == 4 { NavigationLink("本地全文 · 可查 \(eligible.count) 期") { OfflinePage() } }
             if term.isEmpty && !history.isEmpty {
                 Section("最近搜索") {
@@ -59,7 +65,7 @@ struct FindPage: View {
             }
             if scope == 6 && !term.isEmpty {
                 let notes = store.records.notes.filter { m in
-                    (filter.isEmpty || m.entry.source.id == filter) && (year == 0 || m.entry.article.y == year) &&
+                    (number == 0 || m.entry.article.i == number) && (filter.isEmpty || m.entry.source.id == filter) && (year == 0 || m.entry.article.y == year) &&
                     (m.quote.localizedStandardContains(term) || m.note.localizedStandardContains(term) || m.entry.matches(term))
                 }
                 if notes.isEmpty { Text("没有匹配的笔记") }
@@ -81,6 +87,8 @@ struct FindPage: View {
             }
         }.navigationTitle("搜索")
         .onChange(of:sources) { _,_ in filter = "" }
+        .onChange(of:filter) { _,_ in number = 0 }
+        .onChange(of:year) { _,_ in number = 0 }
         .searchable(text:$query,prompt:scope == 4 ? "搜索本地正文" : "输入关键词")
         .onSubmit(of:.search) {
             guard !term.isEmpty else { return }
@@ -115,7 +123,7 @@ struct FindPage: View {
                     if i%10 == 0 { scanned = i+1 }
                 }
             } else if scope == 5 {
-                let favorites = store.records.favorites.filter { (filter.isEmpty || filter == $0.source.id) && (year == 0 || $0.article.y == year) && $0.matches(term) }
+                let favorites = store.records.favorites.filter { (number == 0 || $0.article.i == number) && (filter.isEmpty || filter == $0.source.id) && (year == 0 || $0.article.y == year) && $0.matches(term) }
                 hits = Dictionary(grouping:favorites,by:\.source)
             } else {
                 let selectedYear = year
@@ -128,7 +136,7 @@ struct FindPage: View {
                         if let rows {
                             let matches = rows.filter { row in
                                 let fields = ["",row.article.t,row.article.author,row.article.section]
-                                return (year == 0 || row.article.y == year) && (scope == 0 || (scope < 4 && fields[scope].localizedStandardContains(term)))
+                                return (number == 0 || row.article.i == number) && (year == 0 || row.article.y == year) && (scope == 0 || (scope < 4 && fields[scope].localizedStandardContains(term)))
                             }
                             if !matches.isEmpty { hits[source] = matches }
                         } else { failed.append(source.name) }

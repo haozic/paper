@@ -136,3 +136,22 @@ enum Library {
         return Edition(articles: issue.articles, bodies: bodies)
     }
 }
+
+struct Plate:Identifiable {
+    let id:String
+    var rows:[Article] = []
+    var number:String { id.components(separatedBy:"：").first?.replacingOccurrences(of:"版",with:"") ?? "" }
+    var topic:String { id.components(separatedBy:"：").dropFirst().joined(separator:"：") }
+    static func group(_ rows:[Article]) -> [Plate] {
+        var names = Set<String>()
+        for row in rows {
+            names.insert(row.section)
+            names.formUnion(row.also ?? [])
+        }
+        return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { name in
+            var seen = Set<String>()
+            let articles = rows.filter { ($0.section == name || ($0.also ?? []).contains(name)) && seen.insert($0.u).inserted }
+            return Plate(id:name,rows:articles)
+        }
+    }
+}

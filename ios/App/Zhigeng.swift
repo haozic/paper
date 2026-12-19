@@ -252,70 +252,76 @@ struct Catalog: View {
     @State private var selected = ""
     @State private var revision = ""
     @State private var retry = 0
-    @AppStorage("collapseIssues") private var continuous = false
     @EnvironmentObject private var store:Personal
-    @Environment(\.horizontalSizeClass) private var width
-    @State private var choosing = false
     @State private var searching = false
-
+    @State private var yearFilter = 0
+    @State private var issueFilter = 0
+    @State private var detail:Entry?
+    @State private var focus = UUID()
+    @Environment(\.horizontalSizeClass) private var width
+    private var key:String { "catalog.selected."+source.id }
+    private var active:Issue? { issues.first { $0.id == selected } }
+    private func search(_ year:Int = 0,_ number:Int = 0) {
+        yearFilter = year
+        issueFilter = number
+        searching = true
+    }
     var body: some View {
-        HStack(spacing:0) {
-            if width == .regular && !issues.isEmpty {
-                VStack(spacing:18) {
-                    AsyncImage(url:Library.url(source.cover,version:revision)) { image in
-                        image.resizable().scaledToFit().shadow(radius:5,y:4)
-                    } placeholder: { ProgressView() }.frame(maxHeight:250)
-                    Text(source.name).font(.title2.bold())
-                    Text("最新一期 · \(issues.first?.label ?? "")").font(.footnote).foregroundStyle(Color.detailText)
-                    Text("共 \(issues.count) 期 · \(issues.reduce(0) { $0+$1.count }) 篇").font(.caption)
-                }.frame(width:194).padding(24)
-                Divider()
-            }
-            if let day = issues.first(where:{ $0.id == selected }) {
-                if source == .studytimes {
-                    PaperPage(days:issues,day:day,version:revision,selected:$selected).id(day.id + revision)
-                } else if continuous {
-                    ScrollViewReader { proxy in
-                        List {
-                            ForEach(issues) { issue in
-                                Section(issue.label) { Contents(issue:issue,version:revision) }.id(issue.id)
-                            }
-                        }.task { await Task.yield(); proxy.scrollTo(selected,anchor:.top) }
-                          .onChange(of:selected) { _,id in proxy.scrollTo(id,anchor:.top) }
-                    }
-                } else {
-                    List {
-                        IssueBar(issue:day,choose:{ choosing = true }).listRowSeparator(.hidden)
-                        Contents(issue:day,version:revision).id(day.id + revision)
-                    }.listStyle(.plain).id(day.id)
-                        .simultaneousGesture(DragGesture(minimumDistance:45).onEnded { drag in
-                            let x = drag.translation.width
-                            guard abs(x) > abs(drag.translation.height)*2, drag.startLocation.x > 35,
-                                  let idx = issues.firstIndex(where:{ $0.id == selected }) else { return }
-                            let target = idx + (x < 0 ? -1:1)
-                            if issues.indices.contains(target) { selected = issues[target].id }
-                        })
+        GeometryReader { geo in
+            let wide = width == .regular && geo.size.width >= 940
+            HStack(spacing:0) {
+                Group {
+                    if let day = active {
+                        if source == .studytimes {
+                            Newspaper(days:issues,day:day,version:revision,selected:$selected,detail:$detail,wide:wide)
+                                .id(day.id+revision)
+                        } else {
+                            MagazineList(issues:issues,selected:$selected,detail:$detail,wide:wide,focus:focus,search:search)
+                        }
+                    } else if failed {
+                        Retry(message:"暂时无法读取目录") { retry += 1 }
+                    } else { ProgressView().frame(maxWidth:.infinity,maxHeight:.infinity) }
+                }.frame(width:wide ? min(510,geo.size.width*0.46):geo.size.width)
+                if wide {
+                    Divider()
+                    if let detail {
+                        NavigationStack {
+                            OpenEntry(entry:detail,mark:nil,query:"").id(detail.id)
+                                .toolbar { ToolbarItem(placement:.topBarLeading) { ClosePanel { self.detail = nil } } }
+                        }
+                    } else { ContentUnavailableView("选择文章",systemImage:"book").frame(maxWidth:.infinity) }
                 }
-            } else { Color.clear }
-        }
-        .overlay {
-            if failed {
-                Retry(message: "暂时无法读取目录") { retry += 1 }
-            } else if issues.isEmpty { ProgressView() }
+            }
         }
         .navigationTitle(source.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(width == .regular ? .inline:.large)
         .toolbar {
-            if continuous && source != .studytimes { Button("往期") { choosing = true } }
-            Button { searching = true } label: { Label("搜索本刊",systemImage:"magnifyingglass") }
+            Button { search() } label: { Label("搜索本刊",systemImage:"magnifyingglass") }
+            Menu {
+                Button("最新一期",systemImage:"arrow.up.to.line") { selected = issues.first?.id ?? selected; focus = UUID() }
+                if let day = active {
+                    Button("搜索本期",systemImage:"doc.text.magnifyingglass") { search(day.year,day.number) }
+                    Button("搜索本年",systemImage:"calendar") { search(day.year) }
+                    if !day.included && !store.downloads.contains(where:{ $0.id == day.id }) {
+                        Button("保存本期正文",systemImage:"arrow.down.circle") {
+                            Task {
+                                do {
+                                    let value = try await ReadingCache.shared.edition(day,version:Library.stamp)
+                                    if value.readable.isEmpty { throw LibraryError.unavailable }
+                                    store.save(Download(issue:day,edition:value))
+                                } catch { store.problem = "本期暂无可保存的正文" }
+                            }
+                        }
+                    }
+                }
+            } label: { Label("更多",systemImage:"ellipsis.circle") }
         }
-        .navigationDestination(isPresented:$searching) { FindPage(source:source) }
-        .sheet(isPresented:$choosing) {
-            NavigationStack {
-                IssueGrid(issues:issues,selected:$selected,year:issues.first(where:{ $0.id == selected })?.year ?? 0)
-                    .navigationTitle("往期").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ClosePanel { choosing = false } }
-            }.presentationDetents([.medium,.large])
+        .navigationDestination(isPresented:$searching) {
+            FindPage(source:source,year:yearFilter,number:issueFilter)
+        }
+        .onChange(of:selected) { _,id in
+            if !id.isEmpty { UserDefaults.standard.set(id,forKey:key) }
+            detail = nil
         }
         .task(id:retry) { await load(force:retry > 0) }
         .refreshable { await load(force:true) }
@@ -325,11 +331,11 @@ struct Catalog: View {
         failed = false
         let cache = ReadingCache.shared
         let local = await cache.catalog(source)
-        let old = selected
         if issues.isEmpty && !local.isEmpty {
             issues = local
             revision = version
-            selected = local[0].id
+            let saved = UserDefaults.standard.string(forKey:self.key)
+            selected = local.first(where:{ $0.id == saved })?.id ?? local[0].id
         }
         do {
             let key = force ? String(Date().timeIntervalSince1970) : Library.stamp
@@ -342,7 +348,7 @@ struct Catalog: View {
                 revision = key
             }
             issues = list
-            if old.isEmpty && selected == local.first?.id || !list.contains(where:{ $0.id == selected }) { selected = newest.id }
+            if !list.contains(where:{ $0.id == selected }) { selected = newest.id }
         } catch {
             if !Task.isCancelled {
                 if issues.isEmpty {
@@ -353,196 +359,6 @@ struct Catalog: View {
                 }
             }
         }
-    }
-}
-
-struct Contents: View {
-    @EnvironmentObject private var store: Personal
-    let issue: Issue
-    let version: String
-    var loaded: ((Edition)->Void)? = nil
-    var visiblePlate: ((String)->Void)? = nil
-    @AppStorage("collapseIssues") private var continuous = false
-    @State private var edition: Edition?
-    @State private var failed = false
-    @State private var retry = 0
-
-    var body: some View {
-        Group {
-            if edition != nil || !issue.articles.isEmpty {
-                if continuous && issue.source != .studytimes { IssueBar(issue:issue,choose:nil) }
-                let articles = issue.articles.isEmpty ? (edition?.articles ?? []) : issue.articles
-                let readable = edition?.readable ?? []
-                if let edition,!readable.isEmpty && issue.source == .studytimes {
-                    if store.downloads.contains(where: { $0.id == issue.id }) {
-                        Label("正文已下载",systemImage:"checkmark.circle").foregroundStyle(Color.detailText)
-                    } else {
-                        Button("下载本期正文",systemImage:"arrow.down.circle") {
-                            store.save(Download(issue:issue,edition:edition))
-                        }
-                    }
-                }
-                ForEach(articles.indices, id: \.self) { index in
-                    let item = articles[index]
-                    if !item.section.isEmpty && (index == 0 || item.section != articles[index-1].section) {
-                        Text(item.section).font(.subheadline.bold()).foregroundStyle(Color.detailText).padding(.top,6).id("plate-\(index)")
-                    }
-                    if edition == nil ? item.h != .missing : readable.contains(where: { $0.id == item.id }) {
-                        NavigationLink {
-                            OpenEntry(entry:Entry(source:issue.source,article:item),mark:nil,query:"",available:edition.map { Download(issue:issue,edition:$0) })
-                        } label: {
-                            HStack {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(item.t).foregroundStyle(Color.pageText).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-                                if !item.author.isEmpty {
-                                    Text(item.author).font(.caption).foregroundStyle(Color.detailText)
-                                }
-                            }.padding(.vertical, 4)
-                            Spacer(minLength:0)
-                            let key = Entry(source:issue.source,article:item).id
-                            ArticleState(key:key)
-                            }
-                        }
-                        .onGeometryChange(for:Bool.self) { geo in
-                            let frame = geo.frame(in:.named("paperRows"))
-                            return frame.minY <= 28 && frame.maxY > 28
-                        } action:{ visible in
-                            if visible && !item.section.isEmpty { visiblePlate?(item.section) }
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(item.t)
-                            Text("暂无正文").font(.caption)
-                        }.foregroundStyle(Color.detailText)
-                    }
-                }
-                if failed { Retry(message:"正文未加载，点击篇名可重试") { retry += 1 } }
-            } else if failed {
-                Retry(message: "本期内容暂不可用") { retry += 1 }
-            } else {
-                ProgressView().frame(maxWidth: .infinity)
-            }
-        }
-        .task(id: retry) {
-            guard edition == nil else { return }
-            failed = false
-            do {
-                let result = try await ReadingCache.shared.edition(issue,version:version.isEmpty ? Library.stamp:version)
-                guard !result.articles.isEmpty else { throw LibraryError.unavailable }
-                try Task.checkCancellation()
-                edition = result
-                loaded?(result)
-            } catch {
-                if !Task.isCancelled {
-                    if let local = try? LocalFiles.read(issue).edition { edition = local; loaded?(local) }
-                    else { failed = true }
-                }
-            }
-        }
-    }
-}
-
-struct PaperPage: View {
-    let days:[Issue]
-    let day:Issue
-    let version:String
-    @Binding var selected:String
-    @State private var plates:[Int:String] = [:]
-    @State private var current = ""
-    @State private var picking = false
-    var body: some View {
-        ScrollViewReader { proxy in
-            VStack(spacing:0) {
-                HStack {
-                    if let i = days.firstIndex(where:{ $0.id == selected }) {
-                        Button("上一期") { selected = days[i+1].id }.disabled(i+1 >= days.count)
-                        Spacer()
-                    }
-                    Button { picking = true } label: {
-                        Label(day.label,systemImage:"calendar")
-                    }.sheet(isPresented:$picking) {
-                        PaperDates(days:days,selected:$selected,month:String(day.date.prefix(7)))
-                    }
-                    Spacer()
-                    if let i = days.firstIndex(where:{ $0.id == selected }) {
-                        Button("下一期") { selected = days[i-1].id }.disabled(i == 0)
-                    }
-                }.font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:44)
-                HStack {
-                    Menu {
-                        ForEach(plates.keys.sorted(),id:\.self) { i in
-                            Button(plates[i] ?? "") {
-                                current = plates[i] ?? ""
-                                withAnimation { proxy.scrollTo("plate-\(i)",anchor:.top) }
-                            }
-                        }
-                    } label: {
-                        HStack { Text(current.isEmpty ? "选版" : current).lineLimit(2); Image(systemName:"chevron.down") }
-                    }.disabled(plates.isEmpty)
-                    Spacer()
-                    Button("最新") { if let first = days.first { selected = first.id } }.disabled(selected == days.first?.id)
-                }.font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:44)
-                List {
-                    Contents(issue:day,version:version,loaded:{ edition in
-                        let rows = edition.articles
-                        plates = [:]
-                        for i in rows.indices where !rows[i].section.isEmpty && (i == 0 || rows[i].section != rows[i-1].section) {
-                            plates[i] = rows[i].section
-                        }
-                        current = rows.first?.section ?? ""
-                    },visiblePlate:{ current = $0 }).id(day.id+version)
-                }.coordinateSpace(name:"paperRows").id(day.id)
-            }
-        }
-    }
-}
-
-struct PaperDates: View {
-    @EnvironmentObject private var store:Personal
-    let days:[Issue]
-    @Binding var selected:String
-    @State var month:String
-    @Environment(\.dismiss) private var dismiss
-    private var months:[String] { Set(days.map { String($0.date.prefix(7)) }).sorted(by:>) }
-    private var calendar:Calendar { Calendar(identifier:.gregorian) }
-    var body: some View {
-        let rows = days.filter { $0.date.hasPrefix(month) }
-        let first = calendar.date(from:DateComponents(year:Int(month.prefix(4)),month:Int(month.suffix(2)),day:1)) ?? Date()
-        let offset = (calendar.component(.weekday,from:first)+5)%7
-        let count = calendar.range(of:.day,in:.month,for:first)?.count ?? 31
-        let idx = months.firstIndex(of:month) ?? 0
-        VStack(spacing:10) {
-            HStack {
-                Button { month = months[idx+1] } label: { Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(idx+1 >= months.count)
-                Spacer()
-                Picker("月份",selection:$month) {
-                    ForEach(months,id:\.self) { Text($0).tag($0) }
-                }.pickerStyle(.menu)
-                Spacer()
-                Button { month = months[idx-1] } label: { Image(systemName:"chevron.right").frame(width:44,height:44) }.disabled(idx == 0)
-            }
-            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:0),count:7),spacing:3) {
-                ForEach(["一","二","三","四","五","六","日"],id:\.self) { Text($0).font(.caption).foregroundStyle(Color.detailText) }
-                ForEach(0..<offset,id:\.self) { _ in Color.clear.frame(height:42) }
-                ForEach(1...count,id:\.self) { d in
-                    let issue = rows.first { $0.number % 100 == d }
-                    let active = issue?.id == selected
-                    Button {
-                        if let issue { selected = issue.id; dismiss() }
-                    } label: {
-                        Text(String(d)).font(.body.monospacedDigit()).frame(width:42,height:42)
-                            .foregroundStyle(active ? Color(uiColor:.systemBackground) : issue == nil ? Color.secondary.opacity(0.42) : Color.readerAccent)
-                            .background(active ? Color.readerAccent : .clear,in:Circle())
-                            .overlay(alignment:.bottom) {
-                                if let issue,store.downloads.contains(where:{ $0.id == issue.id }) {
-                                    Circle().fill(Color.secondary).frame(width:5,height:5)
-                                }
-                            }
-                    }.disabled(issue == nil)
-                }
-            }
-            Spacer(minLength:0)
-        }.padding(20).presentationDetents([.height(428),.large]).presentationDragIndicator(.visible)
     }
 }
 
