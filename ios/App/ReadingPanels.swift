@@ -9,7 +9,20 @@ struct ReadingControls: View {
     @AppStorage("paper") private var paper = 4
     @AppStorage("margin") private var margin = 22
     var body: some View {
-        VStack(spacing:14) {
+        VStack(spacing:10) {
+            HStack {
+                ForEach(["紧凑","舒展","大字"],id:\.self) { label in
+                    Button(label) {
+                        size = label == "大字" ? 24 : label == "紧凑" ? 17 : 19
+                        spacing = label == "紧凑" ? 0.28 : 0.48
+                        margin = label == "大字" ? 14 : 22
+                    }.buttonStyle(.bordered)
+                }
+                Spacer()
+                Button("重置") {
+                    font = ""; size = 19; spacing = 0.42; margin = 22; indent = true; paper = 4
+                }.buttonStyle(.borderless)
+            }.font(.subheadline)
             HStack {
                 Menu {
                     Picker("字体",selection:$font) {
@@ -50,7 +63,7 @@ struct ReadingControls: View {
                 ForEach(Color.papers.indices,id:\.self) { i in
                     Button {
                         paper = i
-                        if appearance == 2 { appearance = 1 }
+
                     } label: {
                         Circle().fill(Color.papers[i]).frame(width:30,height:30)
                             .overlay { Circle().stroke(.black.opacity(0.12)) }

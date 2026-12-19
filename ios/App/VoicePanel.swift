@@ -55,7 +55,7 @@ struct VoicePanel: View {
                 Label(Voices.selected(id),systemImage:"waveform.circle.fill")
                     .font(.headline).foregroundStyle(Color.pageText)
                 Picker(selection:$speed) {
-                    ForEach([0.75,1.0,1.25,1.5],id:\.self) { rate in
+                    ForEach([0.75,0.9,1.0,1.1,1.25,1.5,1.75],id:\.self) { rate in
                         Text(String(format:"%g 倍",rate)).tag(rate)
                     }
                 } label: { Label("朗读速度",systemImage:"speedometer") }
@@ -92,19 +92,19 @@ struct VoicePanel: View {
             if !id.isEmpty,let choice = voices.first(where:{ $0.identifier == id }),groups.contains(Voices.region(choice)) { group = Voices.region(choice) }
 
         }
-        .onAppear {
-            resumePlayback = player.playing && !player.paused
-            if resumePlayback { player.pause() }
-        }
-        .onDisappear {
-            preview.stop()
-            if resumePlayback { player.resume() }
-        }
+        .onDisappear { finishPreview() }
+        .onChange(of:player.paused) { _,paused in if !paused { preview.stop(); resumePlayback = false } }
+    }
+    private func finishPreview() {
+        preview.finished = nil
+        preview.stop()
+        if resumePlayback && phase == .active { player.resume() }
+        resumePlayback = false
     }
     private func row(_ key:String,_ name:String,_ detail:String) -> some View {
         let active = preview.playing && previewID == key
         return HStack {
-            Button { id = key; preview.stop() } label: {
+            Button { id = key; player.changeVoice(key); finishPreview() } label: {
                 HStack {
                     Image(systemName:id == key ? "checkmark.circle.fill":"circle").foregroundStyle(id == key ? Color.readerAccent:Color.secondary.opacity(0.4))
                     VStack(alignment:.leading,spacing:4) {
@@ -115,8 +115,10 @@ struct VoicePanel: View {
                 }.frame(minHeight:48).contentShape(Rectangle())
             }.buttonStyle(.borderless)
             Button {
-                if active { preview.stop() }
+                if active { finishPreview() }
                 else {
+                    if player.playing && !player.paused { resumePlayback = true; player.pause() }
+                    preview.finished = { finishPreview() }
                     previewID = key
                     preview.start("读书之法，在循序而渐进，熟读而精思。",blocks:[],speed:speed,voiceID:key)
                 }

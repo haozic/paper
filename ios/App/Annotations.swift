@@ -67,6 +67,10 @@ struct Selectable: UIViewRepresentable {
     let size: CGFloat
     let spacing: CGFloat
     let hit: String
+    let activeRange:NSRange?
+    let speaking:NSRange?
+    let focus:UUID?
+    let inset:CGFloat
     let indent: Bool
     let tap: () -> Void
     let listen: () -> Void
@@ -107,15 +111,8 @@ struct Selectable: UIViewRepresentable {
             .font:font, .paragraphStyle:style,
             .foregroundColor:block.caption ? Palette.detail : (block.primaryHeading ? Palette.heading : Palette.text)
         ])
-        if !hit.isEmpty {
-            let value = plain as NSString
-            var start = 0
-            while start < value.length {
-                let range = value.range(of:hit,options:.caseInsensitive,range:NSRange(location:start,length:value.length-start))
-                if range.location == NSNotFound || range.length == 0 { break }
-                content.addAttribute(.backgroundColor,value:UIColor.systemYellow.withAlphaComponent(0.35),range:range)
-                start = NSMaxRange(range)
-            }
+        for range in TextMap.hits(plain,hit) {
+            content.addAttribute(.backgroundColor,value:UIColor.systemYellow.withAlphaComponent(0.28),range:range)
         }
         for mark in marks {
             guard let range = mark.range(in:plain) else { continue }
@@ -124,7 +121,30 @@ struct Selectable: UIViewRepresentable {
                                    .backgroundColor:color.withAlphaComponent(0.12),
                                    .link:URL(string:"zhigeng-note://mark/" + mark.id.uuidString)!],range:range)
         }
+        for range in [speaking,activeRange].compactMap({ $0 }) where NSMaxRange(range) <= content.length {
+            content.addAttribute(.backgroundColor,value:range == activeRange ? UIColor.systemOrange.withAlphaComponent(0.55) : UIColor.systemRed.withAlphaComponent(0.13),range:range)
+        }
         if !view.attributedText.isEqual(to:content) { view.attributedText = content }
+        if let focus, context.coordinator.lastFocus != focus {
+            context.coordinator.lastFocus = focus
+            DispatchQueue.main.async { [weak view] in
+                guard let view,view.window != nil else { return }
+                var ancestor = view.superview
+                while let node = ancestor,!(node is UIScrollView) { ancestor = node.superview }
+                guard let scroll = ancestor as? UIScrollView else { return }
+                var y:CGFloat
+                if let range = activeRange ?? speaking,range.location < view.textStorage.length,
+                   let point = view.position(from:view.beginningOfDocument,offset:range.location) {
+                    let center = view.convert(view.caretRect(for:point),to:scroll).midY
+                    if activeRange == nil && abs(center-scroll.bounds.midY) < scroll.bounds.height*0.32 { return }
+                    y = center-scroll.bounds.height*0.46
+                } else if inset > 0 {
+                    y = view.convert(view.bounds,to:scroll).minY + min(inset,max(0,view.bounds.height-24)) - scroll.adjustedContentInset.top
+                } else { return }
+                let limit = scroll.contentSize.height-scroll.bounds.height+scroll.adjustedContentInset.bottom
+                scroll.setContentOffset(CGPoint(x:scroll.contentOffset.x,y:max(-scroll.adjustedContentInset.top,min(limit,y))),animated:false)
+            }
+        }
     }
     final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
@@ -136,6 +156,7 @@ struct Selectable: UIViewRepresentable {
             return view.attributedText.attribute(.link,at:index,effectiveRange:nil) == nil
         }
         @objc func onTap() { parent.tap() }
+        var lastFocus:UUID?
         var parent: Selectable
         init(_ parent: Selectable) { self.parent = parent }
         func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {

@@ -22,11 +22,32 @@ final class Player: ObservableObject {
     private var offsets:[Int] = []
     private var lastReport = Date.distantPast
     @Published private(set) var fraction = 0.0
-    private lazy var artwork:MPMediaItemArtwork? = {
-        let file = ReadingCache.starter.appending(path:"Artwork.png")
-        guard let image = UIImage(contentsOfFile:file.path) else { return nil }
-        return MPMediaItemArtwork(boundsSize:image.size) { _ in image }
-    }()
+    private var artwork:MPMediaItemArtwork?
+    @Published var queueShown = false
+    @Published var returnToText = UUID()
+    @Published private(set) var sentence = NSRange(location:0,length:0)
+    private var frozen = false
+    private var voiceKey = ""
+    private var activeRate = 1.0
+    var excerpt:String {
+        let line = currentLine as NSString
+        return sentence.length > 0 && NSMaxRange(sentence) <= line.length ? line.substring(with:sentence) : currentLine
+    }
+    func readAlong() {
+        presented = false
+        returnToText = UUID()
+    }
+    func seek(_ ratio:Double) {
+        guard let total = offsets.last,total > 0,ratio.isFinite else { return }
+        let target = Int(Double(total-1)*min(1,max(0,ratio)))
+        guard let next = offsets.firstIndex(where:{ $0 > target }),next >= 1 else { return }
+        paragraph = next-2
+        play(at:target-offsets[next-1],hold:paused)
+    }
+    func changeVoice(_ key:String) {
+        prefs.set(key,forKey:"voiceID")
+        if playing && !paused { play(at:sentence.location) }
+    }
     private var speed:Double { prefs.object(forKey:"speed") as? Double ?? 1 }
     var duration:Double { max(1,Double(offsets.last ?? 0)/(4.2*speed)) }
     private func report(_ location:Int) {
@@ -75,6 +96,14 @@ final class Player: ObservableObject {
             }
             commands.append((command,token))
         }
+        let seek = remote.changePlaybackPositionCommand
+        seek.isEnabled = true
+        let token = seek.addTarget { [weak self] event in
+            guard let time = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime else { return .commandFailed }
+            Task { @MainActor in if let self { self.seek(time/self.duration) } }
+            return .success
+        }
+        commands.append((seek,token))
         bind(remote.playCommand) { $0.resume() }
         bind(remote.pauseCommand) { $0.pause() }
         bind(remote.togglePlayPauseCommand) { $0.toggle() }
@@ -102,6 +131,9 @@ final class Player: ObservableObject {
         guard rows.indices.contains(index) else { return }
         stop()
         self.issue = issue
+        if let image = IssueArt.artwork(issue) {
+            artwork = MPMediaItemArtwork(boundsSize:image.size) { _ in image }
+        }
         self.edition = edition
         articles = rows
         let key = "speech." + rows[index].u
@@ -122,7 +154,8 @@ final class Player: ObservableObject {
             offsets.append((offsets.last ?? 0)+length)
         }
         paragraph = blocks.indices.contains(from) ? from : -1
-        play()
+        let offset = prefs.integer(forKey:"sentence." + row.u)
+        play(at:prefs.object(forKey:"speech." + row.u) as? Int == from && from >= 0 ? offset : 0)
     }
     func step(_ delta:Int) {
         guard playing else { return }
@@ -131,15 +164,28 @@ final class Player: ObservableObject {
         paragraph = max(-1,next)
         play()
     }
-    private func play() {
+    private func play(at offset:Int = 0,hold:Bool = false) {
         guard let current else { return }
         if let deadline,deadline <= Date() { stop(); return }
         while blocks.indices.contains(paragraph) && (blocks[paragraph].image != nil || currentLine == current.t+"※") { paragraph += 1 }
         let key = "speech." + current.u
         if paragraph >= blocks.count {
             prefs.removeObject(forKey:key)
+            prefs.removeObject(forKey:"sentence."+current.u)
             if !endAfterArticle && (prefs.object(forKey:"autoplay") as? Bool ?? true) && index+1 < articles.count { select(index+1) }
             else { stop() }
+            return
+        }
+        frozen = false
+        let parts = TextMap.sentences(currentLine)
+        guard let range = parts.first(where:{ NSLocationInRange(offset,$0) }) ?? parts.first else { step(1); return }
+        sentence = range
+        prefs.set(paragraph,forKey:key)
+        prefs.set(range.location,forKey:"sentence."+current.u)
+        if hold {
+            engine.stop()
+            fraction = Double(offsets[paragraph+1]+range.location)/Double(max(1,offsets.last ?? 1))
+            publish()
             return
         }
         do {
@@ -151,14 +197,17 @@ final class Player: ObservableObject {
         paused = false
         account()
         started = Date()
-        prefs.set(paragraph,forKey:key)
-        report(0)
-        engine.progress = { [weak self] position in self?.report(position) }
+        lastReport = .distantPast
+        report(range.location)
+        engine.progress = { [weak self] position in self?.report(range.location+position) }
         engine.finished = { [weak self] in
             guard let self, !self.paused else { return }
-            self.step(1)
+            if NSMaxRange(range) < self.currentLine.utf16.count { self.play(at:NSMaxRange(range)) }
+            else { self.step(1) }
         }
-        engine.start(currentLine,blocks:[],speed:prefs.object(forKey:"speed") as? Double ?? 1,voiceID:prefs.string(forKey:"voiceID") ?? "")
+        activeRate = speed
+        voiceKey = prefs.string(forKey:"voiceID") ?? ""
+        engine.start(excerpt,blocks:[],speed:activeRate,voiceID:voiceKey)
     }
     private func account() {
         if let started {
@@ -168,12 +217,22 @@ final class Player: ObservableObject {
     }
     func pause() {
         guard playing && !paused else { return }
-        engine.stop()
+        frozen = engine.pause()
+        if !frozen { engine.stop() }
         account()
         paused = true
         publish()
     }
-    func resume() { if paused { play() } }
+    func resume() {
+        guard paused else { return }
+        try? audio.setActive(true)
+        if frozen && activeRate == speed && voiceKey == (prefs.string(forKey:"voiceID") ?? "") && engine.resume() {
+            frozen = false
+            paused = false
+            started = Date()
+            publish()
+        } else { play(at:sentence.location) }
+    }
     func toggle() { if paused { resume() } else { pause() } }
     func schedule(_ minutes:Int) {
         timer?.cancel()
@@ -197,96 +256,12 @@ final class Player: ObservableObject {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         try? audio.setActive(false,options:.notifyOthersOnDeactivation)
         articles = []
+        artwork = nil
+        queueShown = false
         issue = nil
         edition = nil
         blocks = []
         paused = false
         presented = false
-    }
-}
-
-struct MiniPlayer: View {
-    @EnvironmentObject private var player:Player
-    var body:some View {
-        HStack {
-            Button { player.presented = true } label: {
-                HStack {
-                    Image(systemName:"waveform").foregroundStyle(Color.readerAccent)
-                    VStack(alignment:.leading,spacing:4) {
-                        Text(player.current?.t ?? "").font(.subheadline.weight(.medium)).lineLimit(1)
-                        ProgressView(value:player.fraction)
-                    }
-                    Spacer()
-                }.contentShape(Rectangle())
-            }
-            Button { player.toggle() } label: { Image(systemName:player.paused ? "play.fill":"pause.fill").frame(width:44,height:44) }.accessibilityLabel(player.paused ? "继续":"暂停")
-            Button { player.stop() } label: { Image(systemName:"xmark").frame(width:44,height:44) }.accessibilityLabel("结束朗读")
-        }.buttonStyle(.plain).padding(.leading,18).padding(.trailing,5).padding(.vertical,3)
-            .floatingSurface(Capsule()).frame(maxWidth:600).padding(.horizontal)
-    }
-}
-
-struct PlayerPage:View {
-    @EnvironmentObject private var player:Player
-    @AppStorage("followVoice") private var follow = true
-    var body:some View {
-        NavigationStack {
-            List {
-                Section {
-                    VStack(spacing:18) {
-                        if let issue = player.issue {
-                            AsyncImage(url:Library.url(issue.source.cover,version:Library.stamp)) { image in
-                                image.resizable().scaledToFit().shadow(radius:4,y:3)
-                            } placeholder: { Image(systemName:"headphones").font(.largeTitle) }
-                            .frame(height:116).accessibilityLabel("刊物最新封面")
-                            Text(issue.source.name + " · " + issue.label).font(.caption).foregroundStyle(Color.detailText)
-                        }
-                        Text(player.current?.t ?? "").font(.title3.bold()).multilineTextAlignment(.center)
-                        Text(player.currentLine).lineLimit(4).foregroundStyle(Color.detailText).lineSpacing(5)
-                        ProgressView(value:player.fraction)
-                        HStack {
-                            Text("已朗读 \(Int(player.fraction*100))%")
-                            Spacer()
-                            Text("约剩 \(max(1,Int(ceil((1-player.fraction)*player.duration/60)))) 分钟")
-                        }.font(.caption).monospacedDigit().foregroundStyle(Color.detailText)
-                        HStack(spacing:36) {
-                            Button { player.step(-1) } label: { Image(systemName:"backward.end.fill").frame(width:44,height:44) }.accessibilityLabel("上一段")
-                            Button { player.toggle() } label: {
-                                Image(systemName:player.paused ? "play.circle.fill":"pause.circle.fill").font(.system(size:58)).foregroundStyle(Color.readerAccent)
-                            }.accessibilityLabel(player.paused ? "继续":"暂停")
-                            Button { player.step(1) } label: { Image(systemName:"forward.end.fill").frame(width:44,height:44) }.accessibilityLabel("下一段")
-                        }.buttonStyle(.plain).font(.title2)
-                    }.padding(.vertical)
-                    NavigationLink { VoicePanel() } label: { Label("声音与语速",systemImage:"waveform") }
-                    Toggle(isOn:$follow) { Label("正文跟随朗读",systemImage:"text.alignleft") }
-                    Menu {
-                        Button("关闭定时") { player.schedule(0) }
-                        Button("本篇结束") { player.schedule(-1) }
-                        ForEach([10,20,30,60],id:\.self) { n in Button("\(n) 分钟") { player.schedule(n) } }
-                    } label: {
-                        HStack {
-                            Label("定时关闭",systemImage:"moon.zzz")
-                            Spacer()
-                            if let end = player.deadline { Text(end,style:.timer) }
-                            else { Text(player.endAfterArticle ? "本篇结束":"未开启") }
-                        }
-                    }
-                }
-                Section("本期播放队列") {
-                    ForEach(player.articles.indices,id:\.self) { i in
-                        Button { player.select(i) } label: {
-                            HStack {
-                                if player.index == i { Image(systemName:"waveform") }
-                                Text(player.articles[i].t).multilineTextAlignment(.leading)
-                            }.foregroundStyle(player.index == i ? Color.selectedInk:Color.pageText)
-                        }
-                    }
-                }
-            }.navigationTitle("正在朗读").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement:.cancellationAction) { ClosePanel { player.presented = false } }
-                    ToolbarItem(placement:.confirmationAction) { Button("结束") { player.stop() } }
-                }
-        }
     }
 }

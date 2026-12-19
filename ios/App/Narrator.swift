@@ -30,9 +30,17 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         let utterance = AVSpeechUtterance(string:line)
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
-        utterance.postUtteranceDelay = 0.2
+        utterance.postUtteranceDelay = 0.06
         last = utterance
         engine.speak(utterance)
+    }
+    func pause() -> Bool {
+        paused = engine.pauseSpeaking(at:.immediate)
+        return paused
+    }
+    func resume() -> Bool {
+        paused = false
+        return engine.continueSpeaking()
     }
     func stop() {
         last = nil

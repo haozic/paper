@@ -42,7 +42,11 @@ struct BackupPage: View {
         }.navigationTitle("备份与恢复").navigationBarTitleDisplayMode(.inline)
         .fileExporter(isPresented:$exporting,document:file,contentType:notes ? .plainText : .json,
                       defaultFilename:"知更助手-\(Records.key(Date()))" + (notes ? ".md" : ".json")) { result in
-            do { _ = try result.get(); status = "文件已导出" } catch { status = "未能导出文件" }
+            do {
+                _ = try result.get()
+                if !notes { UserDefaults.standard.set(Date().timeIntervalSince1970,forKey:"lastBackup") }
+                status = "文件已导出"
+            } catch { status = "未能导出文件" }
         }
         .fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
             if let url = try? result.get() { load(url,undo:false) }

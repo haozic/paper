@@ -46,6 +46,7 @@ struct SourcesPage: View {
 struct Shelf: View {
     @EnvironmentObject private var store:Personal
     @AppStorage("sources") private var sources = allSources
+    @EnvironmentObject private var player:Player
     private var recent:Entry? {
         store.records.days.values.flatMap { $0.values }.filter { enabled(sources,$0.entry.source) }.max { $0.last < $1.last }?.entry
     }
@@ -81,10 +82,11 @@ struct Shelf: View {
             if let recent {
                 NavigationLink { OpenEntry(entry:recent,mark:nil,query:"") } label: {
                     HStack(spacing:12) {
+                        IssueArt(issue:recent.issue).frame(width:44,height:62)
                         VStack(alignment:.leading,spacing:7) {
                             HStack(spacing:6) {
                                 Image(systemName:"book").foregroundStyle(Color.readerAccent)
-                                Text("继续阅读 · " + recent.source.name).foregroundStyle(Color.detailText)
+                                Text((player.current?.u == recent.article.u ? "正在听 · " : "继续阅读 · ") + recent.source.name).foregroundStyle(Color.detailText)
                             }.font(.subheadline)
                             Text(recent.article.t).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
                         }
@@ -94,9 +96,9 @@ struct Shelf: View {
                     }.padding(.vertical,14).overlay(alignment:.bottom) { Divider() }.contentShape(Rectangle())
                 }.buttonStyle(.plain).padding(.horizontal,24).frame(maxWidth:850)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 205), spacing: 32)], spacing: 24) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120, maximum: 189), spacing: 26)], spacing: 24) {
                 ForEach(books) { source in
-                    VStack(spacing:8) {
+                    ZStack(alignment:.bottomTrailing) {
                     NavigationLink {
                         Catalog(source:source,version:versions[source.id]?.version ?? stamp)
                             .onAppear {
@@ -128,12 +130,20 @@ struct Shelf: View {
                         NavigationLink {
                             StartReading(issue:issue)
                         } label: {
-                            Label(store.downloads.contains(where: { $0.id == issue.id }) ? "已下载 · 阅读" : "读最新一期",systemImage:"book")
-                                .font(.caption.weight(.medium)).padding(.horizontal,12).padding(.vertical,7)
-                                .background(Color.selectionFill,in:Capsule()).foregroundStyle(Color.selectedInk)
-                                .frame(minHeight:44)
-                        }.buttonStyle(.plain)
+                            Image(systemName:"book.fill").font(.body).foregroundStyle(Color.selectedInk)
+                                .frame(width:40,height:40).floatingSurface(Circle()).frame(width:48,height:48)
+                        }.buttonStyle(.plain).accessibilityLabel("直接阅读" + source.name + issue.label)
+                            .padding(.bottom,62).padding(.trailing,4)
                     }
+                    }
+                    .draggable(source.id)
+                    .dropDestination(for:String.self) { values,_ in
+                        var ids = books.map(\.id)
+                        guard let value = values.first,let from = ids.firstIndex(of:value),let to = ids.firstIndex(of:source.id),from != to else { return false }
+                        ids.remove(at:from)
+                        ids.insert(value,at:to)
+                        withAnimation { order = ids.joined(separator:",") }
+                        return true
                     }
                 }
             }
@@ -147,7 +157,6 @@ struct Shelf: View {
             if let resumeEntry { OpenEntry(entry:resumeEntry,mark:nil,query:"") }
         }
         .toolbar {
-            NavigationLink { OfflinePage() } label: { Label("下载管理",systemImage:"arrow.down.circle") }
             NavigationLink { SourcesPage() } label: { Label("管理阅读源",systemImage:"plus") }
             NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"clock") } }
         .task(id:"\(phase)-\(sources)") {
@@ -277,22 +286,7 @@ struct Catalog: View {
                     }
                 } else {
                     List {
-                        HStack {
-                            VStack(alignment:.leading,spacing:6) {
-                                Text(day.label).font(.title3.bold())
-                                let done = day.articles.filter { store.records.progress?[Entry(source:source,article:$0).id] == 100 }.count
-                                Text("\(day.count) 篇 · 已读 \(done) 篇").font(.subheadline).foregroundStyle(Color.detailText)
-                            }
-                            Spacer()
-                            Button { choosing = true } label: {
-                                HStack(spacing:4) {
-                                    Text("往期")
-                                    Image(systemName:"chevron.down").font(.caption)
-                                }.font(.subheadline.weight(.medium)).foregroundStyle(Color.selectedInk)
-                                    .padding(.horizontal,12).padding(.vertical,8).background(Color.selectionFill,in:Capsule())
-                                    .frame(minHeight:44)
-                            }.buttonStyle(.plain)
-                        }.listRowSeparator(.hidden)
+                        IssueBar(issue:day,choose:{ choosing = true }).listRowSeparator(.hidden)
                         Contents(issue:day,version:revision).id(day.id + revision)
                     }.listStyle(.plain).id(day.id)
                         .simultaneousGesture(DragGesture(minimumDistance:45).onEnded { drag in
@@ -319,22 +313,8 @@ struct Catalog: View {
         .navigationDestination(isPresented:$searching) { FindPage(source:source) }
         .sheet(isPresented:$choosing) {
             NavigationStack {
-                List {
-                    ForEach(years,id:\.self) { year in
-                        Section(String(year)+" 年") {
-                            ForEach(issues.filter { $0.year == year }) { item in
-                                Button { selected = item.id; choosing = false } label: {
-                                    HStack {
-                                        Text("第 \(item.number) 期").foregroundStyle(Color.pageText)
-                                        Spacer()
-                                        Text("\(item.count) 篇").foregroundStyle(Color.detailText)
-                                        if selected == item.id { Image(systemName:"checkmark") }
-                                    }.contentShape(Rectangle())
-                                }
-                            }
-                        }
-                    }
-                }.navigationTitle("往期").navigationBarTitleDisplayMode(.inline)
+                IssueGrid(issues:issues,selected:$selected,year:issues.first(where:{ $0.id == selected })?.year ?? 0)
+                    .navigationTitle("往期").navigationBarTitleDisplayMode(.inline)
                     .toolbar { ClosePanel { choosing = false } }
             }.presentationDetents([.medium,.large])
         }
@@ -383,6 +363,7 @@ struct Contents: View {
     let version: String
     var loaded: ((Edition)->Void)? = nil
     var visiblePlate: ((String)->Void)? = nil
+    @AppStorage("collapseIssues") private var continuous = false
     @State private var edition: Edition?
     @State private var failed = false
     @State private var retry = 0
@@ -390,9 +371,10 @@ struct Contents: View {
     var body: some View {
         Group {
             if let edition {
+                if continuous && issue.source != .studytimes { IssueBar(issue:issue,choose:nil) }
                 let articles = edition.articles
                 let readable = edition.readable
-                if !readable.isEmpty {
+                if !readable.isEmpty && issue.source == .studytimes {
                     if store.downloads.contains(where: { $0.id == issue.id }) {
                         Label("正文已下载",systemImage:"checkmark.circle").foregroundStyle(Color.detailText)
                     } else {
@@ -419,11 +401,7 @@ struct Contents: View {
                             }.padding(.vertical, 4)
                             Spacer(minLength:0)
                             let key = Entry(source:issue.source,article:item).id
-                            if let percent = store.records.progress?[key], percent > 0 {
-                                Text(percent == 100 ? "已读" : "在读").font(.caption.weight(.medium))
-                                    .foregroundStyle(Color.selectedInk).padding(.horizontal,8).padding(.vertical,4)
-                                    .background(Color.selectionFill,in:Capsule()).fixedSize()
-                            }
+                            ArticleState(key:key)
                             }
                         }
                         .onGeometryChange(for:Bool.self) { geo in
@@ -438,6 +416,10 @@ struct Contents: View {
                             Text("暂无正文").font(.caption)
                         }.foregroundStyle(Color.detailText)
                     }
+                }
+            } else if !issue.articles.isEmpty && !failed {
+                ForEach(issue.articles) { row in
+                    ArticleLink(entry:Entry(source:issue.source,article:row)).disabled(row.h == .missing)
                 }
             } else if failed {
                 Retry(message: "本期内容暂不可用") { retry += 1 }
@@ -476,12 +458,21 @@ struct PaperPage: View {
         ScrollViewReader { proxy in
             VStack(spacing:0) {
                 HStack {
+                    if let i = days.firstIndex(where:{ $0.id == selected }) {
+                        Button("上一期") { selected = days[i+1].id }.disabled(i+1 >= days.count)
+                        Spacer()
+                    }
                     Button { picking = true } label: {
                         Label(day.label,systemImage:"calendar")
                     }.sheet(isPresented:$picking) {
                         PaperDates(days:days,selected:$selected,month:String(day.date.prefix(7)))
                     }
                     Spacer()
+                    if let i = days.firstIndex(where:{ $0.id == selected }) {
+                        Button("下一期") { selected = days[i-1].id }.disabled(i == 0)
+                    }
+                }.font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:44)
+                HStack {
                     Menu {
                         ForEach(plates.keys.sorted(),id:\.self) { i in
                             Button(plates[i] ?? "") {
@@ -490,18 +481,11 @@ struct PaperPage: View {
                             }
                         }
                     } label: {
-                        HStack { Text(current.isEmpty ? "选版" : current).lineLimit(1); Image(systemName:"chevron.down") }
+                        HStack { Text(current.isEmpty ? "选版" : current).lineLimit(2); Image(systemName:"chevron.down") }
                     }.disabled(plates.isEmpty)
-                }.font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:46)
-                if let i = days.firstIndex(where:{ $0.id == selected }) {
-                    HStack {
-                        Button("上一期") { if days.indices.contains(i+1) { selected = days[i+1].id } }.disabled(i+1 == days.count)
-                        Spacer()
-                        Text("\(day.count) 篇").foregroundStyle(Color.detailText)
-                        Spacer()
-                        Button("下一期") { if i > 0 { selected = days[i-1].id } }.disabled(i == 0)
-                    }.padding(.horizontal,20).font(.subheadline).frame(minHeight:44)
-                }
+                    Spacer()
+                    Button("最新") { if let first = days.first { selected = first.id } }.disabled(selected == days.first?.id)
+                }.font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:44)
                 List {
                     Contents(issue:day,version:version,loaded:{ edition in
                         let rows = edition.articles
@@ -518,6 +502,7 @@ struct PaperPage: View {
 }
 
 struct PaperDates: View {
+    @EnvironmentObject private var store:Personal
     let days:[Issue]
     @Binding var selected:String
     @State var month:String
@@ -552,6 +537,11 @@ struct PaperDates: View {
                         Text(String(d)).font(.body.monospacedDigit()).frame(width:42,height:42)
                             .foregroundStyle(active ? Color(uiColor:.systemBackground) : issue == nil ? Color.secondary.opacity(0.42) : Color.readerAccent)
                             .background(active ? Color.readerAccent : .clear,in:Circle())
+                            .overlay(alignment:.bottom) {
+                                if let issue,store.downloads.contains(where:{ $0.id == issue.id }) {
+                                    Circle().fill(Color.secondary).frame(width:5,height:5)
+                                }
+                            }
                     }.disabled(issue == nil)
                 }
             }

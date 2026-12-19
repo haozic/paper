@@ -21,7 +21,7 @@ struct Archive: Codable {
         preferences = try PropertyListSerialization.data(fromPropertyList:prefs,format:.binary,options:0)
     }
     static func listeningKey(_ key:String) -> Bool {
-        key.range(of:#"^(listen\.[0-9]{4}-[0-9]{2}-[0-9]{2}|speech\.https?://.+)$"#,options:.regularExpression) != nil
+        key.range(of:#"^(listen\.[0-9]{4}-[0-9]{2}-[0-9]{2}|(speech|sentence)\.https?://.+)$"#,options:.regularExpression) != nil
     }
     func validated() throws -> [String:Any] {
         guard version == 1,
@@ -30,9 +30,10 @@ struct Archive: Codable {
               Set(prefs.keys).isSubset(of:Set(Self.keys)),
               records.notes.allSatisfy({ (0...3).contains($0.color) && $0.offset >= 0 && $0.offset < 10_000_000 && $0.paragraph >= 0 && !$0.quote.isEmpty }),
               records.days.values.allSatisfy({ day in day.values.allSatisfy { (0...864000).contains($0.seconds) && (0...1000000).contains($0.count) } }),
+              records.offsets?.values.allSatisfy({ (0...10000000).contains($0) }) ?? true,
               records.progress?.values.allSatisfy({ (0...100).contains($0) }) ?? true,
               Set(records.notes.map(\.id)).count == records.notes.count else { throw LibraryError.unavailable }
-        let ranges:[String:ClosedRange<Double>] = ["appearance":0...2,"size":15...30,"spacing":0.2...0.8,"margin":14...32,"paper":0...4,"speed":0.75...1.5]
+        let ranges:[String:ClosedRange<Double>] = ["appearance":0...2,"size":15...30,"spacing":0.2...0.8,"margin":14...32,"paper":0...4,"speed":0.75...1.75]
         for (key,value) in prefs {
             if let range = ranges[key] {
                 guard let number = value as? NSNumber, range.contains(number.doubleValue) else { throw LibraryError.unavailable }
@@ -55,6 +56,11 @@ extension Records {
         var seen = Set(notes.map(\.id))
         for note in other.notes where seen.insert(note.id).inserted { notes.append(note) }
         notes.sort { $0.created > $1.created }
+        pinned = (pinned ?? []).union(other.pinned ?? [])
+        for (key,value) in other.offsets ?? [:] where positions[key] == nil {
+            if offsets == nil { offsets = [:] }
+            offsets?[key] = value
+        }
         positions.merge(other.positions) { local,_ in local }
         progress = (progress ?? [:]).merging(other.progress ?? [:]) { local,_ in local }
         for (date,visits) in other.days {

@@ -11,6 +11,15 @@ struct Reader: View {
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var voice:Player
     @AppStorage("followVoice") private var follow = true
+    @State private var detached = false
+    @State private var dismissedSearch = false
+    @State private var matches:[(Int,NSRange)] = []
+    @State private var focusID = UUID()
+    @State private var focusTarget:Int?
+    @State private var restoreOffset:CGFloat = 0
+    @State private var visibleOffset:CGFloat = 0
+    @State private var dragStarted = false
+    private var hit:(Int,NSRange)? { !dismissedSearch && matches.indices.contains(match) ? matches[match] : nil }
     private var listening:Bool { voice.current?.u == article.u }
     init(issue: Issue, edition: Edition, articles: [Article], index: Int, initialMark: Mark? = nil, query: String = "") {
         self.issue = issue
@@ -50,10 +59,6 @@ struct Reader: View {
     private var article: Article { articles[index] }
     private var entry: Entry { Entry(source:issue.source,article:article) }
     private var favorite: Bool { store.records.favorites.contains { $0.id == entry.id } }
-    private var matches: [Int] {
-        query.isEmpty ? [] : blocks.indices.filter { blocks[$0].text.replacingOccurrences(of:"**",with:"").localizedStandardContains(query) }
-    }
-
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -65,6 +70,12 @@ struct Reader: View {
                         .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.bottom,12)
                     ForEach(Array(blocks.enumerated()),id:\.offset) { i, block in
                         paragraph(i, block).id(i)
+                            .onGeometryChange(for:CGFloat.self) { geo in
+                                let rect = geo.frame(in:.named("readerViewport"))
+                                return rect.minY <= 0 && rect.maxY > 0 ? -rect.minY : -1
+                            } action: { distance in
+                                if distance >= 0 { visibleOffset = distance; position = i }
+                            }
 
                     }
                 }
@@ -74,13 +85,19 @@ struct Reader: View {
                 .onGeometryChange(for:Int.self) { geometry in
                     let frame = geometry.frame(in:.named("readerViewport"))
                     guard viewportHeight > 0 else { return 0 }
-                    return Records.percent(offset:Double(-frame.minY),height:Double(frame.height),viewport:Double(viewportHeight))
-                } action: { value in progress = value }
+                    return Records.percent(offset:Double(-frame.minY),height:Double(max(0,frame.height-120)),viewport:Double(viewportHeight))
+                } action: { value in progress = value; if value == 0 { position = -1; visibleOffset = 0 } }
             }
-            .simultaneousGesture(DragGesture(minimumDistance:8).onChanged { _ in lastTouch = Date() })
+            .simultaneousGesture(DragGesture(minimumDistance:8).onChanged { drag in
+                lastTouch = Date()
+                dragStarted = true
+                focusTarget = nil
+                if listening { detached = true }
+                if drag.translation.height < -36 && !hidden && hit == nil { withAnimation(.easeOut(duration:0.2)) { hidden = true } }
+            })
             .coordinateSpace(name:"readerViewport")
             .onGeometryChange(for:CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
-            .scrollPosition(id:$position,anchor:.top)
+
             .id(article.u)
             .background(sheetColor.ignoresSafeArea())
             .overlay(alignment:.bottomTrailing) {
@@ -89,7 +106,7 @@ struct Reader: View {
                         Image(systemName:"arrow.up").font(.body.bold()).frame(width:44,height:44)
                             .foregroundStyle(Color.pageText).floatingSurface(Circle())
                             .overlay { Circle().trim(from:0,to:CGFloat(progress)/100).stroke(Color.readerAccent,lineWidth:2).rotationEffect(.degrees(-90)) }
-                    }.accessibilityLabel("返回顶部").padding().padding(.bottom,voice.playing || !matches.isEmpty ? 110 : 64)
+                    }.accessibilityLabel("返回顶部").padding().padding(.bottom,hit != nil ? 110 : 64)
                 }
             }
             .overlay(alignment:.bottom) {
@@ -104,11 +121,19 @@ struct Reader: View {
                     proxy.scrollTo(mark.paragraph,anchor:.center)
                 })
             }
+            .onChange(of:voice.returnToText) { _,_ in
+                detached = false
+                if listening { locate(voice.paragraph,proxy) }
+                else if let i = articles.firstIndex(where:{ $0.u == voice.current?.u }) { move(i) }
+            }
+            .onChange(of:voice.sentence) { _,_ in
+                if follow && listening && !detached { focusTarget = voice.paragraph; focusID = UUID() }
+            }
             .onChange(of:voice.paragraph) { _,value in
-                if follow && listening && value >= 0 { withAnimation { proxy.scrollTo(value,anchor:.center) } }
+                if follow && !detached && listening && value >= 0 { withAnimation { proxy.scrollTo(value,anchor:.center) } }
             }
             .onChange(of:voice.current?.u) { old,next in
-                if follow && old == article.u, let i = articles.firstIndex(where: { $0.u == next }) { move(i) }
+                if follow && !detached && old == article.u, let i = articles.firstIndex(where: { $0.u == next }) { move(i) }
             }
             .task(id:article.u) { await openArticle(proxy) }
         }
@@ -121,6 +146,8 @@ struct Reader: View {
                     Button(action:bookmark) { Label("收藏",systemImage:favorite ? "bookmark.fill" : "bookmark").foregroundStyle(favorite ? Color.readerAccent : Color.pageText) }
                     Menu {
                         Button("上一篇",systemImage:"chevron.left") { move(index-1) }.disabled(index == 0)
+                        Button("阅读设置",systemImage:"textformat.size") { settings = true }
+                        if voice.playing { Button("播放器",systemImage:"waveform") { voice.presented = true } }
                         Button("朗读设置",systemImage:"waveform") { showVoice() }
                         if favorite { Button("编辑标签",systemImage:"tag") { tagging = true } }
                         if !store.downloads.contains(where:{ $0.id == issue.id }) {
@@ -150,7 +177,7 @@ struct Reader: View {
                     ReadingControls()
                 }.padding(.horizontal,24).padding(.vertical,14)
             }.scrollBounceBehavior(.basedOnSize).presentationBackground(sheetColor)
-                .presentationDetents([.height(365),.large]).presentationDragIndicator(.visible)
+                .presentationDetents([.height(395),.large]).presentationDragIndicator(.visible)
         }
         .onChange(of:phase) { _,next in
             if next == .active { since = Date() }
@@ -167,34 +194,56 @@ struct Reader: View {
 
     private func bottomBar(_ proxy: ScrollViewProxy) -> some View {
         VStack(spacing:0) {
-            if voice.playing || !matches.isEmpty {
+            if hit != nil {
                 HStack {
-                    if voice.playing {
-                        Button { voice.toggle() } label: { Label(voice.paused ? "继续" : "暂停",systemImage:voice.paused ? "play.fill" : "pause.fill") }
-                        if matches.isEmpty { Button("停止") { voice.stop() } }
-                        Button { voice.presented = true } label: { Image(systemName:"list.bullet") }.accessibilityLabel("播放队列")
-                    }
+                    Button { find(-1,proxy) } label: { Image(systemName:"chevron.up").frame(width:44,height:44) }.accessibilityLabel("上一处")
+                    Text("\(match+1) / \(matches.count)").monospacedDigit()
+                    Button { find(1,proxy) } label: { Image(systemName:"chevron.down").frame(width:44,height:44) }.accessibilityLabel("下一处")
                     Spacer()
-                    if !matches.isEmpty {
-                        Button { match = (match + matches.count - 1) % matches.count; proxy.scrollTo(matches[match],anchor:.center) } label: { Image(systemName:"chevron.up") }.accessibilityLabel("上一处")
-                        Button("下一处 \(match+1)/\(matches.count)") {
-                            match = (match+1) % matches.count
-                            proxy.scrollTo(matches[match],anchor:.center)
-                        }
-                    }
-                }.font(.subheadline).padding(.horizontal).frame(minHeight:44)
+                    ClosePanel { dismissedSearch = true; focusTarget = nil }
+                }.font(.subheadline).padding(.horizontal)
             }
-            controls
+            if listening {
+                HStack(spacing:0) {
+                    tool("目录","list.bullet") { contents = true }
+                    tool("上段","backward.end.fill") { voice.step(-1) }
+                    tool(voice.paused ? "继续":"暂停",voice.paused ? "play.fill":"pause.fill") { voice.toggle() }
+                    tool("下段","forward.end.fill") { voice.step(1) }
+                    if detached {
+                        tool("跟读","scope") { detached = false; follow = true; locate(voice.paragraph,proxy) }
+                    } else {
+                        tool("播放器","waveform") { voice.presented = true }
+                    }
+                }.padding(.horizontal,6)
+            } else {
+                controls
+            }
         }.floatingSurface(RoundedRectangle(cornerRadius:30,style:.continuous))
             .frame(maxWidth:560).padding(.horizontal,14).padding(.bottom,4)
     }
 
+    private func locate(_ i:Int,_ proxy:ScrollViewProxy) {
+        restoreOffset = 0
+        focusTarget = i
+        focusID = UUID()
+        proxy.scrollTo(i,anchor:.center)
+    }
+    private func find(_ delta:Int,_ proxy:ScrollViewProxy) {
+        guard !matches.isEmpty else { return }
+        match = (match+matches.count+delta)%matches.count
+        detached = true
+        locate(matches[match].0,proxy)
+    }
     private func openArticle(_ proxy: ScrollViewProxy) async {
         let current = entry
         let raw = edition.bodies[current.article.u] ?? ""
         let parsed = await Task.detached { Paragraph.parse(raw,article:current.article) }.value
         guard !Task.isCancelled else { return }
         blocks = parsed
+        let term = query
+        matches = parsed.indices.flatMap { i in
+            TextMap.hits(parsed[i].text.replacingOccurrences(of:"**",with:""),term).map { (i,$0) }
+        }
         tracking = current
         since = Date()
         lastTouch = Date()
@@ -206,8 +255,17 @@ struct Reader: View {
             }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
         } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.replacingOccurrences(of:"**",with:"").localizedStandardContains(query) }) { target = hit }
         if follow && listening && query.isEmpty && initialMark == nil { target = voice.paragraph }
-        await Task.yield()
-        if !Task.isCancelled { proxy.scrollTo(parsed.indices.contains(target) && target > 0 ? target : -1,anchor:.top) }
+        dragStarted = false
+        let restoring = initialMark == nil && hit == nil && !(follow && listening)
+        restoreOffset = restoring ? CGFloat(store.records.offsets?[current.id] ?? 0) : 0
+        if !parsed.indices.contains(target) { target = -1 }
+        for delay in [0,180,480] {
+            do { try await Task.sleep(for:.milliseconds(delay)) } catch { return }
+            if dragStarted || Task.isCancelled { break }
+            focusTarget = target
+            focusID = UUID()
+            proxy.scrollTo(target,anchor:restoring ? .top:.center)
+        }
         while !Task.isCancelled {
             do { try await Task.sleep(for:.seconds(30)) } catch { break }
             flush()
@@ -227,7 +285,10 @@ struct Reader: View {
             }.frame(maxWidth:.infinity)
         } else {
             let notes = store.records.notes.filter { $0.entry.id == entry.id && $0.paragraph == i }
-            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,indent:indent,tap:toggleChrome,listen:{ play(i) },
+            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:dismissedSearch ? "" : query,
+                       activeRange:hit?.0 == i ? hit?.1:nil,
+                       speaking:listening && voice.paragraph == i ? voice.sentence:nil,
+                       focus:focusTarget == i ? focusID:nil,inset:restoreOffset,indent:indent,tap:toggleChrome,listen:{ play(i) },
                        edit:{ editing = $0 }, save:{ mark in store.change { $0.update(mark) } })
                 .background(listening && voice.paragraph == i ? Color.selectionFill : .clear,in:RoundedRectangle(cornerRadius:6))
         }
@@ -264,6 +325,7 @@ struct Reader: View {
     }
 
     private func play(_ paragraph:Int? = nil) {
+        detached = false
         voice.start(issue,edition,index:index,from:paragraph)
     }
 
@@ -274,6 +336,11 @@ struct Reader: View {
         position = nil
         progress = 0
         match = 0
+        matches = []
+        focusTarget = nil
+        visibleOffset = 0
+        detached = false
+        hidden = false
         blocks = []
         index = next
     }
@@ -286,6 +353,8 @@ struct Reader: View {
         let first = position ?? -1
         store.change { data in
             if seconds > 0 { data.visit(tracking,at:now,seconds:seconds) }
+            if data.offsets == nil { data.offsets = [:] }
+            data.offsets?[tracking.id] = Double(visibleOffset)
             data.remember(tracking.id,position:first,total:blocks.count,percent:progress)
         }
     }

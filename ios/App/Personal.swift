@@ -76,6 +76,7 @@ final class Personal: ObservableObject {
 }
 
 struct Home: View {
+    @State private var showingReader = false
     @StateObject private var job = Downloads()
     @StateObject private var player = Player()
     @StateObject private var personal = Personal()
@@ -88,14 +89,14 @@ struct Home: View {
                     Tab("收藏",systemImage:"bookmark") { NavigationStack { CollectionPage() } }
                     Tab("设置",systemImage:"gearshape") { NavigationStack { SettingsPage() } }
                     Tab(role:.search) { NavigationStack { FindPage() } }
-                }
+                }.playbackDock(player.playing && !player.readerVisible)
             } else {
                 TabView {
                     NavigationStack { Shelf() }.tabItem { Label("书架",systemImage:"books.vertical") }
                     NavigationStack { CollectionPage() }.tabItem { Label("收藏",systemImage:"bookmark") }
                     NavigationStack { SettingsPage() }.tabItem { Label("设置",systemImage:"gearshape") }
                     NavigationStack { FindPage() }.tabItem { Label("搜索",systemImage:"magnifyingglass") }
-                }
+                }.playbackDock(player.playing && !player.readerVisible)
             }
         }
         .overlay(alignment:.top) {
@@ -108,10 +109,23 @@ struct Home: View {
                 }.padding().floatingSurface(Capsule()).padding(.top,6)
             }
         }
-        .safeAreaInset(edge:.bottom) {
-            if player.playing && !player.readerVisible { MiniPlayer().padding(.bottom,58) }
+        .onChange(of:player.returnToText) { _,_ in
+            guard !player.readerVisible else { return }
+            Task {
+                try? await Task.sleep(for:.milliseconds(480))
+                showingReader = player.playing && !player.readerVisible
+            }
         }
-        .sheet(isPresented:$player.presented) { PlayerPage() }
+        .fullScreenCover(isPresented:$showingReader) {
+            NavigationStack {
+                if let issue = player.issue,let edition = player.edition,player.current != nil {
+                    Reader(issue:issue,edition:edition,articles:player.articles,index:player.index)
+                        .toolbar { ToolbarItem(placement:.topBarLeading) { ClosePanel { showingReader = false } } }
+                        .sheet(isPresented:$player.presented) { PlayerPage() }
+                } else { Button("返回") { showingReader = false } }
+            }
+        }
+        .sheet(isPresented:Binding(get:{ player.presented && !showingReader },set:{ player.presented = $0 })) { PlayerPage() }
         .environment(\.locale,Locale(identifier:"zh-Hans"))
         .environmentObject(job)
         .environmentObject(player)
@@ -346,5 +360,17 @@ struct TagEditor: View {
         let label = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !label.isEmpty { selected.insert(String(label.prefix(30))) }
         name = ""
+    }
+}
+
+private extension View {
+    @ViewBuilder func playbackDock(_ active:Bool) -> some View {
+        if #available(iOS 26.1, *) {
+            self.tabViewBottomAccessory(isEnabled:active) { MiniPlayer() }
+        } else {
+            self.safeAreaInset(edge:.bottom) {
+                if active { MiniPlayer().floatingSurface(Capsule()).frame(maxWidth:600).padding(.horizontal).padding(.bottom,54) }
+            }
+        }
     }
 }

@@ -45,6 +45,8 @@ struct Records: Codable {
     var days: [String: [String: Visit]] = [:]
     var positions: [String: Int] = [:]
 
+    var offsets:[String:Double]?
+    var pinned:Set<String>?
     var progress: [String:Int]? = nil
     static func percent(offset:Double, height:Double, viewport:Double) -> Int {
         let distance = height - viewport
@@ -130,5 +132,37 @@ extension Library {
             for issue in list { append(issue.articles) }
         }
         return results.sorted { ($0.article.y,$0.article.i) > ($1.article.y,$1.article.i) }
+    }
+}
+
+enum TextMap {
+    static func hits(_ text:String,_ query:String) -> [NSRange] {
+        guard !query.isEmpty else { return [] }
+        let line = text as NSString
+        var ranges:[NSRange] = []
+        var start = 0
+        while start < line.length {
+            let range = line.range(of:query,options:.caseInsensitive,range:NSRange(location:start,length:line.length-start))
+            guard range.location != NSNotFound,range.length > 0 else { break }
+            ranges.append(range)
+            start = NSMaxRange(range)
+        }
+        return ranges
+    }
+    static func sentences(_ text:String) -> [NSRange] {
+        var ranges:[NSRange] = []
+        var start = 0, end = 0
+        var boundary = false
+        for c in text {
+            if boundary && !"。！？!?；」』”’）…".contains(c) && !c.isWhitespace {
+                ranges.append(NSRange(location:start,length:end-start))
+                start = end
+                boundary = false
+            }
+            end += c.utf16.count
+            if "。！？!?；".contains(c) { boundary = true }
+        }
+        if end > start { ranges.append(NSRange(location:start,length:end-start)) }
+        return ranges
     }
 }
