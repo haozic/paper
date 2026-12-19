@@ -120,16 +120,37 @@ precondition(reopened.progress?[item.id] == 100 && reopened.positions[item.id] =
 precondition(reopened.notes.first?.note == "重读")
 let headings = Paragraph.parse("**一、标题**\n**（一）小节**\n正文", article:item.article)
 precondition(headings.map(\.primaryHeading) == [true,false,false])
+let layout = Paragraph.parse("""
+<div style="text-align:center">开篇<br>续行</div>
+**一**
+<div style="text-align:right">责任编辑：示例</div>
+## 小标题
+正文**强调**后续
+**开头**正文**结尾**
+<div align='left'>**二**</div>
+![](https://example.org/photo.png)
+图为会场
+""",article:item.article)
+precondition(layout.count == 10 && layout[0].centered && layout[1].centered)
+precondition(layout[2].primaryHeading && layout[2].centered && !layout[2].indents)
+precondition(layout[3].credit && layout[3].alignment == .right && !layout[3].indents)
+precondition(layout[4].prefixLength == 3 && layout[4].text == "小标题" && layout[4].heading)
+precondition(layout[5].strongRanges == [NSRange(location:2,length:2)] && layout[5].indents)
+precondition(!layout[6].heading && layout[6].strongRanges.count == 2)
+precondition(layout[7].alignment == .left && layout[8].image != nil && layout[9].caption && layout[9].centered)
 let suite = "ZhigengTest-" + UUID().uuidString
 let isolated = UserDefaults(suiteName:suite)!
 isolated.set(150.5,forKey:"listen.2026-12-01")
 isolated.set(4,forKey:"speech.https://example.org/sample")
+isolated.set(2,forKey:"paragraphGap")
+isolated.set(false,forKey:"justified")
 let archive = try Archive(reopened,defaults:isolated)
 precondition(archive.listening?["listen.2026-12-01"] == 150.5)
 precondition(archive.listening?["speech.https://example.org/sample"] == 4)
 isolated.removePersistentDomain(forName:suite)
 let decoded = try JSONDecoder().decode(Archive.self,from:JSONEncoder().encode(archive))
-_ = try decoded.validated()
+let restoredLayout = try decoded.validated()
+precondition(restoredLayout["paragraphGap"] as? Int == 2 && restoredLayout["justified"] as? Bool == false)
 var merged = Records()
 merged.merge(decoded.records)
 merged.merge(decoded.records)

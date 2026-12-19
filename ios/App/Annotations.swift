@@ -58,7 +58,94 @@ struct NoteEditor: View {
     private func clearDraft() { if store.draft?.id == mark.id { store.draft = nil } }
 }
 
+extension Paragraph {
+    func visibleRange(_ mark:Mark,in plain:String) -> NSRange? {
+        guard prefixLength > 0 else { return mark.range(in:plain) }
+        let start = max(0,mark.offset-prefixLength)
+        let quote = (mark.quote as NSString).substring(from:min(mark.quote.utf16.count,max(0,prefixLength-mark.offset)))
+        let range = NSRange(location:start,length:quote.utf16.count)
+        guard !quote.isEmpty,NSMaxRange(range) <= plain.utf16.count,(plain as NSString).substring(with:range) == quote else { return nil }
+        return range
+    }
+}
+
+private func typeset(_ plain:String, block:Paragraph, face:String, size:CGFloat, spacing:CGFloat, indent:Bool,
+                     justified:Bool, tracking:Int, medium:Bool, red:Bool, paper:Int) -> NSMutableAttributedString {
+    let style = NSMutableParagraphStyle()
+    switch block.alignment {
+    case .center: style.alignment = .center
+    case .right: style.alignment = .right
+    case .left: style.alignment = .left
+    case .justified: style.alignment = .justified
+    case .automatic: style.alignment = justified && !block.heading ? .justified : .left
+    }
+    let points = size * (block.caption ? 0.84 : block.credit ? 0.79 : 1)
+    let custom = UIFont(name:face,size:points)
+    let font = custom ?? UIFont.systemFont(ofSize:points,weight:medium ? .medium : .regular)
+    style.lineBreakStrategy = .standard
+    style.lineSpacing = max(0,points * (1.23 + spacing) - font.lineHeight)
+    let kern = CGFloat(tracking-1) * points * 0.035
+    if indent && block.indents { style.firstLineHeadIndent = 2 * (points+kern) }
+    let color = block.caption || block.credit ? Palette.detail :
+        (red && block.primaryHeading ? Palette.heading : Palette.ink(paper))
+    let content = NSMutableAttributedString(string:plain,attributes:[
+        .font:font,.paragraphStyle:style,.foregroundColor:color,.kern:kern
+    ])
+    let all = NSRange(location:0,length:content.length)
+    if custom != nil && medium { content.addAttribute(.strokeWidth,value:-1.0,range:all) }
+    for range in block.heading ? [all] : block.strongRanges {
+        if custom != nil { content.addAttribute(.strokeWidth,value:-2.0,range:range) }
+        else { content.addAttribute(.font,value:UIFont.systemFont(ofSize:points,weight:.semibold),range:range) }
+    }
+    return content
+}
+
+struct TypographyPreview: UIViewRepresentable {
+    @AppStorage("font") private var face = ""
+    @AppStorage("size") private var size = 19.0
+    @AppStorage("spacing") private var spacing = 0.42
+    @AppStorage("indent") private var indent = true
+    @AppStorage("justified") private var justified = true
+    @AppStorage("tracking") private var tracking = 1
+    @AppStorage("mediumText") private var medium = false
+    @AppStorage("redTitles") private var red = true
+    @AppStorage("paper") private var paper = 4
+    @AppStorage("margin") private var margin = 22
+    @AppStorage("paragraphGap") private var gap = 1
+    func makeUIView(context:Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        return label
+    }
+    func sizeThatFits(_ proposal:ProposedViewSize,uiView:UILabel,context:Context) -> CGSize? {
+        guard let width = proposal.width else { return nil }
+        return uiView.sizeThatFits(CGSize(width:width,height:.greatestFiniteMagnitude))
+    }
+    func updateUIView(_ label:UILabel,context:Context) {
+        let sample = NSMutableAttributedString(string:"")
+        for (i,line) in ["一、读书之法\n","读书之法，在循序而渐进，熟读而精思。"].enumerated() {
+            let part = typeset(line,block:Paragraph(heading:i == 0),face:face,size:size,spacing:spacing,indent:indent,
+                               justified:justified,tracking:tracking,medium:medium,red:red,paper:paper)
+            if let p = part.attribute(.paragraphStyle,at:0,effectiveRange:nil) as? NSParagraphStyle, let style = p.mutableCopy() as? NSMutableParagraphStyle {
+                let pad = CGFloat(margin-14)
+                style.firstLineHeadIndent += pad
+                style.headIndent = pad
+                style.tailIndent = -pad
+                style.paragraphSpacing = size * (gap == 0 ? 0.35 : gap == 2 ? 1 : 0.65)
+                part.addAttribute(.paragraphStyle,value:style,range:NSRange(location:0,length:part.length))
+            }
+            sample.append(part)
+        }
+        label.attributedText = sample
+    }
+}
+
 struct Selectable: UIViewRepresentable {
+    @AppStorage("justified") private var justified = true
+    @AppStorage("tracking") private var tracking = 1
+    @AppStorage("mediumText") private var medium = false
+    @AppStorage("redTitles") private var red = true
+    @AppStorage("paper") private var paper = 4
     let block: Paragraph
     let entry: Entry
     let number: Int
@@ -100,22 +187,14 @@ struct Selectable: UIViewRepresentable {
     }
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
-        let style = NSMutableParagraphStyle()
-        style.alignment = block.centered ? .center : .natural
-        style.lineSpacing = size * spacing
-        if indent && !block.centered && !block.caption && !block.heading { style.firstLineHeadIndent = 2 * size }
-        let points = block.caption ? size * 0.84 : size
-        let font = UIFont(name:face,size:points) ?? UIFont.systemFont(ofSize:points,weight:block.heading ? .semibold : .regular)
         let plain = block.text.replacingOccurrences(of:"**",with:"")
-        let content = NSMutableAttributedString(string:plain, attributes:[
-            .font:font, .paragraphStyle:style,
-            .foregroundColor:block.caption ? Palette.detail : (block.primaryHeading ? Palette.heading : Palette.text)
-        ])
+        let content = typeset(plain, block:block, face:face, size:size, spacing:spacing, indent:indent,
+                              justified:justified, tracking:tracking, medium:medium, red:red, paper:paper)
         for range in TextMap.hits(plain,hit) {
             content.addAttribute(.backgroundColor,value:UIColor.systemYellow.withAlphaComponent(0.28),range:range)
         }
         for mark in marks {
-            guard let range = mark.range(in:plain) else { continue }
+            guard let range = block.visibleRange(mark,in:plain) else { continue }
             let color = UIColor(Ink.colors[mark.color])
             content.addAttributes([.underlineStyle:NSUnderlineStyle.single.rawValue,.underlineColor:color,
                                    .backgroundColor:color.withAlphaComponent(0.12),
@@ -164,9 +243,9 @@ struct Selectable: UIViewRepresentable {
             let text = textView.text as NSString
             let quote = text.substring(with:range)
             let value = parent
-            let draft = Mark(entry:value.entry,paragraph:value.number,offset:range.location,quote:quote)
+            let draft = Mark(entry:value.entry,paragraph:value.number,offset:range.location + value.block.prefixLength,quote:quote)
             let existing = value.marks.first { mark in
-                guard let old = mark.range(in:text as String) else { return false }
+                guard let old = value.block.visibleRange(mark,in:text as String) else { return false }
                 return NSIntersectionRange(old,range).length > 0
             }
             var actions = suggestedActions

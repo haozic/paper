@@ -37,6 +37,12 @@ struct Reader: View {
     @State private var hidden = false
     @State private var photo: URL?
     @State private var settings = false
+    @State private var panelHeight:CGFloat = 340
+    @AppStorage("paragraphGap") private var gap = 1
+    @AppStorage("hideOnScroll") private var hideOnScroll = true
+    @AppStorage("keepAwake") private var keepAwake = false
+    private var paragraphSpace:CGFloat { size * (gap == 0 ? 0.35 : gap == 2 ? 1 : 0.65) }
+    private var ink:Color { Color(uiColor:Palette.ink(paper)) }
     @State private var contents = false
     @State private var speech = false
     @Environment(\.colorScheme) private var scheme
@@ -65,23 +71,27 @@ struct Reader: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment:.leading,spacing:15) {
+                LazyVStack(alignment:.leading,spacing:0) {
                     if let intro = article.intro,!intro.isEmpty {
-                        Text(intro).font(.subheadline).foregroundStyle(Color.detailText).frame(maxWidth:.infinity)
+                        Text(intro).font(.system(size:size*0.84)).foregroundStyle(Color.detailText).multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.top,18)
                     }
-                    Text(article.t).font(.system(size:titleSize,weight:.bold)).foregroundStyle(Color.pageText).lineSpacing(6).multilineTextAlignment(.center)
+                    Text(article.t).font(.system(size:titleSize * size / 19,weight:.bold)).foregroundStyle(ink).lineSpacing(6).multilineTextAlignment(.center)
                         .frame(maxWidth:.infinity).padding(.top,18).id(-1)
                         .onGeometryChange(for:Bool.self) { $0.frame(in:.named("readerViewport")).maxY > 0 } action:{ visible in
                             if visible { position = -1; sample.offset = 0 }
                         }
                     if let subtitle = article.subtitle,!subtitle.isEmpty {
-                        Text(subtitle).font(.title3).multilineTextAlignment(.center).frame(maxWidth:.infinity)
+                        Text(subtitle).font(.system(size:size*0.95,weight:.medium)).multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.top,8)
                     }
-                    Text([article.author,issue.source.name,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
-                        .font(.subheadline).foregroundStyle(Color.detailText)
-                        .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.bottom,12)
+                    if !article.author.isEmpty {
+                        Text(article.author).font(.system(size:size*0.84)).foregroundStyle(ink)
+                            .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.top,14)
+                    }
+                    Text([issue.source.name,issue.label].joined(separator:" · "))
+                        .font(.system(size:size*0.74)).foregroundStyle(Color.detailText)
+                        .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.top,6).padding(.bottom,10)
                     ForEach(Array(blocks.enumerated()),id:\.offset) { i, block in
-                        paragraph(i, block).id(i)
+                        paragraph(i, block).padding(.top,block.caption ? 6 : paragraphSpace).id(i)
                             .onGeometryChange(for:CGFloat.self) { geo in
                                 let rect = geo.frame(in:.named("readerViewport"))
                                 return rect.minY <= 0 && rect.maxY > 0 ? -rect.minY : -1
@@ -105,7 +115,7 @@ struct Reader: View {
                 dragStarted = true
                 focusTarget = nil
                 if listening { detached = true }
-                if drag.translation.height < -36 && !hidden && hit == nil { withAnimation(.easeOut(duration:0.2)) { hidden = true } }
+                if hideOnScroll && drag.translation.height < -36 && !hidden && hit == nil { withAnimation(.easeOut(duration:0.2)) { hidden = true } }
             })
             .coordinateSpace(name:"readerViewport")
             .onGeometryChange(for:CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
@@ -160,7 +170,7 @@ struct Reader: View {
                     Button(action:bookmark) { Label("收藏",systemImage:favorite ? "bookmark.fill" : "bookmark").foregroundStyle(favorite ? Color.readerAccent : Color.pageText) }
                     Menu {
                         Button("上一篇",systemImage:"chevron.left") { move(index-1) }.disabled(index == 0)
-                        Button("阅读设置",systemImage:"textformat.size") { settings = true }
+                        Button("排版",systemImage:"textformat.size") { settings = true }
                         if voice.playing { Button("播放器",systemImage:"waveform") { voice.presented = true } }
                         Button("朗读设置",systemImage:"waveform") { showVoice() }
                         if favorite { Button("编辑标签",systemImage:"tag") { tagging = true } }
@@ -182,23 +192,21 @@ struct Reader: View {
         }
         .sheet(isPresented:$settings) {
             ScrollView {
-                VStack(spacing:6) {
-                    HStack {
-                        Text("阅读设置").font(.headline)
-                        Spacer()
-                        ClosePanel { settings = false }
-                    }
-                    ReadingControls()
-                }.padding(.horizontal,24).padding(.vertical,14)
-            }.scrollBounceBehavior(.basedOnSize).presentationBackground(sheetColor)
-                .presentationDetents([.height(395),.large]).presentationDragIndicator(.visible)
+                ReadingControls(close:{ settings = false })
+                    .padding(.horizontal,22).padding(.top,16).padding(.bottom,6)
+                    .onGeometryChange(for:CGFloat.self) { $0.size.height } action: { panelHeight = ceil($0) }
+            }.scrollBounceBehavior(.basedOnSize)
+                .presentationBackground { ZStack { Rectangle().fill(.regularMaterial); sheetColor.opacity(0.78) } }
+                .presentationDetents([.height(panelHeight),.large]).presentationDragIndicator(.visible)
         }
+        .onChange(of:keepAwake) { _,value in UIApplication.shared.isIdleTimerDisabled = value && phase == .active }
         .onChange(of:phase) { _,next in
+            UIApplication.shared.isIdleTimerDisabled = keepAwake && next == .active
             if next == .active { since = Date() }
             else { flush(); since = nil }
         }
-        .onAppear { voice.readerVisible = true; voice.readerIssue = issue.id }
-        .onDisappear { flush(); since = nil; voice.readerVisible = false; voice.readerIssue = nil }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = keepAwake && phase == .active; voice.readerVisible = true; voice.readerIssue = issue.id }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; flush(); since = nil; voice.readerVisible = false; voice.readerIssue = nil }
     }
 
     private func toggleChrome() {
@@ -232,7 +240,7 @@ struct Reader: View {
             } else {
                 controls
             }
-        }.floatingSurface(RoundedRectangle(cornerRadius:30,style:.continuous))
+        }.floatingSurface(RoundedRectangle(cornerRadius:hit == nil ? 40 : 30,style:.continuous))
             .frame(maxWidth:560).padding(.horizontal,14).padding(.bottom,4)
     }
 
@@ -318,7 +326,7 @@ struct Reader: View {
     private var controls: some View {
         HStack(spacing:0) {
             tool("目录","list.bullet") { contents = true }
-            tool("阅读设置","textformat.size") { settings = true }
+            tool("排版","textformat.size") { settings = true }
             tool(listening ? "播放器" : "朗读",listening ? "waveform" : "headphones") {
                 if listening { voice.presented = true } else { play() }
             }.disabled(blocks.isEmpty)

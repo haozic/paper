@@ -6,7 +6,7 @@ struct Archive: Codable {
     let records: Records
     let preferences: Data
     let listening: [String:Double]?
-    static let keys = ["font","size","spacing","margin","indent","paper","appearance","sources","speed","voiceID","autoplay","followVoice","collapseIssues","newBadges","shelfOrder"]
+    static let keys = ["justified","tracking","mediumText","redTitles","paragraphGap","keepAwake","hideOnScroll","font","size","spacing","margin","indent","paper","appearance","sources","speed","voiceID","autoplay","followVoice","collapseIssues","newBadges","shelfOrder"]
     static let rollback = LocalFiles.root.appending(path:"before-restore.json")
 
     init(_ data: Records, defaults: UserDefaults = .standard) throws {
@@ -33,7 +33,7 @@ struct Archive: Codable {
               records.offsets?.values.allSatisfy({ (0...10000000).contains($0) }) ?? true,
               records.progress?.values.allSatisfy({ (0...100).contains($0) }) ?? true,
               Set(records.notes.map(\.id)).count == records.notes.count else { throw LibraryError.unavailable }
-        let ranges:[String:ClosedRange<Double>] = ["appearance":0...2,"size":15...30,"spacing":0.2...0.8,"margin":14...32,"paper":0...4,"speed":0.75...1.75]
+        let ranges:[String:ClosedRange<Double>] = ["tracking":0...2,"paragraphGap":0...2,"appearance":0...2,"size":15...30,"spacing":0.2...0.8,"margin":14...32,"paper":0...4,"speed":0.75...1.75]
         for (key,value) in prefs {
             if let range = ranges[key] {
                 guard let number = value as? NSNumber, range.contains(number.doubleValue) else { throw LibraryError.unavailable }

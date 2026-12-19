@@ -238,8 +238,6 @@ struct SettingsPage: View {
     @AppStorage("newBadges") private var badges = true
     @AppStorage("appearance") private var appearance = 0
     @AppStorage("font") private var font = ""
-    @AppStorage("size") private var size = 19.0
-    @AppStorage("spacing") private var spacing = 0.42
     @AppStorage("voiceID") private var voiceID = ""
     @AppStorage("paper") private var paper = 4
     @Environment(\.colorScheme) private var scheme
@@ -248,14 +246,12 @@ struct SettingsPage: View {
         Form {
             Section("阅读体验") {
                 NavigationLink {
-                    List {
-                        Section {
-                            Text("读书之法，在循序而渐进，熟读而精思。")
-                                .font(font.isEmpty ? .system(size:size) : .custom(font,size:size)).lineSpacing(size*spacing)
-                                .padding(.vertical,12)
-                        }.listRowBackground(Color.paper(paper,scheme))
-                        ReadingControls()
-                    }.navigationTitle("阅读设置").navigationBarTitleDisplayMode(.inline)
+                    ScrollView {
+                        VStack(spacing:16) {
+                            TypographyPreview()
+                            ReadingControls()
+                        }.padding().frame(maxWidth:600)
+                    }.background(Color.paper(paper,scheme)).navigationTitle("阅读设置").navigationBarTitleDisplayMode(.inline)
                 } label: { LabeledContent { Text(ReaderFont.all.first { $0.id == font }?.name ?? "系统默认") } label: { Label("字体与排版",systemImage:"textformat.size") } }
                 NavigationLink { VoicePanel() } label: {
                     HStack {
