@@ -23,7 +23,13 @@ final class Downloads:ObservableObject {
             for source in sources {
                 if Task.isCancelled { break }
                 do {
-                    let issues = try await Library.issues(source,version:version)
+                    let cache = ReadingCache.shared
+                    let existing = await cache.catalog(source)
+                    let issues: [Issue]
+                    if latest || existing.isEmpty {
+                        do { issues = try await cache.refresh(source,version:version) }
+                        catch { if existing.isEmpty { throw error }; issues = existing; failures += 1 }
+                    } else { issues = existing }
                     list += issues.prefix(latest ? 1 : issues.count).filter { issue in
                         (year == nil || issue.year == year) && !saved.contains(issue.id)
                     }
@@ -37,7 +43,8 @@ final class Downloads:ObservableObject {
                 status = issue.source.name + " · " + issue.label
                 do {
                     let edition:Edition
-                    if issue.source == .studytimes {
+                    if let local = await ReadingCache.shared.local(issue) { edition = local }
+                    else if issue.source == .studytimes {
                         if last != issue.path {
                             batch = try await Library.fetch(issue.path,version:version)
                             last = issue.path
@@ -72,7 +79,7 @@ struct OfflinePage:View {
     var body:some View {
         List {
             Section {
-                Toggle("打开应用时下载最新一期",isOn:$automatic)
+                Toggle(isOn:$automatic) { Label("自动保存最新一期",systemImage:"arrow.triangle.2.circlepath") }
                 Picker("刊物",selection:$source) {
                     Text("书架全部").tag("")
                     ForEach(Publication.allCases.filter { enabled(sources,$0) }) { Text($0.name).tag($0.id) }
@@ -89,11 +96,11 @@ struct OfflinePage:View {
                     Button("批量下载正文",systemImage:"arrow.down.circle") { confirm = true }
                 }
                 if !job.status.isEmpty { Text(job.status).font(.caption).foregroundStyle(Color.detailText) }
-            } footer:{ Text("自动下载仅针对书架最新一期。下载可能使用移动数据，建议连接 Wi-Fi。首次全文搜索会生成本机索引。插图仍需联网。") }
+            } footer:{ Text("自动下载仅针对书架最新一期。下载可能使用移动数据，建议连接 Wi-Fi。已下载的期次可从书架直接打开，插图仍需联网。") }
             Section("已下载 \(store.downloads.count) 期 · " + ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)) {
                 DownloadList(query:"")
             }
-        }.navigationTitle("离线阅读")
+        }.navigationTitle("下载与存储")
         .confirmationDialog("下载所选范围内的正文？全部年份可能占用较多流量和存储空间。",isPresented:$confirm,titleVisibility:.visible) {
             Button("开始下载") {
                 let chosen = Publication.allCases.filter { enabled(sources,$0) && (source.isEmpty || $0.id == source) }

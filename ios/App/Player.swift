@@ -19,6 +19,24 @@ final class Player: ObservableObject {
     private let engine = Narrator()
     private var timer:Task<Void,Never>?
     private var started:Date?
+    private var offsets:[Int] = []
+    private var lastReport = Date.distantPast
+    @Published private(set) var fraction = 0.0
+    private lazy var artwork:MPMediaItemArtwork? = {
+        let file = ReadingCache.starter.appending(path:"Artwork.png")
+        guard let image = UIImage(contentsOfFile:file.path) else { return nil }
+        return MPMediaItemArtwork(boundsSize:image.size) { _ in image }
+    }()
+    private var speed:Double { prefs.object(forKey:"speed") as? Double ?? 1 }
+    var duration:Double { max(1,Double(offsets.last ?? 0)/(4.2*speed)) }
+    private func report(_ location:Int) {
+        guard playing,!paused,offsets.indices.contains(paragraph+1),let count = offsets.last else { return }
+        let next = Double(offsets[paragraph+1]+location)/Double(max(1,count))
+        guard location == 0 || Date().timeIntervalSince(lastReport) >= 1 else { return }
+        lastReport = Date()
+        fraction = min(1,max(0,next))
+        publish()
+    }
     private var commands:[(MPRemoteCommand,Any)] = []
     private var observers:[NSObjectProtocol] = []
     private let audio = AVAudioSession.sharedInstance()
@@ -65,13 +83,19 @@ final class Player: ObservableObject {
     }
     private func publish() {
         guard let current, let issue else { return }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+        var info:[String:Any] = [
+            MPMediaItemPropertyPlaybackDuration:duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime:duration * fraction,
+            MPNowPlayingInfoPropertyMediaType:MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate:1.0,
             MPMediaItemPropertyTitle:current.t,
             MPMediaItemPropertyArtist:issue.source.name + " · " + issue.label,
             MPNowPlayingInfoPropertyPlaybackRate:paused ? 0.0 : 1.0,
             MPNowPlayingInfoPropertyPlaybackQueueIndex:index,
             MPNowPlayingInfoPropertyPlaybackQueueCount:articles.count
         ]
+        if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
     func start(_ issue:Issue,_ edition:Edition,index:Int,from:Int? = nil) {
         let rows = edition.readable
@@ -91,6 +115,12 @@ final class Player: ObservableObject {
         index = i
         let row = articles[i]
         blocks = Paragraph.parse(edition.bodies[row.u] ?? "",article:row)
+        offsets = [0,row.t.utf16.count]
+        for block in blocks {
+            let line = block.text.replacingOccurrences(of:"**",with:"")
+            let length = block.image != nil || line == row.t+"※" ? 0 : line.utf16.count
+            offsets.append((offsets.last ?? 0)+length)
+        }
         paragraph = blocks.indices.contains(from) ? from : -1
         play()
     }
@@ -113,14 +143,17 @@ final class Player: ObservableObject {
             return
         }
         do {
-            try audio.setCategory(.playback,mode:.spokenAudio)
-            try audio.setActive(true)
+            if started == nil {
+                try audio.setCategory(.playback,mode:.spokenAudio)
+                try audio.setActive(true)
+            }
         } catch { self.error = "音频暂不可用，请稍后重试"; stop(); return }
         paused = false
         account()
         started = Date()
         prefs.set(paragraph,forKey:key)
-        publish()
+        report(0)
+        engine.progress = { [weak self] position in self?.report(position) }
         engine.finished = { [weak self] in
             guard let self, !self.paused else { return }
             self.step(1)
@@ -156,6 +189,7 @@ final class Player: ObservableObject {
         guard playing else { return }
         account()
         schedule(0)
+        engine.progress = nil
         engine.finished = nil
         engine.stop()
         for (command,token) in commands { command.removeTarget(token) }
@@ -178,7 +212,10 @@ struct MiniPlayer: View {
             Button { player.presented = true } label: {
                 HStack {
                     Image(systemName:"waveform").foregroundStyle(Color.readerAccent)
-                    Text(player.current?.t ?? "").font(.subheadline.weight(.medium)).lineLimit(1)
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(player.current?.t ?? "").font(.subheadline.weight(.medium)).lineLimit(1)
+                        ProgressView(value:player.fraction)
+                    }
                     Spacer()
                 }.contentShape(Rectangle())
             }
@@ -206,7 +243,12 @@ struct PlayerPage:View {
                         }
                         Text(player.current?.t ?? "").font(.title3.bold()).multilineTextAlignment(.center)
                         Text(player.currentLine).lineLimit(4).foregroundStyle(Color.detailText).lineSpacing(5)
-                        ProgressView(value:Double(player.paragraph+1),total:Double(max(1,player.blocks.count)))
+                        ProgressView(value:player.fraction)
+                        HStack {
+                            Text("已朗读 \(Int(player.fraction*100))%")
+                            Spacer()
+                            Text("约剩 \(max(1,Int(ceil((1-player.fraction)*player.duration/60)))) 分钟")
+                        }.font(.caption).monospacedDigit().foregroundStyle(Color.detailText)
                         HStack(spacing:36) {
                             Button { player.step(-1) } label: { Image(systemName:"backward.end.fill").frame(width:44,height:44) }.accessibilityLabel("上一段")
                             Button { player.toggle() } label: {
@@ -216,7 +258,7 @@ struct PlayerPage:View {
                         }.buttonStyle(.plain).font(.title2)
                     }.padding(.vertical)
                     NavigationLink { VoicePanel() } label: { Label("声音与语速",systemImage:"waveform") }
-                    Toggle("正文跟随朗读",isOn:$follow)
+                    Toggle(isOn:$follow) { Label("正文跟随朗读",systemImage:"text.alignleft") }
                     Menu {
                         Button("关闭定时") { player.schedule(0) }
                         Button("本篇结束") { player.schedule(-1) }

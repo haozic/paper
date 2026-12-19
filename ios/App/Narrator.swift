@@ -9,6 +9,7 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     private var last: AVSpeechUtterance?
     private var queue = ArraySlice<String>()
     var speed = 1.0
+    var progress: ((Int) -> Void)?
     var finished: (() -> Void)?
     override init() { super.init(); engine.usesApplicationAudioSession = true; engine.delegate = self }
     func start(_ title: String, blocks: [Paragraph], speed: Double, voiceID: String) {
@@ -39,6 +40,12 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         engine.stopSpeaking(at:.immediate)
         playing = false
         paused = false
+    }
+    func speechSynthesizer(_ synthesizer:AVSpeechSynthesizer,willSpeakRangeOfSpeechString range:NSRange,utterance:AVSpeechUtterance) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.last === utterance else { return }
+            self.progress?(range.location)
+        }
     }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         DispatchQueue.main.async { [weak self] in

@@ -222,10 +222,7 @@ struct SettingsPage: View {
     @EnvironmentObject private var store: Personal
     var body: some View {
         Form {
-            Section("书架与阅读") {
-                Toggle("目录滑动时自动展开",isOn:$continuous)
-                Toggle("书架新刊标记",isOn:$badges)
-                NavigationLink { SourcesPage() } label: { Label("阅读源",systemImage:"books.vertical") }
+            Section("阅读体验") {
                 NavigationLink {
                     List {
                         Section {
@@ -235,12 +232,12 @@ struct SettingsPage: View {
                         }.listRowBackground(Color.paper(paper,scheme))
                         ReadingControls()
                     }.navigationTitle("阅读设置").navigationBarTitleDisplayMode(.inline)
-                } label: { Label("阅读设置",systemImage:"textformat.size") }
+                } label: { LabeledContent { Text(ReaderFont.all.first { $0.id == font }?.name ?? "系统默认") } label: { Label("字体与排版",systemImage:"textformat.size") } }
                 NavigationLink { VoicePanel() } label: {
                     HStack {
                         Label("朗读设置",systemImage:"waveform")
                         Spacer()
-                        Text(voiceID.isEmpty ? "系统默认" : (Voices.resolve(voiceID)?.name ?? "系统默认")).foregroundStyle(Color.detailText)
+                        Text(Voices.selected(voiceID)).lineLimit(1).foregroundStyle(Color.detailText)
                     }
                 }
                 Picker(selection:$appearance) {
@@ -249,18 +246,23 @@ struct SettingsPage: View {
                     Text("深色").tag(2)
                 } label: { Label("外观",systemImage:"circle.lefthalf.filled") }
             }
-            Section("本机数据") {
+            Section("书架与目录") {
+                NavigationLink { SourcesPage() } label: { Label("管理阅读源",systemImage:"books.vertical") }
+                Toggle(isOn:$badges) { Label("新刊标记",systemImage:"sparkles") }
+                Toggle(isOn:$continuous) { Label("目录滑动时自动展开",systemImage:"list.bullet.below.rectangle") }
+            }
+            Section("记录与存储") {
                 NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"calendar") }
                 NavigationLink { OfflinePage() } label: {
-                    Label("离线阅读",systemImage:"arrow.down.circle")
+                    Label("下载与存储",systemImage:"arrow.down.circle")
                         .badge(store.downloads.count)
                 }
                 NavigationLink { BackupPage() } label: { Label("备份与恢复",systemImage:"externaldrive") }
             }
             Section {
-                NavigationLink("关于知更助手") {
+                NavigationLink {
                     List {
-                        Section("知更助手 · 2.3") { Text("个人阅读器，支持本机笔记、离线阅读与系统朗读。") }
+                        Section("知更助手 · 2.4") { Text("个人阅读器，支持本机笔记、离线阅读与系统朗读。") }
                         Section("内容来源") {
                             Link("求是 · 求是网",destination:URL(string:"https://www.qstheory.cn/qs/mulu.htm")!)
                             Link("红旗文稿 · 求是网",destination:URL(string:"https://www.qstheory.cn/hqwglist/mulu.htm")!)
@@ -269,14 +271,25 @@ struct SettingsPage: View {
                         }
                         Section("版权说明") { Text("文章与图片版权归原作者及出版机构所有。") }
                     }.navigationTitle("关于")
-                }
-                NavigationLink("字体许可") { List(ReaderFont.all,id:\.name) { face in
+                } label: { Label("关于知更助手",systemImage:"info.circle") }
+                NavigationLink { List(ReaderFont.all,id:\.name) { face in
                     NavigationLink(face.name) {
                         ScrollView { Text(face.license).font(.footnote).textSelection(.enabled).padding() }
                     }
-                }.navigationTitle("字体许可") }
+                }.navigationTitle("字体许可") } label: { Label("字体许可",systemImage:"doc.text") }
             } footer: { Text("收藏、笔记和记录仅保存在本机。删除应用前请注意保留数据。") }
-        }.navigationTitle("设置")
+        }.labelStyle(SettingsLabel()).navigationTitle("设置")
+    }
+}
+
+private struct SettingsLabel: LabelStyle {
+    func makeBody(configuration:Configuration) -> some View {
+        HStack(spacing:12) {
+            configuration.icon.font(.system(size:16,weight:.medium))
+                .foregroundStyle(Color.selectedInk).frame(width:32,height:32)
+                .background(Color.selectionFill,in:RoundedRectangle(cornerRadius:9))
+            configuration.title
+        }
     }
 }
 
