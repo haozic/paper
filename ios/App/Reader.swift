@@ -21,6 +21,18 @@ struct Reader: View {
     @State private var blocks: [Paragraph] = []
     @State private var editing: Mark?
     @State private var settings = false
+    @State private var contents = false
+    @State private var speech = false
+    @State private var resumeSpeech = false
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("paper") private var paper = 1
+    @AppStorage("margin") private var margin = 22
+    @AppStorage("indent") private var indent = true
+    @AppStorage("voiceID") private var voiceID = ""
+    private var sheetColor:Color { scheme == .dark ? Color(white:0.105) : Color.papers[paper] }
+    private var notes:[Mark] {
+        store.records.notes.filter { $0.entry.id == entry.id }.sorted { ($0.paragraph,$0.offset) < ($1.paragraph,$1.offset) }
+    }
     @State private var tagging = false
     @State private var pendingPlay = false
     @State private var position: Int?
@@ -43,35 +55,60 @@ struct Reader: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:15) {
-                    Text(article.t).font(.title2.bold()).multilineTextAlignment(.center)
+                    Text(article.t).font(.system(.title2,design:.serif,weight:.bold)).lineSpacing(6).multilineTextAlignment(.center)
                         .frame(maxWidth:.infinity).padding(.top,18).id(-1)
-                    Text([article.author,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
+                    Text([article.author,issue.source.name,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.bottom,12)
                     ForEach(Array(blocks.enumerated()),id:\.offset) { i, block in
                         paragraph(i, block).id(i)
 
                     }
-                }.scrollTargetLayout().frame(maxWidth:680).padding(.horizontal,22).padding(.bottom,35).frame(maxWidth:.infinity)
+                }.scrollTargetLayout().frame(maxWidth:680).padding(.horizontal,CGFloat(margin)).padding(.bottom,35).frame(maxWidth:.infinity)
             }
             .scrollPosition(id:$position,anchor:.top)
             .id(article.u)
-            .safeAreaInset(edge:.bottom) {
-                if voice.playing || !matches.isEmpty {
-                    HStack {
-                        if voice.playing {
-                            Button(voice.paused ? "继续" : "暂停") { voice.toggle() }
-                            Button("停止") { voice.stop() }
-                        }
-                        Spacer()
-                        if !matches.isEmpty {
-                            Button("下一处 \(match+1)/\(matches.count)") {
-                                match = (match+1) % matches.count
-                                proxy.scrollTo(matches[match],anchor:.center)
-                            }
-                        }
-                    }.padding().background(.thinMaterial)
+            .background(sheetColor.ignoresSafeArea())
+            .overlay(alignment:.bottomTrailing) {
+                if (position ?? 0) > 3 {
+                    Button { withAnimation { proxy.scrollTo(-1,anchor:.top) } } label: {
+                        Image(systemName:"arrow.up").font(.body.bold()).frame(width:44,height:44)
+                            .background(.regularMaterial,in:Circle())
+                            .overlay { Circle().trim(from:0,to:min(1,CGFloat((position ?? 0)+1)/CGFloat(max(1,blocks.count)))).stroke(Color.readerAccent,lineWidth:2).rotationEffect(.degrees(-90)) }
+                    }.accessibilityLabel("返回顶部").padding()
                 }
+            }
+            .safeAreaInset(edge:.bottom,spacing:0) {
+                VStack(spacing:0) {
+                    if voice.playing || !matches.isEmpty {
+                        HStack {
+                            if voice.playing {
+                                Button { voice.toggle() } label: { Label(voice.paused ? "继续" : "暂停",systemImage:voice.paused ? "play.fill" : "pause.fill") }
+                                Button("停止") { voice.stop() }
+                                Button(String(format:"%g×",speed)) { showVoice() }
+                            }
+                            Spacer()
+                            if !matches.isEmpty {
+                                Button("下一处 \(match+1)/\(matches.count)") {
+                                    match = (match+1) % matches.count
+                                    proxy.scrollTo(matches[match],anchor:.center)
+                                }
+                            }
+                        }.font(.subheadline).padding(.horizontal).frame(minHeight:44)
+                    }
+                    controls
+                }.background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:30,style:.continuous))
+                    .overlay { RoundedRectangle(cornerRadius:30).stroke(.primary.opacity(0.07)) }
+                    .frame(maxWidth:560).padding(.horizontal,14).padding(.bottom,4)
+            }
+            .sheet(isPresented:$contents) {
+                ArticlePanel(articles:articles,index:index,notes:notes,select:{ i in
+                    contents = false
+                    move(i)
+                },jump:{ mark in
+                    contents = false
+                    proxy.scrollTo(mark.paragraph,anchor:.center)
+                })
             }
             .task(id:article.u) {
                 let current = entry
@@ -97,16 +134,46 @@ struct Reader: View {
                 }
             }
         }
-        .navigationTitle(issue.source.name).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden,for:.tabBar)
-        .toolbar { controls }
+        .toolbar {
+            ToolbarItem(placement:.topBarTrailing) {
+                HStack {
+                    Button(action:bookmark) { Label("收藏",systemImage:favorite ? "bookmark.fill" : "bookmark") }
+                    Menu {
+                        Button("朗读设置",systemImage:"waveform") { showVoice() }
+                        if favorite { Button("编辑标签",systemImage:"tag") { tagging = true } }
+                        if !store.downloads.contains(where:{ $0.id == issue.id }) {
+                            Button("下载本期正文",systemImage:"arrow.down.circle") { store.save(Download(issue:issue,edition:edition)) }
+                        }
+                        if let link = URL(string:article.u) { ShareLink(item:link,subject:Text(article.t)) }
+                    } label: { Label("更多",systemImage:"ellipsis.circle") }
+                }
+            }
+        }
         .sheet(item:$editing) { NoteEditor(mark:$0) }
         .sheet(isPresented:$tagging) { TagEditor(entry:entry) }
         .onChange(of:speed) { _,_ in voice.speed = speed }
+        .sheet(isPresented:$speech,onDismiss:{
+            voice.reconfigure(speed:speed,voiceID:voiceID)
+            if resumeSpeech && voice.paused { voice.toggle() }
+            resumeSpeech = false
+        }) {
+            NavigationStack { VoicePanel().toolbar { ClosePanel { speech = false } } }
+                .presentationDetents([.fraction(0.7),.large])
+        }
         .sheet(isPresented:$settings) {
-            NavigationStack { SettingsPage().navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("完成") { settings = false } } }
-                .presentationDetents([.medium,.large])
+            ScrollView {
+                VStack(spacing:6) {
+                    HStack {
+                        Text("阅读设置").font(.headline)
+                        Spacer()
+                        ClosePanel { settings = false }
+                    }
+                    ReadingControls()
+                }.padding(.horizontal,24).padding(.vertical,14)
+            }.scrollBounceBehavior(.basedOnSize).presentationBackground(sheetColor)
+                .presentationDetents([.height(365),.large]).presentationDragIndicator(.visible)
         }
         .onChange(of:phase) { _,next in
             if next == .active { since = Date() }
@@ -126,53 +193,47 @@ struct Reader: View {
             }.frame(maxWidth:.infinity)
         } else {
             let notes = store.records.notes.filter { $0.entry.id == entry.id && $0.paragraph == i }
-            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,
+            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,indent:indent,dark:scheme == .dark,
                        edit:{ editing = $0 }, save:{ mark in store.change { $0.update(mark) } })
         }
     }
 
-    @ToolbarContentBuilder private var controls: some ToolbarContent {
-        ToolbarItemGroup(placement:.topBarTrailing) {
-            Button {
-                let current = entry
-                if favorite {
-                    store.change { r in r.favorites.removeAll { $0.id == current.id }; r.tags[current.id] = nil }
-                } else if store.change({ $0.favorites.insert(current,at:0) }) { tagging = true }
-            } label: { Label("收藏",systemImage:favorite ? "bookmark.fill" : "bookmark") }
-            Menu {
-                Button("阅读设置",systemImage:"textformat.size") { settings = true }
-                if favorite { Button("编辑标签",systemImage:"tag") { tagging = true } }
-                if !store.downloads.contains(where: { $0.id == issue.id }) {
-                    Button("下载本期正文",systemImage:"arrow.down.circle") { store.save(Download(issue:issue,edition:edition)) }
-                }
-                if let link = URL(string:article.u) { ShareLink(item:link,subject:Text(article.t)) }
-            } label: { Label("更多",systemImage:"ellipsis.circle") }
-        }
-        ToolbarItemGroup(placement:.bottomBar) {
-            Button { move(index-1) } label: { Label("上一篇",systemImage:"chevron.left") }.disabled(index == 0)
-            Spacer()
-            Menu {
-                ForEach(articles.indices,id:\.self) { i in
-                    Button { move(i) } label: {
-                        if i == index { Label(articles[i].t,systemImage:"checkmark") }
-                        else { Text(articles[i].t) }
-                    }
-                }
-            } label: { Text("目录 \(index+1)/\(articles.count)") }
-            Spacer()
-            Button { if voice.playing { voice.toggle() } else { play() } } label: {
-                Label("朗读",systemImage:voice.playing && !voice.paused ? "pause.fill" : "headphones")
+    private func bookmark() {
+        let current = entry
+        if favorite {
+            store.change { r in r.favorites.removeAll { $0.id == current.id }; r.tags[current.id] = nil }
+        } else if store.change({ $0.favorites.insert(current,at:0) }) { tagging = true }
+    }
+    private func showVoice() {
+        resumeSpeech = voice.playing && !voice.paused
+        if resumeSpeech { voice.toggle() }
+        speech = true
+    }
+    private var controls: some View {
+        HStack(spacing:0) {
+            tool("上一篇","chevron.left") { move(index-1) }.disabled(index == 0)
+            tool("目录","list.bullet") { contents = true }
+            tool(voice.playing ? "声音" : "朗读",voice.playing ? "waveform" : "headphones") {
+                if voice.playing { showVoice() } else { play() }
             }.disabled(blocks.isEmpty)
-            Spacer()
-            Button { move(index+1) } label: { Label("下一篇",systemImage:"chevron.right") }.disabled(index+1==articles.count)
-        }
+            tool("阅读设置","textformat.size") { settings = true }
+            tool(index+1 == articles.count ? "本期完" : "下一篇","chevron.right") { move(index+1) }.disabled(index+1 == articles.count)
+        }.padding(.horizontal,6)
+    }
+    private func tool(_ title:String,_ icon:String,action:@escaping ()->Void) -> some View {
+        Button(action:action) {
+            VStack(spacing:4) {
+                Image(systemName:icon).font(.system(size:19,weight:.medium)).frame(height:23)
+                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.75)
+            }.frame(maxWidth:.infinity,minHeight:58).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 
     private func play() {
         voice.finished = {
             if autoplay && index+1 < articles.count { move(index+1,continuing:true) }
         }
-        voice.start(article.t,blocks:blocks,speed:speed)
+        voice.start(article.t,blocks:blocks,speed:speed,voiceID:voiceID)
     }
 
     private func move(_ next: Int, continuing: Bool = false) {

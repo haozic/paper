@@ -3,6 +3,8 @@ import SwiftUI
 struct FindPage: View {
     @EnvironmentObject private var store: Personal
     @State private var query = ""
+    @AppStorage("sources") private var sources = allSources
+    @State private var filter = ""
     @State private var offline = false
     @State private var hits: [Publication: [Entry]] = [:]
     @State private var failed = [String]()
@@ -12,9 +14,13 @@ struct FindPage: View {
     var body: some View {
         List {
             Picker("范围", selection: $offline) {
-                Text("全部刊物").tag(false)
+                Text("篇名 · 作者 · 栏目").tag(false)
                 Text("下载的正文").tag(true)
             }.pickerStyle(.segmented)
+            Picker("阅读源",selection:$filter) {
+                Text("全部").tag("")
+                ForEach(Publication.allCases.filter { offline || enabled(sources,$0) }) { source in Text(source.name).tag(source.id) }
+            }
             if busy { ProgressView("正在搜索") }
             if !failed.isEmpty {
                 Button("重试 · " + failed.joined(separator: "、")) { token = UUID() }
@@ -37,19 +43,21 @@ struct FindPage: View {
                 }
             }
         }.navigationTitle("搜索")
+        .onChange(of:offline) { _,_ in filter = "" }
+        .onChange(of:sources) { _,_ in filter = "" }
         .searchable(text: $query, prompt: offline ? "搜索正文" : "篇名、栏目或作者")
-        .task(id: "\(query)|\(offline)|\(token)") {
+        .task(id: "\(query)|\(offline)|\(token)|\(filter)|\(sources)") {
             let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
             hits = [:]; failed = []; limits = [:]; busy = !term.isEmpty
             guard !term.isEmpty else { return }
             do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
             if offline {
-                let local = await Library.localSearch(store.downloads, query: term)
+                let local = await Library.localSearch(store.downloads.filter { filter.isEmpty || $0.source.id == filter }, query: term)
                 guard !Task.isCancelled else { return }
                 hits = Dictionary(grouping: local, by: \.source)
             } else {
                 await withTaskGroup(of: (Publication, [Entry]?).self) { group in
-                    for source in Publication.allCases {
+                    for source in Publication.allCases where enabled(sources,source) && (filter.isEmpty || source.id == filter) {
                         group.addTask { (source, try? await Library.search(source, query: term)) }
                     }
                     for await (source, rows) in group {
@@ -104,14 +112,14 @@ struct HistoryPage: View {
                     metric("\(visits.reduce(0) { $0+$1.seconds }/60)", "阅读分钟")
                 }
                 ScrollView(.horizontal) {
-                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(14),spacing: 3), count: 7), spacing: 3) {
+                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(10),spacing: 3), count: 7), spacing: 3) {
                         ForEach(all, id: \.self) { date in
                             let key = Records.key(date)
                             let seconds = days[key]?.values.reduce(0) { $0+$1.seconds }
                             let intensity = [300,900,1800,3600].filter { (seconds ?? 0) >= $0 }.count
                             RoundedRectangle(cornerRadius: 3)
-                                .fill(seconds == nil ? Color.secondary.opacity(0.12) : Color.green.opacity(0.26 + Double(intensity)*0.18))
-                                .frame(width: 14,height: 14)
+                                .fill(seconds == nil ? Color.secondary.opacity(0.12) : Color.readerAccent.opacity(0.26 + Double(intensity)*0.18))
+                                .frame(width: 10,height: 10)
                                 .overlay { if selected == key { RoundedRectangle(cornerRadius: 3).stroke(.primary) } }
                                 .onTapGesture { if seconds != nil { selected = selected == key ? nil : key } }
                                 .accessibilityLabel(key + " " + time(seconds ?? 0))
@@ -140,37 +148,52 @@ struct SettingsPage: View {
     @AppStorage("font") private var font = ""
     @AppStorage("size") private var size = 19.0
     @AppStorage("spacing") private var spacing = 0.42
-    @AppStorage("speed") private var speed = 1.0
-    @AppStorage("autoplay") private var autoplay = true
+    @AppStorage("voiceID") private var voiceID = ""
+    @AppStorage("paper") private var paper = 1
+    @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var store: Personal
     var body: some View {
         Form {
-            Section("阅读") {
-                Picker("外观", selection: $appearance) {
+            Section("书架与阅读") {
+                NavigationLink { SourcesPage() } label: { Label("阅读源",systemImage:"books.vertical") }
+                NavigationLink {
+                    List {
+                        Section {
+                            Text("读书之法，在循序而渐进，熟读而精思。")
+                                .font(font.isEmpty ? .system(size:size) : .custom(font,size:size)).lineSpacing(size*spacing)
+                                .padding(.vertical,12)
+                        }.listRowBackground(scheme == .dark ? Color(white:0.105) : Color.papers[paper])
+                        ReadingControls()
+                    }.navigationTitle("阅读设置").navigationBarTitleDisplayMode(.inline)
+                } label: { Label("阅读设置",systemImage:"textformat.size") }
+                NavigationLink { VoicePanel() } label: {
+                    HStack {
+                        Label("朗读设置",systemImage:"waveform")
+                        Spacer()
+                        Text(voiceID.isEmpty ? "系统默认" : (Voices.resolve(voiceID)?.name ?? "系统默认")).foregroundStyle(.secondary)
+                    }
+                }
+                Picker(selection:$appearance) {
                     Text("跟随系统").tag(0)
                     Text("浅色").tag(1)
                     Text("深色").tag(2)
+                } label: { Label("外观",systemImage:"circle.lefthalf.filled") }
+            }
+            Section("本机数据") {
+                NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"calendar") }
+                NavigationLink { List { DownloadList(query:"") }.navigationTitle("离线阅读") } label: {
+                    Label("离线阅读",systemImage:"arrow.down.circle")
+                        .badge(store.downloads.count)
                 }
-                Picker("字体",selection: $font) {
-                    Text("系统默认").tag("")
-                    ForEach(ReaderFont.all, id: \.name) { face in
-                        Text(face.name).font(.custom(face.id, size: 18)).tag(face.id)
+                if !store.records.notes.isEmpty {
+                    ShareLink(item:store.records.notes.map { mark in
+                        [mark.note,"「"+mark.quote+"」",mark.entry.article.t,mark.entry.subtitle].filter { !$0.isEmpty }.joined(separator:"\n")
+                    }.joined(separator:"\n\n"),subject:Text("知更助手 · 读书笔记")) {
+                        Label("导出读书笔记",systemImage:"square.and.arrow.up")
                     }
                 }
-                Slider(value: $size, in: 15...30, step: 1) { Text("字号") }
-                    minimumValueLabel: { Text("小") } maximumValueLabel: { Text("大") }
-                Slider(value: $spacing, in: 0.2...0.8) { Text("行距") }
-                    minimumValueLabel: { Text("紧") } maximumValueLabel: { Text("松") }
-                Text("读书之法，在循序而渐进，熟读而精思。")
-                    .font(font.isEmpty ? .system(size:size) : .custom(font,size:size)).lineSpacing(size*spacing)
-            }
-            Section("系统朗读") {
-                Picker("语速",selection: $speed) {
-                    ForEach([0.75,1.0,1.25,1.5],id:\.self) { rate in Text(String(format:"%g×",rate)).tag(rate) }
-                }
-                Toggle("本期自动连播",isOn:$autoplay)
             }
             Section {
-                NavigationLink("阅读记录") { HistoryPage() }
                 NavigationLink("字体许可") { List(ReaderFont.all,id:\.name) { face in
                     NavigationLink(face.name) {
                         ScrollView { Text(face.license).font(.footnote).textSelection(.enabled).padding() }

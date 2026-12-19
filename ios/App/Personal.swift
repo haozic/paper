@@ -83,11 +83,7 @@ struct ArticleLink: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 if let mark {
-                    if !mark.note.isEmpty { Text(mark.note).font(.body) }
-                    Text(mark.quote).font(mark.note.isEmpty ? .body : .subheadline)
-                        .foregroundStyle(mark.note.isEmpty ? Color.primary : Color.secondary)
-                        .lineLimit(3).padding(.leading, 10)
-                        .overlay(alignment: .leading) { Capsule().fill(Ink.colors[mark.color]).frame(width: 3) }
+                    NotePreview(mark:mark)
                 }
                 Text(entry.article.t).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true)
                 Text([entry.subtitle, extra].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -131,9 +127,9 @@ struct CollectionPage: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("内容", selection: $selection) {
-                Text("文章").tag(0)
-                Text("笔记").tag(1)
-                Text("下载").tag(2)
+                Text("文章 \(store.records.favorites.count)").tag(0)
+                Text("笔记 \(store.records.notes.count)").tag(1)
+                Text("下载 \(store.downloads.count)").tag(2)
             }.pickerStyle(.segmented).padding(.horizontal)
             List {
                 if selection == 0 { favorites }
@@ -160,7 +156,7 @@ struct CollectionPage: View {
             let labels = records.tags[entry.id] ?? []
             return (tag.isEmpty || labels.contains(tag)) && (text.isEmpty || entry.matches(text) || labels.joined().contains(text))
         }
-        if rows.isEmpty { Text("暂无收藏文章").foregroundStyle(.secondary) }
+        if rows.isEmpty { ContentUnavailableView("暂无收藏文章",systemImage:"bookmark",description:Text("在正文页轻点书签即可收藏。")) }
         ForEach(rows) { entry in
             ArticleLink(entry: entry, extra: (records.tags[entry.id] ?? []).joined(separator: " · "))
                 .swipeActions {
@@ -175,9 +171,9 @@ struct CollectionPage: View {
     }
     @ViewBuilder private var notes: some View {
         let rows = store.records.notes.filter { text.isEmpty || $0.note.contains(text) || $0.quote.contains(text) || $0.entry.matches(text) }
-        if rows.isEmpty { Text("在正文中选中文字，划线或写想法").foregroundStyle(.secondary) }
+        if rows.isEmpty { ContentUnavailableView("暂无笔记",systemImage:"pencil.line",description:Text("长按正文，划线或写想法。")) }
         ForEach(rows) { item in
-            ArticleLink(entry: item.entry, mark: item, extra: item.created.formatted(date: .abbreviated, time: .omitted))
+            ArticleLink(entry: item.entry, mark: item)
                 .swipeActions {
                     Button("删除", role: .destructive) { store.change { $0.notes.removeAll { $0.id == item.id } } }
                     Button("编辑") { note = item }.tint(.blue)
