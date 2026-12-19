@@ -268,8 +268,7 @@ struct CollectionPage: View {
         } message:{ Text("使用已有的标签名称会合并两个标签。") }
         .searchable(text: $text, prompt: "搜索收藏")
         .toolbar {
-            if selection != 2 {
-                Menu {
+            Menu {
                     Picker("刊物",selection:$source) {
                         Text("全部刊物").tag("")
                         ForEach(Publication.allCases) { Text($0.name).tag($0.id) }
@@ -281,7 +280,6 @@ struct CollectionPage: View {
                         Button("随机回顾",systemImage:"shuffle") { note = store.records.notes.randomElement() }
                     } else { Toggle("仅未加标签",isOn:$untagged) }
                 } label: { Label("筛选",systemImage:source.isEmpty && !recentOnly && articleID.isEmpty && !untagged ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") }
-            }
         }
         .onChange(of: selection) { _,_ in text = ""; articleID = ""; recentOnly = false; untagged = false }
         .onChange(of:untagged) { _,value in if value { tag = "" } }

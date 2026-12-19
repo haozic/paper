@@ -256,6 +256,8 @@ struct Catalog: View {
     @State private var searching = false
     @State private var yearFilter = 0
     @State private var issueFilter = 0
+    var target:Entry? = nil
+    @State private var immersive = false
     @State private var detail:Entry?
     @State private var focus = UUID()
     @Environment(\.horizontalSizeClass) private var width
@@ -273,21 +275,28 @@ struct Catalog: View {
                 Group {
                     if let day = active {
                         if source == .studytimes {
-                            Newspaper(days:issues,day:day,version:revision,selected:$selected,detail:$detail,wide:wide)
+                            Newspaper(days:issues,day:day,version:revision,selected:$selected,detail:$detail,wide:wide,target:target)
                                 .id(day.id+revision)
                         } else {
-                            MagazineList(issues:issues,selected:$selected,detail:$detail,wide:wide,focus:focus,search:search)
+                            MagazineList(issues:issues,selected:$selected,detail:$detail,wide:wide,focus:focus,search:search,target:target)
                         }
                     } else if failed {
                         Retry(message:"暂时无法读取目录") { retry += 1 }
                     } else { ProgressView().frame(maxWidth:.infinity,maxHeight:.infinity) }
-                }.frame(width:wide ? min(510,geo.size.width*0.46):geo.size.width)
+                }.frame(width:wide ? (immersive ? 0:min(540,geo.size.width*0.5)):geo.size.width)
+                    .clipped().accessibilityHidden(wide && immersive)
                 if wide {
                     Divider()
                     if let detail {
                         NavigationStack {
                             OpenEntry(entry:detail,mark:nil,query:"").id(detail.id)
-                                .toolbar { ToolbarItem(placement:.topBarLeading) { ClosePanel { self.detail = nil } } }
+                                .toolbar {
+                                    ToolbarItem(placement:.topBarLeading) {
+                                        Button { withAnimation { immersive.toggle() } } label: {
+                                            Label("切换目录",systemImage:"sidebar.left")
+                                        }
+                                    }
+                                }
                         }
                     } else { ContentUnavailableView("选择文章",systemImage:"book").frame(maxWidth:.infinity) }
                 }
@@ -322,6 +331,7 @@ struct Catalog: View {
         .onChange(of:selected) { _,id in
             if !id.isEmpty { UserDefaults.standard.set(id,forKey:key) }
             detail = nil
+            immersive = false
         }
         .task(id:retry) { await load(force:retry > 0) }
         .refreshable { await load(force:true) }
@@ -334,7 +344,7 @@ struct Catalog: View {
         if issues.isEmpty && !local.isEmpty {
             issues = local
             revision = version
-            let saved = UserDefaults.standard.string(forKey:self.key)
+            let saved = target?.issue.id ?? UserDefaults.standard.string(forKey:self.key)
             selected = local.first(where:{ $0.id == saved })?.id ?? local[0].id
         }
         do {

@@ -7,6 +7,7 @@ struct MagazineList:View {
     let wide:Bool
     let focus:UUID
     let search:(Int,Int)->Void
+    let target:Entry?
     @EnvironmentObject private var store:Personal
     @EnvironmentObject private var player:Player
     @EnvironmentObject private var job:Downloads
@@ -14,6 +15,7 @@ struct MagazineList:View {
     @AppStorage("collapseIssues") private var automatic = false
     @State private var expanded:Int?
     @State private var opened = ""
+    @State private var restored = false
     @State private var scrolled = false
     @State private var indexVisible = false
     @State private var indexTimer:Task<Void,Never>?
@@ -52,7 +54,9 @@ struct MagazineList:View {
         guard let day = issues.first(where:{ $0.id == selected }) else { return }
         opened = day.id
         expanded = day.year
-        if latest || day.id != issues.first?.id { jump(day.id,proxy,animated:false) }
+        if !latest,let target,target.issue.id == day.id {
+            jump(target.id,proxy,animated:false)
+        } else if latest || day.id != issues.first?.id { jump(day.id,proxy,animated:false) }
     }
     var body:some View {
         ScrollViewReader { proxy in
@@ -60,7 +64,10 @@ struct MagazineList:View {
                 if wide { rail(proxy); Divider() }
                 catalog(proxy)
             }
-            .onAppear { if expanded == nil && opened.isEmpty && !issues.isEmpty { restore(proxy) } }
+            .onAppear { if !restored && !issues.isEmpty { restored = true; restore(proxy) }
+                if !issues.isEmpty {
+                    resume = store.records.days.values.flatMap { $0.values }.filter { $0.entry.source == source }.max { $0.last < $1.last }?.entry
+                } }
             .onChange(of:focus) { _,_ in restore(proxy,latest:true) }
             .onChange(of:wide) { _,_ in restore(proxy) }
             .onChange(of:issues.first?.id) { _,_ in restore(proxy) }
@@ -112,7 +119,7 @@ struct MagazineList:View {
         }
         .listStyle(.plain)
         .simultaneousGesture(DragGesture(minimumDistance:18).onChanged { gesture in
-            if gesture.translation.height < -26 { scrolled = true }
+            if gesture.translation.height < -26 && !scrolled { scrolled = true } else if gesture.translation.height > 10 { scrolled = false }
             if !wide && abs(gesture.velocity.height) > 850 {
                 indexVisible = true
                 indexTimer?.cancel()
@@ -155,9 +162,7 @@ struct MagazineList:View {
                 }.padding(.bottom,5).accessibilityHint(resume.article.t)
             }
         }
-        .onAppear {
-            resume = store.records.days.values.flatMap { $0.values }.filter { $0.entry.source == source }.max { $0.last < $1.last }?.entry
-        }
+
     }
 
     private func rail(_ proxy:ScrollViewProxy) -> some View {
@@ -249,7 +254,8 @@ struct MagazineList:View {
                 if !item.section.isEmpty && (i == 0 || issue.articles[i-1].section != item.section) {
                     Text(item.section).font(.subheadline.bold()).foregroundStyle(Color.selectedInk).listRowSeparator(.hidden)
                 }
-                StoryRow(entry:Entry(source:issue.source,article:item),detail:$detail,wide:wide)
+                let entry = Entry(source:issue.source,article:item)
+                StoryRow(entry:entry,detail:$detail,wide:wide).id(entry.id)
             }
             if let idx = issues.firstIndex(where:{ $0.id == issue.id }),issues.indices.contains(idx+1) {
                 let next = issues[idx+1]

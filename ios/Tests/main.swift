@@ -24,6 +24,14 @@ for source in Publication.allCases {
         if source == .studytimes {
             let days: [String: Edition] = try json(issue.path)
             edition = days[issue.date]!
+            let plates = Plate.group(edition.articles)
+            precondition(Set(plates.flatMap { $0.rows.map(\.u) }) == Set(edition.articles.map(\.u)))
+            for article in edition.articles {
+                for name in [article.section] + (article.also ?? []) {
+                    let references = plates.first { $0.id == name }?.rows.filter { $0.u == article.u }
+                    precondition(references?.count == 1)
+                }
+            }
         } else {
             edition = Edition(articles: issue.articles, bodies: try json(issue.path))
         }
@@ -53,6 +61,20 @@ for source in Publication.allCases {
     if source != .studytimes {
         for issue in list where issue.articles.contains(where:{ $0.h != .missing }) {
             let stored = await coldCache.local(issue)
+            let filterURL = starter.appending(path:issue.id+".bits")
+            let bits = try Data(contentsOf:filterURL)
+            precondition(bits.count == 16384)
+            var filter = SearchIndex(modified:.distantPast)
+            filter.bits = bits
+            if let book = stored,let row = book.readable.first {
+                let entry = Entry(source:source,article:row)
+                let reopened = try await coldCache.resolve(entry)
+                precondition(reopened.edition.bodies[row.u] != nil)
+                let lines = SearchIndex.lines(row,reopened)
+                if let sample = lines.first(where:{ $0.count > 3 }) {
+                    precondition(filter.possible(String(sample.prefix(4))))
+                }
+            }
             precondition(stored?.readable.count == issue.articles.filter { $0.h != .missing }.count)
         }
     }

@@ -22,6 +22,7 @@ struct FindPage: View {
     @State private var local:[Issue] = []
     private var eligible:[Issue] { local.filter { (number == 0 || $0.number == number) && (year == 0 || year == $0.year) && (filter.isEmpty || filter == $0.source.id) } }
     private var signature:String { [query,String(scope),String(year),filter,sources,token.uuidString,String(store.downloads.count),String(number)].joined(separator:"|") }
+    @State private var target:Entry?
     @State private var hits: [Publication: [Entry]] = [:]
     @State private var failed = [String]()
     @State private var busy = false
@@ -77,6 +78,9 @@ struct FindPage: View {
                         let limit = limits[source] ?? 15
                         ForEach(Array(rows.prefix(limit))) { row in
                             ArticleLink(entry:row,query:term,snippet:snippets[row.id] ?? "")
+                                .contextMenu {
+                                    Button("前往所在期次",systemImage:"list.bullet") { target = row }
+                                }
                                 .onAppear { if rows.count > limit && row.id == rows[limit-1].id { limits[source] = limit + 20 } }
                         }
                         if rows.count > limit {
@@ -86,6 +90,9 @@ struct FindPage: View {
                 }
             }
         }.navigationTitle("搜索")
+        .navigationDestination(isPresented:Binding(get:{ target != nil },set:{ if !$0 { target = nil } })) {
+            if let target { Catalog(source:target.source,version:Library.stamp,target:target) }
+        }
         .onChange(of:sources) { _,_ in filter = "" }
         .onChange(of:filter) { _,_ in number = 0 }
         .onChange(of:year) { _,_ in number = 0 }

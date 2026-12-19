@@ -7,6 +7,7 @@ struct Newspaper:View {
     @Binding var selected:String
     @Binding var detail:Entry?
     let wide:Bool
+    let target:Entry?
     @State private var groups:[Plate] = []
     @State private var active = ""
     @State private var pinned = ""
@@ -14,7 +15,6 @@ struct Newspaper:View {
     @State private var retry = 0
     @State private var calendar = false
     @State private var chooser = false
-    @State private var month = ""
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.dynamicTypeSize) private var type
     private var current:Plate? { groups.first { $0.id == active } }
@@ -41,7 +41,7 @@ struct Newspaper:View {
                                     .foregroundStyle(group.id == active ? Color.selectedInk:Color.pageText)
                             }
                         }
-                    }.padding(.horizontal,10).frame(width:216)
+                    }.padding(.horizontal,10).frame(width:202)
                     Divider()
                 }
                 VStack(spacing:0) {
@@ -50,6 +50,7 @@ struct Newspaper:View {
                 }
             }
             .task(id:retry) {
+                guard groups.isEmpty else { return }
                 failed = false
                 do {
                     let edition = try await ReadingCache.shared.edition(day,version:version.isEmpty ? Library.stamp:version)
@@ -57,7 +58,7 @@ struct Newspaper:View {
                     let list = Plate.group(edition.articles)
                     guard let first = list.first else { throw LibraryError.unavailable }
                     groups = list
-                    let previous = UserDefaults.standard.string(forKey:key)
+                    let previous = self.target?.issue.id == day.id ? self.target?.article.section : UserDefaults.standard.string(forKey:key)
                     let target = list.first { $0.id == previous } ?? first
                     active = target.id
                     if target.id != first.id {

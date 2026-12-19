@@ -66,11 +66,17 @@ struct Reader: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:15) {
+                    if let intro = article.intro,!intro.isEmpty {
+                        Text(intro).font(.subheadline).foregroundStyle(Color.detailText).frame(maxWidth:.infinity)
+                    }
                     Text(article.t).font(.system(size:titleSize,weight:.bold)).foregroundStyle(Color.pageText).lineSpacing(6).multilineTextAlignment(.center)
                         .frame(maxWidth:.infinity).padding(.top,18).id(-1)
                         .onGeometryChange(for:Bool.self) { $0.frame(in:.named("readerViewport")).maxY > 0 } action:{ visible in
                             if visible { position = -1; sample.offset = 0 }
                         }
+                    if let subtitle = article.subtitle,!subtitle.isEmpty {
+                        Text(subtitle).font(.title3).multilineTextAlignment(.center).frame(maxWidth:.infinity)
+                    }
                     Text([article.author,issue.source.name,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
                         .font(.subheadline).foregroundStyle(Color.detailText)
                         .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.bottom,12)

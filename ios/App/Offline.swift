@@ -8,7 +8,7 @@ final class Downloads:ObservableObject {
     @Published var total = 0
     private var task:Task<Void,Never>?
     func cancel() { task?.cancel() }
-    func begin(_ store:Personal,sources:[Publication],year:Int? = nil,latest:Bool = false) {
+    func begin(_ store:Personal,sources:[Publication],year:Int? = nil,latest:Bool = false,month:Int = 0) {
         guard !running else { return }
         running = true
         total = 0
@@ -31,7 +31,7 @@ final class Downloads:ObservableObject {
                         catch { if existing.isEmpty { throw error }; issues = existing; failures += 1 }
                     } else { issues = existing }
                     list += issues.prefix(latest ? 1 : issues.count).filter { issue in
-                        (year == nil || issue.year == year) && !saved.contains(issue.id) && !issue.included
+                        (year == nil || issue.year == year) && (month == 0 || issue.number/100 == month) && !saved.contains(issue.id) && !issue.included
                     }
                 } catch { failures += 1 }
             }
@@ -74,6 +74,7 @@ struct OfflinePage:View {
     @AppStorage("sources") private var sources = allSources
     @State private var year = 0
     @State private var source = ""
+    @State private var month = 0
     @State private var confirm = false
     @State private var sizes = [Int64](repeating:0,count:4)
     @State private var clearing = false
@@ -90,6 +91,12 @@ struct OfflinePage:View {
                     Text("全部年份").tag(0)
                     Text("最新一期").tag(-1)
                     ForEach(Array((2019...max(2019,Calendar.current.component(.year,from:Date()))).reversed()),id:\.self) { Text(String($0)).tag($0) }
+                }
+                if source == Publication.studytimes.id && year > 0 {
+                    Picker("月份",selection:$month) {
+                        Text("全年").tag(0)
+                        ForEach(1...12,id:\.self) { Text("\($0) 月").tag($0) }
+                    }
                 }
                 if job.running {
                     ProgressView(value:Double(job.completed),total:Double(max(1,job.total)))
@@ -124,9 +131,10 @@ struct OfflinePage:View {
         .confirmationDialog("下载所选范围内的正文？全部年份可能占用较多流量和存储空间。",isPresented:$confirm,titleVisibility:.visible) {
             Button("开始下载") {
                 let chosen = Publication.allCases.filter { enabled(sources,$0) && (source.isEmpty || $0.id == source) }
-                job.begin(store,sources:chosen,year:year > 0 ? year:nil,latest:year == -1)
+                job.begin(store,sources:chosen,year:year > 0 ? year:nil,latest:year == -1,month:source == Publication.studytimes.id && year > 0 ? month:0)
             }
         }
+        .sensoryFeedback(.success,trigger:job.running) { was,isRunning in was && !isRunning && job.status.hasPrefix("已完成") && job.completed > 0 }
         .task(id:"\(job.running)-\(store.downloads.count)") {
             guard !job.running else { return }
             if let values = try? await ReadingCache.shared.storage(clear:false) { sizes = values }
