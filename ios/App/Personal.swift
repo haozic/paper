@@ -196,7 +196,7 @@ struct OpenEntry: View {
                 Reader(issue: book.issue, edition: book.edition, articles: book.edition.readable, index: i,
                        initialMark: mark, query: query)
             } else if failed || book != nil {
-                Retry(message: "暂时无法打开原文") { retry += 1 }
+                Retry(message: "暂时无法打开原文") { book = nil; retry += 1 }
             } else { ProgressView() }
         }
         .task(id: retry) {

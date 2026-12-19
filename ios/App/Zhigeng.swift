@@ -258,6 +258,7 @@ struct Catalog: View {
     @State private var issueFilter = 0
     var target:Entry? = nil
     @State private var immersive = false
+    @State private var compactEntry:Entry?
     @State private var detail:Entry?
     @State private var focus = UUID()
     @Environment(\.horizontalSizeClass) private var width
@@ -271,14 +272,15 @@ struct Catalog: View {
     var body: some View {
         GeometryReader { geo in
             let wide = width == .regular && geo.size.width >= 940
+            let destination = wide ? $detail : $compactEntry
             HStack(spacing:0) {
                 Group {
                     if let day = active {
                         if source == .studytimes {
-                            Newspaper(days:issues,day:day,version:revision,selected:$selected,detail:$detail,wide:wide,target:target)
+                            Newspaper(days:issues,day:day,version:revision,selected:$selected,detail:destination,wide:wide,target:target)
                                 .id(day.id+revision)
                         } else {
-                            MagazineList(issues:issues,selected:$selected,detail:$detail,wide:wide,focus:focus,search:search,target:target)
+                            MagazineList(issues:issues,selected:$selected,detail:destination,wide:wide,focus:focus,search:search,target:target)
                         }
                     } else if failed {
                         Retry(message:"暂时无法读取目录") { retry += 1 }
@@ -324,6 +326,9 @@ struct Catalog: View {
                     }
                 }
             } label: { Label("更多",systemImage:"ellipsis.circle") }
+        }
+        .navigationDestination(isPresented:Binding(get:{ compactEntry != nil },set:{ if !$0 { compactEntry = nil } })) {
+            if let compactEntry { OpenEntry(entry:compactEntry,mark:nil,query:"") }
         }
         .navigationDestination(isPresented:$searching) {
             FindPage(source:source,year:yearFilter,number:issueFilter)

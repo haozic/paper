@@ -24,6 +24,7 @@ struct MagazineList:View {
     @State private var reading = false
     @State private var readingIssue:Issue?
     @State private var annual:Int?
+    @State private var confirmYear:Int?
     @State private var seek:String?
     @State private var menuIssue:Issue?
     @State private var pendingJump:Task<Void,Never>?
@@ -73,6 +74,10 @@ struct MagazineList:View {
             .onChange(of:issues.first?.id) { _,_ in restore(proxy) }
             .sensoryFeedback(.selection,trigger:opened)
             .onDisappear { pendingJump?.cancel(); indexTimer?.cancel(); indexVisible = false }
+        }
+        .confirmationDialog("将全年可读文章标为已读？",isPresented:Binding(get:{ confirmYear != nil },set:{ if !$0 { confirmYear = nil } }),titleVisibility:.visible,presenting:confirmYear) { year in
+            Button("标记 "+String(year)+" 年已读") { mark(issues.filter { $0.year == year }) }
+            Button("取消",role:.cancel) {}
         }
         .navigationDestination(isPresented:$reading) {
             if let readingIssue { StartReading(issue:readingIssue) }
@@ -202,7 +207,7 @@ struct MagazineList:View {
             Button("搜索本年",systemImage:"magnifyingglass") { search(year,0) }
             Button("下载全年新增正文",systemImage:"arrow.down.circle") { job.begin(store,sources:[source],year:year) }
                 .disabled(job.running || list.allSatisfy { $0.included || $0.articles.allSatisfy { $0.h == .missing } })
-            Button("标记全年已读",systemImage:"checkmark.circle") { mark(list) }
+            Button("标记全年已读",systemImage:"checkmark.circle") { confirmYear = year }
         }
     }
     private func mark(_ list:[Issue]) {

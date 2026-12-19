@@ -39,7 +39,6 @@ struct StoryRow:View {
     var reference = false
     @EnvironmentObject private var store:Personal
     @EnvironmentObject private var player:Player
-    @State private var open = false
     @State private var feedback = false
     private var item:Article { entry.article }
     private var percent:Int { store.records.progress?[entry.id] ?? 0 }
@@ -81,7 +80,7 @@ struct StoryRow:View {
     }
     var body:some View {
         Button {
-            if wide { detail = entry } else { open = true }
+            detail = entry
         } label: {
             VStack(alignment:.leading,spacing:5) {
                 if let intro = item.intro,!intro.isEmpty { Text(intro).font(.subheadline).foregroundStyle(Color.detailText) }
@@ -96,7 +95,6 @@ struct StoryRow:View {
                 .frame(maxWidth:.infinity,minHeight:44,alignment:.leading).padding(.vertical,5).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(missing)
         .sensoryFeedback(.selection,trigger:feedback)
-        .background { NavigationLink(isActive:$open) { OpenEntry(entry:entry,mark:nil,query:"") } label:{ EmptyView() }.hidden() }
         .listRowBackground(wide && detail?.id == entry.id ? Color.selectionFill : Color(uiColor:.secondarySystemGroupedBackground))
         .swipeActions(edge:.trailing,allowsFullSwipe:false) {
             if !missing { saveButton.tint(Color.readerAccent); enqueueButton.tint(.indigo) }
