@@ -273,7 +273,7 @@ struct Reader: View {
         var target = store.records.positions[current.id] ?? -1
         if let note = initialMark, note.entry.id == current.id {
             target = parsed.indices.first(where: { i in
-                i == note.paragraph && parsed[i].text.replacingOccurrences(of:"**",with:"").contains(note.quote)
+                i == note.paragraph && parsed[i].visibleRange(note,in:parsed[i].text.replacingOccurrences(of:"**",with:"")) != nil
             }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
         } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.replacingOccurrences(of:"**",with:"").localizedStandardContains(query) }) { target = hit }
         if follow && listening && query.isEmpty && initialMark == nil { target = voice.paragraph }

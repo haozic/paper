@@ -58,17 +58,6 @@ struct NoteEditor: View {
     private func clearDraft() { if store.draft?.id == mark.id { store.draft = nil } }
 }
 
-extension Paragraph {
-    func visibleRange(_ mark:Mark,in plain:String) -> NSRange? {
-        guard prefixLength > 0 else { return mark.range(in:plain) }
-        let start = max(0,mark.offset-prefixLength)
-        let quote = (mark.quote as NSString).substring(from:min(mark.quote.utf16.count,max(0,prefixLength-mark.offset)))
-        let range = NSRange(location:start,length:quote.utf16.count)
-        guard !quote.isEmpty,NSMaxRange(range) <= plain.utf16.count,(plain as NSString).substring(with:range) == quote else { return nil }
-        return range
-    }
-}
-
 private func typeset(_ plain:String, block:Paragraph, face:String, size:CGFloat, spacing:CGFloat, indent:Bool,
                      justified:Bool, tracking:Int, medium:Bool, red:Bool, paper:Int) -> NSMutableAttributedString {
     let style = NSMutableParagraphStyle()

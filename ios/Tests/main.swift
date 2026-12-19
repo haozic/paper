@@ -138,6 +138,11 @@ precondition(layout[4].prefixLength == 3 && layout[4].text == "小标题" && lay
 precondition(layout[5].strongRanges == [NSRange(location:2,length:2)] && layout[5].indents)
 precondition(!layout[6].heading && layout[6].strongRanges.count == 2)
 precondition(layout[7].alignment == .left && layout[8].image != nil && layout[9].caption && layout[9].centered)
+let annotated = Paragraph.parse("## 读📖笔记",article:item.article)[0]
+let oldMark = Mark(entry:item,paragraph:0,offset:6,quote:"笔记")
+let wholeMark = Mark(entry:item,paragraph:0,offset:0,quote:"## 读📖笔记")
+precondition(annotated.visibleRange(oldMark,in:annotated.text) == NSRange(location:3,length:2))
+precondition(annotated.visibleRange(wholeMark,in:annotated.text) == NSRange(location:0,length:5))
 let suite = "ZhigengTest-" + UUID().uuidString
 let isolated = UserDefaults(suiteName:suite)!
 isolated.set(150.5,forKey:"listen.2026-12-01")
