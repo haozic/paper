@@ -41,6 +41,7 @@ struct Reader: View {
     @ScaledMetric(relativeTo:.title2) private var titleSize:CGFloat = 25
     @State private var since: Date?
     @State private var tracking: Entry?
+    @State private var lastTouch = Date()
     @State private var match = 0
     @AppStorage("font") private var face = ""
     @AppStorage("size") private var size = 19.0
@@ -75,6 +76,7 @@ struct Reader: View {
                     return Records.percent(offset:Double(-frame.minY),height:Double(frame.height),viewport:Double(viewportHeight))
                 } action: { value in progress = value }
             }
+            .simultaneousGesture(DragGesture(minimumDistance:8).onChanged { _ in lastTouch = Date() })
             .coordinateSpace(name:"readerViewport")
             .onGeometryChange(for:CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             .scrollPosition(id:$position,anchor:.top)
@@ -170,6 +172,7 @@ struct Reader: View {
                     }
                     Spacer()
                     if !matches.isEmpty {
+                        Button { match = (match + matches.count - 1) % matches.count; proxy.scrollTo(matches[match],anchor:.center) } label: { Image(systemName:"chevron.up") }.accessibilityLabel("上一处")
                         Button("下一处 \(match+1)/\(matches.count)") {
                             match = (match+1) % matches.count
                             proxy.scrollTo(matches[match],anchor:.center)
@@ -190,6 +193,7 @@ struct Reader: View {
         blocks = parsed
         tracking = current
         since = Date()
+        lastTouch = Date()
         store.change { $0.visit(current, at: Date()) }
         var target = store.records.positions[current.id] ?? -1
         if let note = initialMark, note.entry.id == current.id {
@@ -273,7 +277,7 @@ struct Reader: View {
     private func flush() {
         guard let tracking, let start = since else { return }
         let now = Date()
-        let seconds = Int(now.timeIntervalSince(start))
+        let seconds = listening && !voice.paused ? 0 : Int(min(now,lastTouch.addingTimeInterval(120)).timeIntervalSince(start))
         since = now
         let first = position ?? -1
         store.change { data in

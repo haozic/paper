@@ -10,7 +10,14 @@ struct FindPage: View {
     @State private var query = ""
     @AppStorage("sources") private var sources = allSources
     @State private var filter = ""
-    @State private var offline = false
+    @State private var scope = 0
+    @State private var year = 0
+    @State private var snippets:[String:String] = [:]
+    @State private var history:[String] = UserDefaults.standard.stringArray(forKey:"queries") ?? []
+    @State private var scanned = 0
+    private var term:String { query.trimmingCharacters(in:.whitespacesAndNewlines) }
+    private var eligible:[Issue] { store.downloads.filter { (year == 0 || year == $0.year) && (filter.isEmpty || filter == $0.source.id) } }
+    private var signature:String { [query,String(scope),String(year),filter,sources,token.uuidString,String(store.downloads.count)].joined(separator:"|") }
     @State private var hits: [Publication: [Entry]] = [:]
     @State private var failed = [String]()
     @State private var busy = false
@@ -18,28 +25,52 @@ struct FindPage: View {
     @State private var limits = [Publication: Int]()
     var body: some View {
         List {
-            Picker("范围", selection: $offline) {
-                Text("篇名 · 作者 · 栏目").tag(false)
-                Text("下载的正文").tag(true)
-            }.pickerStyle(.segmented)
-            Picker("阅读源",selection:$filter) {
-                Text("全部").tag("")
-                ForEach(Publication.allCases.filter { offline || enabled(sources,$0) }) { source in Text(source.name).tag(source.id) }
+            Menu {
+                Picker("范围",selection:$scope) {
+                    ForEach(Array(["篇名、作者及栏目","篇名","作者","栏目","离线全文","收藏文章","笔记"].enumerated()),id:\.offset) { i,title in Text(title).tag(i) }
+                }
+                Picker("阅读源",selection:$filter) {
+                    Text("全部").tag("")
+                    ForEach(Publication.allCases.filter { scope >= 4 || enabled(sources,$0) }) { source in Text(source.name).tag(source.id) }
+                }
+                Picker("年份",selection:$year) {
+                    Text("全部年份").tag(0)
+                    ForEach(Array((2019...max(2019,Calendar.current.component(.year,from:Date()))).reversed()),id:\.self) { Text(String($0)).tag($0) }
+                }
+            } label: {
+                Label([["篇名、作者及栏目","篇名","作者","栏目","离线全文","收藏文章","笔记"][scope],
+                       Publication(rawValue:filter)?.name ?? "全部刊物",year == 0 ? "" : String(year)].filter { !$0.isEmpty }.joined(separator:" · "),systemImage:"slider.horizontal.3")
             }
-            if busy { ProgressView("正在搜索") }
+            if scope == 4 { NavigationLink("管理全文下载 · 已选 \(eligible.count) 期") { OfflinePage() } }
+            if term.isEmpty && !history.isEmpty {
+                Section("最近搜索") {
+                    ForEach(history,id:\.self) { value in Button(value) { query = value } }
+                    Button("清除搜索记录") { history = []; UserDefaults.standard.removeObject(forKey:"queries") }
+                }
+            }
+            if busy { ProgressView(scope == 4 ? "已搜索 \(scanned) 期" : "正在搜索") }
             if !failed.isEmpty {
                 Button("重试 · " + failed.joined(separator: "、")) { token = UUID() }
             }
-            if !busy && hits.isEmpty {
-                Text(query.isEmpty ? (offline ? "搜索已下载期刊的全文" : "搜索篇名、栏目和作者") : "没有找到匹配文章")
+            if !busy && hits.isEmpty && scope != 6 {
+                Text(query.isEmpty ? (scope == 4 ? "搜索已下载期刊的全文" : "输入关键词") : "没有找到匹配文章")
                     .foregroundStyle(Color.detailText)
+            }
+            if scope == 6 && !term.isEmpty {
+                let notes = store.records.notes.filter { m in
+                    (filter.isEmpty || m.entry.source.id == filter) && (year == 0 || m.entry.article.y == year) &&
+                    (m.quote.localizedStandardContains(term) || m.note.localizedStandardContains(term) || m.entry.matches(term))
+                }
+                if notes.isEmpty { Text("没有匹配的笔记") }
+                ForEach(notes) { ArticleLink(entry:$0.entry,mark:$0) }
             }
             ForEach(Publication.allCases) { source in
                 if let rows = hits[source], !rows.isEmpty {
                     Section(source.name + " · \(rows.count) 篇") {
                         let limit = limits[source] ?? 15
                         ForEach(Array(rows.prefix(limit))) { row in
-                            ArticleLink(entry: row, query: offline ? query.trimmingCharacters(in:.whitespacesAndNewlines) : "")
+                            ArticleLink(entry:row,query:scope == 4 ? term : "",snippet:snippets[row.id] ?? "")
+                                .onAppear { if rows.count > limit && row.id == rows[limit-1].id { limits[source] = limit + 20 } }
                         }
                         if rows.count > limit {
                             Button("查看更多") { limits[source] = limit + 20 }
@@ -48,18 +79,38 @@ struct FindPage: View {
                 }
             }
         }.navigationTitle("搜索")
-        .onChange(of:offline) { _,_ in filter = initialSource?.id ?? "" }
         .onChange(of:sources) { _,_ in filter = "" }
-        .searchable(text: $query, prompt: offline ? "搜索正文" : "篇名、栏目或作者")
-        .task(id: "\(query)|\(offline)|\(token)|\(filter)|\(sources)") {
-            let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            hits = [:]; failed = []; limits = [:]; busy = !term.isEmpty
+        .searchable(text:$query,prompt:scope == 4 ? "搜索已下载的正文" : "输入关键词")
+        .onSubmit(of:.search) {
             guard !term.isEmpty else { return }
-            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
-            if offline {
-                let local = await Library.localSearch(store.downloads.filter { filter.isEmpty || $0.source.id == filter }, query: term)
-                guard !Task.isCancelled else { return }
-                hits = Dictionary(grouping: local, by: \.source)
+            history = Array(([term]+history.filter { $0 != term }).prefix(10))
+            UserDefaults.standard.set(history,forKey:"queries")
+        }
+        .task(id:signature) { await run() }
+    }
+    private func run() async {
+            let term = self.term
+            hits = [:]; failed = []; limits = [:]; snippets = [:]; scanned = 0
+            busy = !term.isEmpty && scope != 6
+            guard busy else { return }
+            do { try await Task.sleep(for:.milliseconds(350)) } catch { return }
+            if scope == 4 {
+                let issues = eligible
+                for (i,issue) in issues.enumerated() {
+                    if Task.isCancelled { return }
+                    do {
+                        let rows = try await Task.detached(priority:.utility) { try SearchIndex.search(issue,term) }.value
+                        if Task.isCancelled { return }
+                        for row in rows {
+                            snippets[row.entry.id] = row.snippet
+                            hits[issue.source,default:[]].append(row.entry)
+                        }
+                    } catch { if !Task.isCancelled && !failed.contains(issue.source.name) { failed.append(issue.source.name) } }
+                    if i%10 == 0 { scanned = i+1 }
+                }
+            } else if scope == 5 {
+                let favorites = store.records.favorites.filter { (filter.isEmpty || filter == $0.source.id) && (year == 0 || $0.article.y == year) && $0.matches(term) }
+                hits = Dictionary(grouping:favorites,by:\.source)
             } else {
                 await withTaskGroup(of: (Publication, [Entry]?).self) { group in
                     for source in Publication.allCases where enabled(sources,source) && (filter.isEmpty || source.id == filter) {
@@ -68,13 +119,16 @@ struct FindPage: View {
                     for await (source, rows) in group {
                         if Task.isCancelled { return }
                         if let rows {
-                            if !rows.isEmpty { hits[source] = rows }
+                            let matches = rows.filter { row in
+                                let fields = ["",row.article.t,row.article.author,row.article.section]
+                                return (year == 0 || row.article.y == year) && (scope == 0 || (scope < 4 && fields[scope].localizedStandardContains(term)))
+                            }
+                            if !matches.isEmpty { hits[source] = matches }
                         } else { failed.append(source.name) }
                     }
                 }
             }
             if !Task.isCancelled { busy = false }
-        }
     }
 }
 
@@ -136,6 +190,13 @@ struct HistoryPage: View {
                     Text(selected + " · " + time(days[selected]?.values.reduce(0) { $0+$1.seconds } ?? 0))
                 }
             }
+            Section("阅读概览") {
+                let stats = ReadingStats(days:days,dates:all)
+                LabeledContent("最常阅读",value:stats.favorite)
+                LabeledContent("连续阅读最长",value:"\(stats.streak) 天")
+                LabeledContent("单日最长",value:time(stats.longest))
+                LabeledContent("朗读时长",value:time(stats.listened))
+            }
             Section(selected == nil ? "最近阅读" : "当天阅读") {
                 ForEach(rows(days)) { visit in
                     ArticleLink(entry: visit.entry, extra: time(visit.seconds) + " · \(visit.count) 次")
@@ -149,6 +210,8 @@ struct HistoryPage: View {
 }
 
 struct SettingsPage: View {
+    @AppStorage("collapseIssues") private var continuous = false
+    @AppStorage("newBadges") private var badges = true
     @AppStorage("appearance") private var appearance = 0
     @AppStorage("font") private var font = ""
     @AppStorage("size") private var size = 19.0
@@ -160,6 +223,8 @@ struct SettingsPage: View {
     var body: some View {
         Form {
             Section("书架与阅读") {
+                Toggle("目录滑动时自动展开",isOn:$continuous)
+                Toggle("书架新刊标记",isOn:$badges)
                 NavigationLink { SourcesPage() } label: { Label("阅读源",systemImage:"books.vertical") }
                 NavigationLink {
                     List {
@@ -186,13 +251,25 @@ struct SettingsPage: View {
             }
             Section("本机数据") {
                 NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"calendar") }
-                NavigationLink { List { DownloadList(query:"") }.navigationTitle("离线阅读") } label: {
+                NavigationLink { OfflinePage() } label: {
                     Label("离线阅读",systemImage:"arrow.down.circle")
                         .badge(store.downloads.count)
                 }
                 NavigationLink { BackupPage() } label: { Label("备份与恢复",systemImage:"externaldrive") }
             }
             Section {
+                NavigationLink("关于知更助手") {
+                    List {
+                        Section("知更助手 · 2.3") { Text("个人阅读器，支持本机笔记、离线阅读与系统朗读。") }
+                        Section("内容来源") {
+                            Link("求是 · 求是网",destination:URL(string:"https://www.qstheory.cn/qs/mulu.htm")!)
+                            Link("红旗文稿 · 求是网",destination:URL(string:"https://www.qstheory.cn/hqwglist/mulu.htm")!)
+                            Link("党建研究 · 共产党员网",destination:URL(string:"https://djyj.12371.cn/01")!)
+                            Link("学习时报",destination:URL(string:"https://paper.studytimes.cn/")!)
+                        }
+                        Section("版权说明") { Text("文章与图片版权归原作者及出版机构所有。") }
+                    }.navigationTitle("关于")
+                }
                 NavigationLink("字体许可") { List(ReaderFont.all,id:\.name) { face in
                     NavigationLink(face.name) {
                         ScrollView { Text(face.license).font(.footnote).textSelection(.enabled).padding() }
@@ -217,4 +294,25 @@ struct ReaderFont {
         ReaderFont(name:"思源宋体",id:"ZhigengSerif-Regular",file:"serif-OFL"),
         ReaderFont(name:"霞鹜文楷",id:"ZhigengKai-Regular",file:"kai-OFL")
     ]
+}
+
+struct ReadingStats {
+    var favorite = "暂无"
+    var streak = 0
+    var longest = 0
+    var listened = 0
+    init(days:[String:[String:Visit]],dates:[Date]) {
+        var counts = [String:Int]()
+        var current = 0
+        for date in dates {
+            let key = Records.key(date)
+            listened += Int(UserDefaults.standard.double(forKey:"listen."+key))
+            guard let day = days[key] else { current = 0; continue }
+            current += 1
+            streak = max(current,streak)
+            longest = max(longest,day.values.reduce(0) { $0+$1.seconds })
+            for visit in day.values { counts[visit.entry.source.name,default:0] += visit.count }
+        }
+        favorite = counts.max { $0.value < $1.value }?.key ?? "暂无"
+    }
 }

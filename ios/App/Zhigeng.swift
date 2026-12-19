@@ -50,6 +50,20 @@ struct Shelf: View {
         store.records.days.values.flatMap { $0.values }.filter { enabled(sources,$0.entry.source) }.max { $0.last < $1.last }?.entry
     }
     @Environment(\.scenePhase) private var phase
+    @EnvironmentObject private var job:Downloads
+    @AppStorage("shelfOrder") private var order = allSources
+    @State private var searchSource:Publication?
+    @State private var resumeEntry:Entry?
+    @State private var seen = UserDefaults.standard.dictionary(forKey:"seenIssues") as? [String:String] ?? [:]
+    @AppStorage("newBadges") private var badges = true
+    private var books:[Publication] {
+        let ids = order.split(separator:",").map(String.init)
+        return Publication.allCases.filter { enabled(sources,$0) }.sorted { (ids.firstIndex(of:$0.id) ?? 10) < (ids.firstIndex(of:$1.id) ?? 10) }
+    }
+    private func latest(_ source:Publication) -> String {
+        if source == .studytimes { return latestPaper }
+        return versions[source.id]?.latest.map(String.init).joined(separator:"-") ?? ""
+    }
     @State private var versions: [String: Revision] = [:]
     @State private var latestPaper = ""
     @State private var stamp = ""
@@ -80,12 +94,34 @@ struct Shelf: View {
                 }.buttonStyle(.plain).padding(.horizontal,24).frame(maxWidth:850)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 205), spacing: 32)], spacing: 24) {
-                ForEach(Publication.allCases.filter { enabled(sources,$0) }) { source in
+                ForEach(books) { source in
                     NavigationLink {
-                        Catalog(source: source, version: versions[source.id]?.version ?? stamp)
+                        Catalog(source:source,version:versions[source.id]?.version ?? stamp)
+                            .onAppear {
+                                let id = latest(source)
+                                if !id.isEmpty { seen[source.id] = id; UserDefaults.standard.set(seen,forKey:"seenIssues") }
+                            }
                     } label: {
                         Book(source: source, revision: versions[source.id], paperDate: latestPaper, stamp: stamp)
                     }.buttonStyle(.plain)
+                    .overlay(alignment:.topTrailing) {
+                        if badges && !latest(source).isEmpty && seen[source.id] != nil && seen[source.id] != latest(source) {
+                            Text("新一期").font(.caption.bold()).padding(6).background(Color.selectionFill,in:Capsule()).foregroundStyle(Color.selectedInk).allowsHitTesting(false)
+                        }
+                    }
+                    .contextMenu {
+                        if let last = store.records.days.values.flatMap({ $0.values }).filter({ $0.entry.source == source }).max(by:{ $0.last < $1.last }) {
+                            Button("继续阅读",systemImage:"book") { resumeEntry = last.entry }
+                        }
+                        Button("搜索本刊",systemImage:"magnifyingglass") { searchSource = source }
+                        Button("下载最新一期",systemImage:"arrow.down.circle") { job.begin(store,sources:[source],latest:true) }.disabled(job.running)
+                        Button("置于首位",systemImage:"arrow.up.to.line") {
+                            order = ([source.id] + order.split(separator:",").map(String.init).filter { $0 != source.id }).joined(separator:",")
+                        }
+                        Button("移出书架",systemImage:"minus.circle",role:.destructive) {
+                            sources = books.filter { $0 != source }.map(\.id).joined(separator:",")
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 24).padding(.vertical, 22)
@@ -93,6 +129,10 @@ struct Shelf: View {
         }
         .background(Color.pageBase)
         .navigationTitle("书架")
+        .navigationDestination(item:$searchSource) { FindPage(source:$0) }
+        .navigationDestination(isPresented:Binding(get:{resumeEntry != nil},set:{if !$0 {resumeEntry = nil}})) {
+            if let resumeEntry { OpenEntry(entry:resumeEntry,mark:nil,query:"") }
+        }
         .toolbar {
             NavigationLink { SourcesPage() } label: { Label("管理阅读源",systemImage:"plus") }
             NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"clock") } }
@@ -109,6 +149,8 @@ struct Shelf: View {
         async let paper: [Issue] = Library.issues(.studytimes, version: key)
         versions = (try? await info) ?? [:]
         latestPaper = (try? await paper)?.first?.date ?? ""
+        for source in books where seen[source.id] == nil && !latest(source).isEmpty { seen[source.id] = latest(source) }
+        UserDefaults.standard.set(seen,forKey:"seenIssues")
     }
 }
 
@@ -157,20 +199,44 @@ struct Catalog: View {
     @State private var revision = ""
     @State private var retry = 0
     private var years: [Int] { Array(Set(issues.map(\.year))).sorted(by: >) }
+    @AppStorage("collapseIssues") private var continuous = false
+    @EnvironmentObject private var store:Personal
+    @Environment(\.horizontalSizeClass) private var width
     @State private var choosing = false
     @State private var searching = false
 
     var body: some View {
-        Group {
+        HStack(spacing:0) {
+            if width == .regular && !issues.isEmpty {
+                VStack(spacing:18) {
+                    AsyncImage(url:Library.url(source.cover,version:revision)) { image in
+                        image.resizable().scaledToFit().shadow(radius:5,y:4)
+                    } placeholder: { ProgressView() }.frame(maxHeight:250)
+                    Text(source.name).font(.title2.bold())
+                    Text("最新一期 · \(issues.first?.label ?? "")").font(.footnote).foregroundStyle(Color.detailText)
+                    Text("共 \(issues.count) 期 · \(issues.reduce(0) { $0+$1.count }) 篇").font(.caption)
+                }.frame(width:194).padding(24)
+                Divider()
+            }
             if let day = issues.first(where:{ $0.id == selected }) {
                 if source == .studytimes {
                     PaperPage(days:issues,day:day,version:revision,selected:$selected).id(day.id + revision)
+                } else if continuous {
+                    ScrollViewReader { proxy in
+                        List {
+                            ForEach(issues) { issue in
+                                Section(issue.label) { Contents(issue:issue,version:revision) }.id(issue.id)
+                            }
+                        }.task { await Task.yield(); proxy.scrollTo(selected,anchor:.top) }
+                          .onChange(of:selected) { _,id in proxy.scrollTo(id,anchor:.top) }
+                    }
                 } else {
                     List {
                         HStack {
                             VStack(alignment:.leading,spacing:6) {
                                 Text(day.label).font(.title3.bold())
-                                Text("\(day.count) 篇 · 本期目录").font(.subheadline).foregroundStyle(Color.detailText)
+                                let done = day.articles.filter { store.records.progress?[Entry(source:source,article:$0).id] == 100 }.count
+                                Text("\(day.count) 篇 · 已读 \(done) 篇").font(.subheadline).foregroundStyle(Color.detailText)
                             }
                             Spacer()
                             Button { choosing = true } label: {
@@ -184,6 +250,13 @@ struct Catalog: View {
                         }.listRowSeparator(.hidden)
                         Contents(issue:day,version:revision).id(day.id + revision)
                     }.listStyle(.plain).id(day.id)
+                        .simultaneousGesture(DragGesture(minimumDistance:45).onEnded { drag in
+                            let x = drag.translation.width
+                            guard abs(x) > abs(drag.translation.height)*2, drag.startLocation.x > 35,
+                                  let idx = issues.firstIndex(where:{ $0.id == selected }) else { return }
+                            let target = idx + (x < 0 ? -1:1)
+                            if issues.indices.contains(target) { selected = issues[target].id }
+                        })
                 }
             } else { Color.clear }
         }
@@ -195,6 +268,7 @@ struct Catalog: View {
         .navigationTitle(source.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if continuous && source != .studytimes { Button("往期") { choosing = true } }
             Button { searching = true } label: { Label("搜索本刊",systemImage:"magnifyingglass") }
         }
         .navigationDestination(isPresented:$searching) { FindPage(source:source) }
@@ -233,7 +307,14 @@ struct Catalog: View {
             issues = list
             if !list.contains(where:{ $0.id == selected }) { selected = newest.id }
         } catch {
-            if !Task.isCancelled { failed = true }
+            if !Task.isCancelled {
+                if issues.isEmpty {
+                    issues = store.downloads.filter { $0.source == source }.sorted { ($0.year,$0.number) > ($1.year,$1.number) }
+                    selected = issues.first?.id ?? ""
+                    revision = "offline"
+                    failed = issues.isEmpty
+                }
+            }
         }
     }
 }
@@ -304,7 +385,9 @@ struct Contents: View {
             failed = false
             do {
                 if version == "offline" {
-                    edition = try LocalFiles.read(issue).edition
+                    let local = try LocalFiles.read(issue).edition
+                    edition = local
+                    loaded?(local)
                     return
                 }
                 let result = try await Library.edition(issue, version: version)
@@ -312,7 +395,12 @@ struct Contents: View {
                 try Task.checkCancellation()
                 edition = result
                 loaded?(result)
-            } catch { if !Task.isCancelled { failed = true } }
+            } catch {
+                if !Task.isCancelled {
+                    if let local = try? LocalFiles.read(issue).edition { edition = local; loaded?(local) }
+                    else { failed = true }
+                }
+            }
         }
     }
 }

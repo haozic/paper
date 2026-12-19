@@ -74,4 +74,8 @@ precondition(merged.notes.count == 1 && merged.favorites.count == 1 && merged.ta
 var corrupt = merged
 corrupt.notes[0].color = 42
 precondition((try? Archive(corrupt).validated()) == nil)
-print("Archive, records and offline tests passed")
+var searchIndex = SearchIndex(modified:now)
+searchIndex.insert("现代化产业体系 ABC 📖学习")
+precondition(searchIndex.possible("产业体系") && searchIndex.possible("abc") && searchIndex.possible("📖学习"))
+precondition(!searchIndex.possible("数据库检索"))
+print("Archive, text index, records and offline tests passed")

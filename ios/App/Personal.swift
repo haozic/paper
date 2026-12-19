@@ -59,19 +59,24 @@ final class Personal: ObservableObject {
     func save(_ book: Download) {
         do {
             try LocalFiles.write(book, to: LocalFiles.path(book.issue))
-            downloads.removeAll { $0.id == book.id }
-            downloads.insert(book.issue, at: 0)
+            register(book.issue)
         } catch { problem = "下载保存失败，请检查剩余空间" }
+    }
+    func register(_ issue:Issue) {
+        downloads.removeAll { $0.id == issue.id }
+        downloads.insert(issue,at:0)
     }
     func remove(_ issue: Issue) {
         do {
             try FileManager.default.removeItem(at: LocalFiles.path(issue))
+            try? FileManager.default.removeItem(at:SearchIndex.path(issue))
             downloads.removeAll { $0.id == issue.id }
         } catch { problem = "移除下载失败" }
     }
 }
 
 struct Home: View {
+    @StateObject private var job = Downloads()
     @StateObject private var player = Player()
     @StateObject private var personal = Personal()
     @AppStorage("appearance") private var appearance = 0
@@ -107,15 +112,31 @@ struct Home: View {
             if player.playing && !player.readerVisible { MiniPlayer().padding(.bottom,58) }
         }
         .sheet(isPresented:$player.presented) { PlayerPage() }
+        .environmentObject(job)
         .environmentObject(player)
         .environmentObject(personal)
         .onChange(of:player.error) { _,error in if let error { personal.problem = error; player.error = nil } }
         .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
-        .task { await personal.reload() }
+        .task {
+            await personal.reload()
+            if UserDefaults.standard.bool(forKey:"autoOffline") {
+                let ids = UserDefaults.standard.string(forKey:"sources") ?? allSources
+                job.begin(personal,sources:Publication.allCases.filter { enabled(ids,$0) },latest:true)
+            }
+        }
         .alert("知更助手", isPresented: Binding(get: { personal.problem != nil }, set: { if !$0 { personal.problem = nil } })) {
             Button("知道了") { personal.problem = nil }
         } message: { Text(personal.problem ?? "") }
     }
+}
+
+func highlighted(_ line:String,_ query:String) -> AttributedString {
+    var value = AttributedString(line)
+    if !query.isEmpty,let range = value.range(of:query,options:.caseInsensitive) {
+        value[range].backgroundColor = Color.selectionFill
+        value[range].foregroundColor = Color.selectedInk
+    }
+    return value
 }
 
 struct ArticleLink: View {
@@ -123,6 +144,7 @@ struct ArticleLink: View {
     var mark: Mark? = nil
     var query = ""
     var extra = ""
+    var snippet = ""
     var body: some View {
         NavigationLink {
             OpenEntry(entry: entry, mark: mark, query: query)
@@ -132,6 +154,10 @@ struct ArticleLink: View {
                     NotePreview(mark:mark)
                 }
                 Text(entry.article.t).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true)
+                if !snippet.isEmpty {
+                    let value = highlighted(snippet,query)
+                    Text(value).font(.subheadline).lineLimit(3).foregroundStyle(Color.detailText)
+                }
                 Text([entry.subtitle, extra].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(Color.detailText)
             }.padding(.vertical, 5)

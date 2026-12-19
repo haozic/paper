@@ -5,7 +5,7 @@ struct Archive: Codable {
     let created: Date
     let records: Records
     let preferences: Data
-    static let keys = ["font","size","spacing","margin","indent","paper","appearance","sources","speed","voiceID","autoplay","followVoice","collapseIssues","newBadges"]
+    static let keys = ["font","size","spacing","margin","indent","paper","appearance","sources","speed","voiceID","autoplay","followVoice","collapseIssues","newBadges","shelfOrder"]
     static let rollback = LocalFiles.root.appending(path:"before-restore.json")
 
     init(_ data: Records, defaults: UserDefaults = .standard) throws {
@@ -28,7 +28,7 @@ struct Archive: Codable {
         for (key,value) in prefs {
             if let range = ranges[key] {
                 guard let number = value as? NSNumber, range.contains(number.doubleValue) else { throw LibraryError.unavailable }
-            } else if ["font","sources","voiceID"].contains(key) {
+            } else if ["font","sources","voiceID","shelfOrder"].contains(key) {
                 guard value is String else { throw LibraryError.unavailable }
             } else if !(value is Bool) { throw LibraryError.unavailable }
         }
