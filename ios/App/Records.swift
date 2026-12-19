@@ -46,11 +46,17 @@ struct Records: Codable {
     var positions: [String: Int] = [:]
 
     var progress: [String:Int]? = nil
-    mutating func remember(_ id:String, position:Int, total:Int, finished:Bool = false) {
+    static func percent(offset:Double, height:Double, viewport:Double) -> Int {
+        let distance = height - viewport
+        guard distance > 1 else { return 100 }
+        if offset >= distance - 1 { return 100 }
+        return Int(max(0,min(99,100 * offset / distance)))
+    }
+    mutating func remember(_ id:String, position:Int, total:Int, percent:Int) {
         guard total > 0 else { return }
         positions[id] = min(position,total-1)
         if progress == nil { progress = [:] }
-        progress?[id] = finished ? 100 : max(0,min(99,Int(Double(position + 1) * 100 / Double(total))))
+        progress?[id] = percent
     }
     static func key(_ date: Date) -> String {
         let p = Calendar.current.dateComponents([.year,.month,.day], from: date)

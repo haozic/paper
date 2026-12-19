@@ -37,7 +37,9 @@ struct Reader: View {
     @State private var tagging = false
     @State private var pendingPlay = false
     @State private var position: Int?
-    @State private var atEnd = false
+    @State private var progress = 0
+    @State private var viewportHeight: CGFloat = 0
+    @ScaledMetric(relativeTo:.title2) private var titleSize:CGFloat = 25
     @State private var since: Date?
     @State private var tracking: Entry?
     @State private var match = 0
@@ -57,7 +59,7 @@ struct Reader: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:15) {
-                    Text(article.t).font(.system(size:25,weight:.bold)).foregroundStyle(Color.pageText).lineSpacing(6).multilineTextAlignment(.center)
+                    Text(article.t).font(.system(size:titleSize,weight:.bold)).foregroundStyle(Color.pageText).lineSpacing(6).multilineTextAlignment(.center)
                         .frame(maxWidth:.infinity).padding(.top,18).id(-1)
                     Text([article.author,issue.source.name,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
                         .font(.subheadline).foregroundStyle(Color.detailText)
@@ -66,24 +68,31 @@ struct Reader: View {
                         paragraph(i, block).id(i)
 
                     }
-                    Color.clear.frame(height:1).id(blocks.count)
-                        .onAppear { atEnd = true }
-                        .onDisappear { atEnd = false }
-                }.contentShape(Rectangle()).onTapGesture { toggleChrome() }.scrollTargetLayout().frame(maxWidth:680).padding(.horizontal,CGFloat(margin)).padding(.bottom,35).frame(maxWidth:.infinity)
+                }
+                .scrollTargetLayout()
+                .frame(maxWidth:680).padding(.horizontal,CGFloat(margin)).padding(.bottom,120).frame(maxWidth:.infinity)
+                .background { Color.clear.contentShape(Rectangle()).onTapGesture { toggleChrome() } }
+                .onGeometryChange(for:Int.self) { geometry in
+                    let frame = geometry.frame(in:.named("readerViewport"))
+                    guard viewportHeight > 0 else { return 0 }
+                    return Records.percent(offset:Double(-frame.minY),height:Double(frame.height),viewport:Double(viewportHeight))
+                } action: { value in progress = value }
             }
+            .coordinateSpace(name:"readerViewport")
+            .onGeometryChange(for:CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             .scrollPosition(id:$position,anchor:.top)
             .id(article.u)
             .background(sheetColor.ignoresSafeArea())
             .overlay(alignment:.bottomTrailing) {
-                if !hidden && (position ?? 0) > 3 {
+                if !hidden && progress > 4 && (position ?? -1) >= 0 {
                     Button { withAnimation { proxy.scrollTo(-1,anchor:.top) } } label: {
                         Image(systemName:"arrow.up").font(.body.bold()).frame(width:44,height:44)
                             .foregroundStyle(Color.pageText).floatingSurface(Circle())
-                            .overlay { Circle().trim(from:0,to:min(1,CGFloat((position ?? 0)+1)/CGFloat(max(1,blocks.count)))).stroke(Color.readerAccent,lineWidth:2).rotationEffect(.degrees(-90)) }
-                    }.accessibilityLabel("返回顶部").padding()
+                            .overlay { Circle().trim(from:0,to:CGFloat(progress)/100).stroke(Color.readerAccent,lineWidth:2).rotationEffect(.degrees(-90)) }
+                    }.accessibilityLabel("返回顶部").padding().padding(.bottom,voice.playing || !matches.isEmpty ? 110 : 64)
                 }
             }
-            .safeAreaInset(edge:.bottom,spacing:0) {
+            .overlay(alignment:.bottom) {
                 if !hidden { bottomBar(proxy) }
             }
             .sheet(isPresented:$contents) {
@@ -212,7 +221,7 @@ struct Reader: View {
             }.frame(maxWidth:.infinity)
         } else {
             let notes = store.records.notes.filter { $0.entry.id == entry.id && $0.paragraph == i }
-            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,indent:indent,
+            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,indent:indent,tap:toggleChrome,
                        edit:{ editing = $0 }, save:{ mark in store.change { $0.update(mark) } })
         }
     }
@@ -264,6 +273,7 @@ struct Reader: View {
         tracking = nil
         voice.stop()
         position = nil
+        progress = 0
         match = 0
         blocks = []
         pendingPlay = continuing
@@ -275,10 +285,10 @@ struct Reader: View {
         let now = Date()
         let seconds = Int(now.timeIntervalSince(start))
         since = now
-        let first = position
+        let first = position ?? -1
         store.change { data in
             if seconds > 0 { data.visit(tracking,at:now,seconds:seconds) }
-            if let first { data.remember(tracking.id,position:first,total:blocks.count,finished:atEnd) }
+            data.remember(tracking.id,position:first,total:blocks.count,percent:progress)
         }
     }
 }

@@ -54,9 +54,11 @@ precondition(copy.edition.readable.first?.id == item.article.u)
 // A 1.x backup has positions but no progress key.
 var upgraded = restored
 precondition(upgraded.progress == nil)
-upgraded.remember(item.id,position:8,total:25)
+precondition(Records.percent(offset:-20,height:2000,viewport:600) == 0)
+precondition(Records.percent(offset:0,height:300,viewport:600) == 100)
+upgraded.remember(item.id,position:8,total:25,percent:Records.percent(offset:360,height:1800,viewport:800))
 precondition(upgraded.progress?[item.id] == 36)
-upgraded.remember(item.id,position:21,total:25,finished:true)
+upgraded.remember(item.id,position:21,total:25,percent:Records.percent(offset:1000,height:1800,viewport:800))
 let reopened = try JSONDecoder().decode(Records.self,from:JSONEncoder().encode(upgraded))
 precondition(reopened.progress?[item.id] == 100 && reopened.positions[item.id] == 21)
 precondition(reopened.notes.first?.note == "重读")

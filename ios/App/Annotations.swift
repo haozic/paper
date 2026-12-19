@@ -63,6 +63,7 @@ struct Selectable: UIViewRepresentable {
     let spacing: CGFloat
     let hit: String
     let indent: Bool
+    let tap: () -> Void
     let edit: (Mark) -> Void
     let save: (Mark) -> Void
 
@@ -76,6 +77,10 @@ struct Selectable: UIViewRepresentable {
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
         view.delegate = context.coordinator
+        let tap = UITapGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.onTap))
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        view.addGestureRecognizer(tap)
         view.linkTextAttributes = [:]
         return view
     }
@@ -109,7 +114,16 @@ struct Selectable: UIViewRepresentable {
         }
         if !view.attributedText.isEqual(to:content) { view.attributedText = content }
     }
-    final class Coordinator: NSObject, UITextViewDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let view = gestureRecognizer.view as? UITextView, view.selectedRange.length == 0 else { return false }
+            guard let range = view.characterRange(at:touch.location(in:view)) else { return true }
+            let index = view.offset(from:view.beginningOfDocument,to:range.start)
+            guard index >= 0 && index < view.attributedText.length else { return true }
+            return view.attributedText.attribute(.link,at:index,effectiveRange:nil) == nil
+        }
+        @objc func onTap() { parent.tap() }
         var parent: Selectable
         init(_ parent: Selectable) { self.parent = parent }
         func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
