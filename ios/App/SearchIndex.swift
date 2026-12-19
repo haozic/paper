@@ -43,6 +43,11 @@ struct SearchIndex:Codable {
         let url = path(issue)
         var old = try? JSONDecoder().decode(Self.self,from:Data(contentsOf:url))
         if old?.origin != source.path { old = nil }
+        if source == seed,let filter = try? Data(contentsOf:ReadingCache.starter.appending(path:issue.id+".bits")) {
+            var ready = Self(modified:date)
+            ready.bits = filter
+            old = ready
+        }
         if let old,old.modified == date,!old.possible(term) { return [] }
         let book:Download
         if source == offline { book = try LocalFiles.read(issue) }

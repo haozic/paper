@@ -16,7 +16,10 @@ for source in Publication.allCases {
     precondition(!issues.isEmpty)
     try LocalFiles.write(issues,to:starter.appending(path:source.id+".json"))
     try Data(contentsOf:URL(fileURLWithPath:source.cover)).write(to:starter.appending(path:source.id+".jpg"))
-    for issue in [issues.first!, issues.last!] {
+    try Data("latest".utf8).write(to:starter.appending(path:issues[0].id+".latest"))
+    let selected = source == .studytimes ? [issues.first!,issues.last!] : issues
+    for issue in selected {
+        if source != .studytimes && issue.articles.allSatisfy({ $0.h == .missing }) { continue }
         let edition: Edition
         if source == .studytimes {
             let days: [String: Edition] = try json(issue.path)
@@ -24,12 +27,19 @@ for source in Publication.allCases {
         } else {
             edition = Edition(articles: issue.articles, bodies: try json(issue.path))
         }
-        if issue.id == issues.first?.id {
+        if source != .studytimes || issue.id == issues.first?.id {
+            var index = SearchIndex(modified:.distantPast)
+            let book = Download(issue:issue,edition:edition)
+            for article in edition.readable {
+                for line in SearchIndex.lines(article,book) { index.insert(line) }
+            }
+            try index.bits.write(to:starter.appending(path:issue.id+".bits"))
+            precondition(edition.articles.allSatisfy { $0.h == .missing || !(edition.bodies[$0.u] ?? "").isEmpty })
             try LocalFiles.write(edition,to:starter.appending(path:issue.id+".json"))
         }
         let articles = edition.readable
         precondition(!articles.isEmpty)
-        for article in articles {
+        for article in articles where issue.id == issues.first?.id || issue.id == issues.last?.id {
             let blocks = Paragraph.parse(edition.bodies[article.u]!, article: article)
             precondition(!blocks.isEmpty, article.t)
         }
@@ -40,6 +50,12 @@ for source in Publication.allCases {
 let coldCache = ReadingCache(root:starter.appending(path:"unused"),bundled:starter)
 for source in Publication.allCases {
     let list = await coldCache.catalog(source)
+    if source != .studytimes {
+        for issue in list where issue.articles.contains(where:{ $0.h != .missing }) {
+            let stored = await coldCache.local(issue)
+            precondition(stored?.readable.count == issue.articles.filter { $0.h != .missing }.count)
+        }
+    }
     let first = list.first!
     let local = await coldCache.local(first)
     precondition(local?.readable.isEmpty == false)
@@ -109,9 +125,13 @@ precondition(ranges.count == 3)
 precondition(ranges.map { (pieces as NSString).substring(with:$0) }.joined() == pieces)
 precondition(TextMap.hits("📖读书读书","读书").map(\.location) == [2,4])
 let bundledIssues = await coldCache.searchable([])
-precondition(bundledIssues.count == 4)
+let expected = try Publication.allCases.map { source -> Int in
+    let rows:[Issue] = try json(starter.appending(path:source.id+".json").path)
+    return source == .studytimes ? 1 : rows.filter { $0.articles.contains(where:{ $0.h != .missing }) }.count
+}.reduce(0,+)
+precondition(bundledIssues.count == expected)
 let unique = await coldCache.searchable(bundledIssues)
-precondition(unique.count == 4)
+precondition(unique.count == expected)
 var next = merged
 next.tags[item.id] = ["学习","工作"]
 next.renameTag("学习",to:"工作")

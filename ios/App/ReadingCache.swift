@@ -119,7 +119,7 @@ actor ReadingCache {
         for (index,folder) in folders.enumerated() {
             let files = (try? fm.contentsOfDirectory(at:folder,includingPropertiesForKeys:[.fileSizeKey])) ?? []
             var bytes:Int64 = 0
-            for file in files where file.pathExtension == "json" {
+            for file in files where file.pathExtension == "json" || (index == 2 && file.pathExtension == "bits") {
                 if clear && index < 2 { try fm.removeItem(at:file) }
                 else { bytes += Int64((try? file.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0) }
             }

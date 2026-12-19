@@ -31,7 +31,7 @@ final class Downloads:ObservableObject {
                         catch { if existing.isEmpty { throw error }; issues = existing; failures += 1 }
                     } else { issues = existing }
                     list += issues.prefix(latest ? 1 : issues.count).filter { issue in
-                        (year == nil || issue.year == year) && !saved.contains(issue.id)
+                        (year == nil || issue.year == year) && !saved.contains(issue.id) && !issue.included
                     }
                 } catch { failures += 1 }
             }
@@ -98,7 +98,7 @@ struct OfflinePage:View {
                     Button("批量下载正文",systemImage:"arrow.down.circle") { confirm = true }
                 }
                 if !job.status.isEmpty { Text(job.status).font(.caption).foregroundStyle(Color.detailText) }
-            } footer:{ Text("自动下载仅针对书架最新一期。下载可能使用移动数据，建议连接 Wi-Fi。已下载的期次可从书架直接打开，插图仍需联网。") }
+            } footer:{ Text("三刊已有历史正文随包保存，批量下载会跳过内置期次。下载可能使用移动数据，建议连接 Wi-Fi。已下载的期次可从书架直接打开，插图仍需联网。") }
             Section {
                 LabeledContent("随包目录和正文",value:bytes(2))
                 LabeledContent("主动下载",value:bytes(3))

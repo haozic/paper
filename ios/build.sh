@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p ios/build
-xcrun swiftc ios/App/Library.swift ios/App/ReadingCache.swift ios/App/Paragraph.swift ios/App/Records.swift ios/App/Archive.swift ios/App/SearchIndex.swift ios/Tests/main.swift -o ios/build/check
+xcrun swiftc -O ios/App/Library.swift ios/App/ReadingCache.swift ios/App/Paragraph.swift ios/App/Records.swift ios/App/Archive.swift ios/App/SearchIndex.swift ios/Tests/main.swift -o ios/build/check
 ios/build/check
 cd ios
 # The source has a baked-in white rounded frame. Present a full-bleed square to actool.

@@ -158,7 +158,7 @@ struct Reader: View {
                         if voice.playing { Button("播放器",systemImage:"waveform") { voice.presented = true } }
                         Button("朗读设置",systemImage:"waveform") { showVoice() }
                         if favorite { Button("编辑标签",systemImage:"tag") { tagging = true } }
-                        if !store.downloads.contains(where:{ $0.id == issue.id }) {
+                        if !issue.included && !store.downloads.contains(where:{ $0.id == issue.id }) {
                             Button("下载本期正文",systemImage:"arrow.down.circle") { store.save(Download(issue:issue,edition:edition)) }
                         }
                         if let link = URL(string:article.u) { ShareLink(item:link,subject:Text(article.t)) }

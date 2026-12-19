@@ -33,6 +33,9 @@ struct Article: Codable, Identifiable {
     let u: String
     let s: String?
     let a: String?
+    let intro:String?
+    let subtitle:String?
+    let also:[String]?
     let y: Int
     let i: Int
     var id: String { u }
@@ -51,6 +54,8 @@ struct Issue: Codable, Identifiable {
     var label: String {
         source == .studytimes ? "\(year)年\(number / 100)月\(number % 100)日" : "\(year)年第\(number)期"
     }
+    var included:Bool { Self.files.contains(id+".json") }
+    private static let files = Set((try? FileManager.default.contentsOfDirectory(atPath:ReadingCache.starter.path)) ?? [])
     var path: String {
         if source == .studytimes {
             let part = min(3, (number % 100 + 9) / 10)

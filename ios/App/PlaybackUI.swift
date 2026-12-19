@@ -4,7 +4,7 @@ struct IssueArt:View {
     let issue:Issue
     static func artwork(_ issue:Issue) -> UIImage? {
         let root = ReadingCache.starter
-        let url = root.appending(path:issue.id+".json")
+        let url = root.appending(path:issue.id+".latest")
         if FileManager.default.fileExists(atPath:url.path),
            let cover = UIImage(contentsOfFile:root.appending(path:issue.source.id+".jpg").path) { return cover }
         let size = CGSize(width:420,height:580)
