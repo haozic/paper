@@ -9,6 +9,7 @@ sips -z 1024 1024 Logo.png --out App/Assets.xcassets/AppIcon.appiconset/Icon.png
 xcodegen generate
 xcodebuild -project Zhigeng.xcodeproj -scheme Zhigeng -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData \
+  OTHER_SWIFT_FLAGS="-Xfrontend -warn-long-expression-type-checking=1000" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" build
 cd build
 mkdir -p Payload

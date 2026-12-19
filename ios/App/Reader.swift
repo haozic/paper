@@ -79,27 +79,7 @@ struct Reader: View {
                 }
             }
             .safeAreaInset(edge:.bottom,spacing:0) {
-                VStack(spacing:0) {
-                    if voice.playing || !matches.isEmpty {
-                        HStack {
-                            if voice.playing {
-                                Button { voice.toggle() } label: { Label(voice.paused ? "继续" : "暂停",systemImage:voice.paused ? "play.fill" : "pause.fill") }
-                                Button("停止") { voice.stop() }
-                                Button(String(format:"%g×",speed)) { showVoice() }
-                            }
-                            Spacer()
-                            if !matches.isEmpty {
-                                Button("下一处 \(match+1)/\(matches.count)") {
-                                    match = (match+1) % matches.count
-                                    proxy.scrollTo(matches[match],anchor:.center)
-                                }
-                            }
-                        }.font(.subheadline).padding(.horizontal).frame(minHeight:44)
-                    }
-                    controls
-                }.background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:30,style:.continuous))
-                    .overlay { RoundedRectangle(cornerRadius:30).stroke(.primary.opacity(0.07)) }
-                    .frame(maxWidth:560).padding(.horizontal,14).padding(.bottom,4)
+                bottomBar(proxy)
             }
             .sheet(isPresented:$contents) {
                 ArticlePanel(articles:articles,index:index,notes:notes,select:{ i in
@@ -110,29 +90,7 @@ struct Reader: View {
                     proxy.scrollTo(mark.paragraph,anchor:.center)
                 })
             }
-            .task(id:article.u) {
-                let current = entry
-                let raw = edition.bodies[current.article.u] ?? ""
-                let parsed = await Task.detached { Paragraph.parse(raw,article:current.article) }.value
-                guard !Task.isCancelled else { return }
-                blocks = parsed
-                tracking = current
-                since = Date()
-                store.change { $0.visit(current, at: Date()) }
-                var target = store.records.positions[current.id] ?? -1
-                if let note = initialMark, note.entry.id == current.id {
-                    target = parsed.indices.first(where: { i in
-                        i == note.paragraph && parsed[i].text.replacingOccurrences(of:"**",with:"").contains(note.quote)
-                    }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
-                } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.localizedStandardContains(query) }) { target = hit }
-                if pendingPlay { pendingPlay = false; play() }
-                await Task.yield()
-                if !Task.isCancelled { proxy.scrollTo(parsed.indices.contains(target) && target > 0 ? target : -1,anchor:.top) }
-                while !Task.isCancelled {
-                    do { try await Task.sleep(for:.seconds(30)) } catch { break }
-                    flush()
-                }
-            }
+            .task(id:article.u) { await openArticle(proxy) }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden,for:.tabBar)
@@ -182,6 +140,54 @@ struct Reader: View {
         .onDisappear { flush(); since = nil; voice.finished = nil; voice.stop() }
     }
 
+    private func bottomBar(_ proxy: ScrollViewProxy) -> some View {
+        VStack(spacing:0) {
+            if voice.playing || !matches.isEmpty {
+                HStack {
+                    if voice.playing {
+                        Button { voice.toggle() } label: { Label(voice.paused ? "继续" : "暂停",systemImage:voice.paused ? "play.fill" : "pause.fill") }
+                        Button("停止") { voice.stop() }
+                        Button(String(format:"%g×",speed)) { showVoice() }
+                    }
+                    Spacer()
+                    if !matches.isEmpty {
+                        Button("下一处 \(match+1)/\(matches.count)") {
+                            match = (match+1) % matches.count
+                            proxy.scrollTo(matches[match],anchor:.center)
+                        }
+                    }
+                }.font(.subheadline).padding(.horizontal).frame(minHeight:44)
+            }
+            controls
+        }.background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:30,style:.continuous))
+            .overlay { RoundedRectangle(cornerRadius:30).stroke(.primary.opacity(0.07)) }
+            .frame(maxWidth:560).padding(.horizontal,14).padding(.bottom,4)
+    }
+
+    private func openArticle(_ proxy: ScrollViewProxy) async {
+        let current = entry
+        let raw = edition.bodies[current.article.u] ?? ""
+        let parsed = await Task.detached { Paragraph.parse(raw,article:current.article) }.value
+        guard !Task.isCancelled else { return }
+        blocks = parsed
+        tracking = current
+        since = Date()
+        store.change { $0.visit(current, at: Date()) }
+        var target = store.records.positions[current.id] ?? -1
+        if let note = initialMark, note.entry.id == current.id {
+            target = parsed.indices.first(where: { i in
+                i == note.paragraph && parsed[i].text.replacingOccurrences(of:"**",with:"").contains(note.quote)
+            }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
+        } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.localizedStandardContains(query) }) { target = hit }
+        if pendingPlay { pendingPlay = false; play() }
+        await Task.yield()
+        if !Task.isCancelled { proxy.scrollTo(parsed.indices.contains(target) && target > 0 ? target : -1,anchor:.top) }
+        while !Task.isCancelled {
+            do { try await Task.sleep(for:.seconds(30)) } catch { break }
+            flush()
+        }
+    }
+
     @ViewBuilder private func paragraph(_ i: Int, _ block: Paragraph) -> some View {
         if let url = block.image {
             AsyncImage(url:url) { phase in
@@ -206,7 +212,7 @@ struct Reader: View {
     }
     private func showVoice() {
         resumeSpeech = voice.playing && !voice.paused
-        if resumeSpeech { voice.toggle() }
+        if resumeSpeech { voice.pauseForPreview() }
         speech = true
     }
     private var controls: some View {

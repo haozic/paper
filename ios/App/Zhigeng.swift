@@ -159,7 +159,7 @@ struct Catalog: View {
     var body: some View {
         Group {
             if source == .studytimes, let day = issues.first(where:{ $0.id == selected }) {
-                PaperPage(days:issues,day:day,version:revision,selected:$selected)
+                PaperPage(days:issues,day:day,version:revision,selected:$selected).id(day.id + revision)
             } else {
                 List {
                     ForEach(visible) { issue in
@@ -286,6 +286,7 @@ struct Contents: View {
                 }
                 let result = try await Library.edition(issue, version: version)
                 guard !result.articles.isEmpty else { throw LibraryError.unavailable }
+                try Task.checkCancellation()
                 edition = result
                 loaded?(result)
             } catch { if !Task.isCancelled { failed = true } }
@@ -300,20 +301,16 @@ struct PaperPage: View {
     @Binding var selected:String
     @State private var plates:[Int:String] = [:]
     @State private var current = ""
-    private var months:[String] { Set(days.map { String($0.date.prefix(7)) }).sorted(by:>) }
+    @State private var picking = false
     var body: some View {
         ScrollViewReader { proxy in
             VStack(spacing:0) {
                 HStack {
-                    Menu {
-                        ForEach(months,id:\.self) { month in
-                            Menu(month) {
-                                ForEach(days.filter { $0.date.hasPrefix(month) }) { issue in
-                                    Button(issue.label) { selected = issue.id }
-                                }
-                            }
-                        }
-                    } label: { Label(day.label,systemImage:"calendar") }
+                    Button { picking = true } label: {
+                        Label(day.label,systemImage:"calendar")
+                    }.sheet(isPresented:$picking) {
+                        PaperDates(days:days,selected:$selected,month:String(day.date.prefix(7)))
+                    }
                     Spacer()
                     Menu {
                         ForEach(plates.keys.sorted(),id:\.self) { i in
@@ -338,5 +335,48 @@ struct PaperPage: View {
                 }.id(day.id)
             }
         }
+    }
+}
+
+struct PaperDates: View {
+    let days:[Issue]
+    @Binding var selected:String
+    @State var month:String
+    @Environment(\.dismiss) private var dismiss
+    private var months:[String] { Set(days.map { String($0.date.prefix(7)) }).sorted(by:>) }
+    private var calendar:Calendar { Calendar(identifier:.gregorian) }
+    var body: some View {
+        let rows = days.filter { $0.date.hasPrefix(month) }
+        let first = calendar.date(from:DateComponents(year:Int(month.prefix(4)),month:Int(month.suffix(2)),day:1)) ?? Date()
+        let offset = (calendar.component(.weekday,from:first)+5)%7
+        let count = calendar.range(of:.day,in:.month,for:first)?.count ?? 31
+        let idx = months.firstIndex(of:month) ?? 0
+        VStack(spacing:10) {
+            HStack {
+                Button { month = months[idx+1] } label: { Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(idx+1 >= months.count)
+                Spacer()
+                Picker("月份",selection:$month) {
+                    ForEach(months,id:\.self) { Text($0).tag($0) }
+                }.pickerStyle(.menu)
+                Spacer()
+                Button { month = months[idx-1] } label: { Image(systemName:"chevron.right").frame(width:44,height:44) }.disabled(idx == 0)
+            }
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:0),count:7),spacing:3) {
+                ForEach(["一","二","三","四","五","六","日"],id:\.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                ForEach(0..<offset,id:\.self) { _ in Color.clear.frame(height:42) }
+                ForEach(1...count,id:\.self) { d in
+                    let issue = rows.first { $0.number % 100 == d }
+                    let active = issue?.id == selected
+                    Button {
+                        if let issue { selected = issue.id; dismiss() }
+                    } label: {
+                        Text(String(d)).font(.body.monospacedDigit()).frame(width:42,height:42)
+                            .foregroundStyle(active ? Color(uiColor:.systemBackground) : issue == nil ? Color.secondary.opacity(0.42) : Color.readerAccent)
+                            .background(active ? Color.readerAccent : .clear,in:Circle())
+                    }.disabled(issue == nil)
+                }
+            }
+            Spacer(minLength:0)
+        }.padding(20).presentationDetents([.height(428),.large]).presentationDragIndicator(.visible)
     }
 }

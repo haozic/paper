@@ -45,6 +45,15 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
             if !paused { advance() }
         }
     }
+    func pauseForPreview() {
+        guard playing && !paused else { return }
+        paused = true
+        if let line = last?.speechString {
+            last = nil
+            queue = ([line] + Array(queue))[...]
+        }
+        engine.stopSpeaking(at:.immediate)
+    }
     func toggle() {
         if paused && last == nil { paused = false; advance() }
         else if paused { if engine.continueSpeaking() { paused = false } }
@@ -61,7 +70,7 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         DispatchQueue.main.async { [weak self] in
             guard let self, utterance === self.last else { return }
             self.last = nil
-            self.advance()
+            if !self.paused { self.advance() }
         }
     }
 }
