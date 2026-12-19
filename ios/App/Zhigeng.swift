@@ -64,6 +64,7 @@ struct Shelf: View {
         if source == .studytimes { return latestPaper }
         return versions[source.id]?.latest.map(String.init).joined(separator:"-") ?? ""
     }
+    @State private var newest:[Publication:Issue] = [:]
     @State private var versions: [String: Revision] = [:]
     @State private var latestPaper = ""
     @State private var stamp = ""
@@ -95,6 +96,7 @@ struct Shelf: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 205), spacing: 32)], spacing: 24) {
                 ForEach(books) { source in
+                    VStack(spacing:8) {
                     NavigationLink {
                         Catalog(source:source,version:versions[source.id]?.version ?? stamp)
                             .onAppear {
@@ -122,6 +124,17 @@ struct Shelf: View {
                             sources = books.filter { $0 != source }.map(\.id).joined(separator:",")
                         }
                     }
+                    if let issue = newest[source] {
+                        NavigationLink {
+                            StartReading(issue:issue)
+                        } label: {
+                            Label(store.downloads.contains(where: { $0.id == issue.id }) ? "已下载 · 阅读" : "读最新一期",systemImage:"book")
+                                .font(.caption.weight(.medium)).padding(.horizontal,12).padding(.vertical,7)
+                                .background(Color.selectionFill,in:Capsule()).foregroundStyle(Color.selectedInk)
+                                .frame(minHeight:44)
+                        }.buttonStyle(.plain)
+                    }
+                    }
                 }
             }
             .padding(.horizontal, 24).padding(.vertical, 22)
@@ -134,21 +147,51 @@ struct Shelf: View {
             if let resumeEntry { OpenEntry(entry:resumeEntry,mark:nil,query:"") }
         }
         .toolbar {
+            NavigationLink { OfflinePage() } label: { Label("下载管理",systemImage:"arrow.down.circle") }
             NavigationLink { SourcesPage() } label: { Label("管理阅读源",systemImage:"plus") }
             NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"clock") } }
-        .task(id: phase) {
+        .task(id:"\(phase)-\(sources)") {
             if phase == .active { await update() }
         }
-        .refreshable { await update() }
+        .refreshable { await update(force:true) }
     }
 
-    private func update() async {
-        let key = String(Int(Date().timeIntervalSince1970) / 300)
+    private func apply(_ issue:Issue) {
+        newest[issue.source] = issue
+        if issue.source == .studytimes { latestPaper = issue.date }
+        else if versions[issue.source.id]?.latest != [issue.year,issue.number] {
+            versions[issue.source.id] = Revision(latest:[issue.year,issue.number],version:stamp,cover:nil)
+        }
+    }
+
+    private func update(force:Bool = false) async {
+        let key = Library.stamp
         stamp = key
-        async let info: [String: Revision] = Library.fetch("data/reader/versions.json", version: key)
-        async let paper: [Issue] = Library.issues(.studytimes, version: key)
-        versions = (try? await info) ?? [:]
-        latestPaper = (try? await paper)?.first?.date ?? ""
+        for source in books {
+            if let issue = await ReadingCache.shared.catalog(source).first { apply(issue) }
+        }
+        let info:[String:Revision] = (try? await Library.fetch("data/reader/versions.json",version:key)) ?? [:]
+        guard !Task.isCancelled else { return }
+        await withTaskGroup(of:Issue?.self) { group in
+            for source in books {
+                let current = newest[source]
+                let changed = info[source.id]?.latest != current.map { [$0.year,$0.number] }
+                if !force && source != .studytimes && !changed {
+                    versions[source.id] = info[source.id]
+                    continue
+                }
+                group.addTask {
+                    guard let first = try? await ReadingCache.shared.refresh(source,version:info[source.id]?.version ?? key,force:force).first else { return nil }
+                    if first.id != current?.id || force {
+                        _ = try? await ReadingCache.shared.edition(first,version:key,force:force)
+                    }
+                    return first
+                }
+            }
+            for await issue in group {
+                if let issue,!Task.isCancelled { apply(issue) }
+            }
+        }
         for source in books where seen[source.id] == nil && !latest(source).isEmpty { seen[source.id] = latest(source) }
         UserDefaults.standard.set(seen,forKey:"seenIssues")
     }
@@ -172,10 +215,12 @@ struct Book: View {
                     AsyncImage(url: stamp.isEmpty ? nil : Library.url(source.cover, version: revision?.cover ?? stamp)) { image in
                         image.resizable().scaledToFit().brightness(scheme == .dark ? -0.17 : 0)
                     } placeholder: {
-                        ZStack {
+                        if let image = UIImage(contentsOfFile:ReadingCache.starter.appending(path:source.id+".jpg").path) {
+                            Image(uiImage:image).resizable().scaledToFit().brightness(scheme == .dark ? -0.17 : 0)
+                        } else { ZStack {
                             Color(uiColor: .secondarySystemGroupedBackground)
                             Text(source.name).font(.title3.bold()).foregroundStyle(Color.detailText)
-                        }
+                        } }
                     }
                     .overlay {
                         LinearGradient(colors:[.black.opacity(0.20),.white.opacity(0.12),.black.opacity(0.08),.clear],startPoint:.leading,endPoint:.trailing)
@@ -293,19 +338,32 @@ struct Catalog: View {
                     .toolbar { ClosePanel { choosing = false } }
             }.presentationDetents([.medium,.large])
         }
-        .task(id: retry) { await load(version.isEmpty ? String(Int(Date().timeIntervalSince1970)) : version) }
-        .refreshable { await load(String(Int(Date().timeIntervalSince1970))) }
+        .task(id:retry) { await load(force:retry > 0) }
+        .refreshable { await load(force:true) }
     }
 
-    private func load(_ key: String) async {
+    private func load(force:Bool) async {
         failed = false
+        let cache = ReadingCache.shared
+        let local = await cache.catalog(source)
+        let old = selected
+        if issues.isEmpty && !local.isEmpty {
+            issues = local
+            revision = version
+            selected = local[0].id
+        }
         do {
-            let list = try await Library.issues(source, version: key)
-            guard let newest = list.first else { throw LibraryError.unavailable }
+            let key = force ? String(Date().timeIntervalSince1970) : Library.stamp
+            if !force && !local.isEmpty && source != .studytimes { return }
+            let list = try await cache.refresh(source,version:version.isEmpty || force ? key:version,force:force)
             try Task.checkCancellation()
-            revision = key
+            guard let newest = list.first else { throw LibraryError.unavailable }
+            if force,let current = list.first(where:{ $0.id == selected }) {
+                _ = try? await cache.edition(current,version:key,force:true)
+                revision = key
+            }
             issues = list
-            if !list.contains(where:{ $0.id == selected }) { selected = newest.id }
+            if old.isEmpty && selected == local.first?.id || !list.contains(where:{ $0.id == selected }) { selected = newest.id }
         } catch {
             if !Task.isCancelled {
                 if issues.isEmpty {
@@ -391,13 +449,7 @@ struct Contents: View {
             guard edition == nil else { return }
             failed = false
             do {
-                if version == "offline" {
-                    let local = try LocalFiles.read(issue).edition
-                    edition = local
-                    loaded?(local)
-                    return
-                }
-                let result = try await Library.edition(issue, version: version)
+                let result = try await ReadingCache.shared.edition(issue,version:version.isEmpty ? Library.stamp:version)
                 guard !result.articles.isEmpty else { throw LibraryError.unavailable }
                 try Task.checkCancellation()
                 edition = result
@@ -505,5 +557,34 @@ struct PaperDates: View {
             }
             Spacer(minLength:0)
         }.padding(20).presentationDetents([.height(428),.large]).presentationDragIndicator(.visible)
+    }
+}
+
+struct StartReading: View {
+    let issue:Issue
+    @EnvironmentObject private var store:Personal
+    @State private var book:Edition?
+    @State private var start = 0
+    @State private var failed = false
+    @State private var retry = 0
+    var body:some View {
+        Group {
+            if let book {
+                Reader(issue:issue,edition:book,articles:book.readable,index:start)
+            } else if failed {
+                Retry(message:"本期暂时没有可读正文") { retry += 1 }
+            } else { ProgressView("正在打开正文") }
+        }.task(id:retry) {
+            guard book == nil else { return }
+            failed = false
+            do {
+                let saved = try await ReadingCache.shared.edition(issue,version:Library.stamp)
+                let rows = saved.readable
+                guard !rows.isEmpty else { throw LibraryError.unavailable }
+                let last = store.records.days.values.flatMap { $0.values }.filter { $0.entry.issue.id == issue.id }.max { $0.last < $1.last }
+                start = rows.firstIndex(where:{ $0.u == last?.entry.article.u }) ?? rows.firstIndex(where:{ !["本期导读","本期重点推荐"].contains($0.t) }) ?? 0
+                book = saved
+            } catch { if !Task.isCancelled { failed = true } }
+        }
     }
 }

@@ -112,6 +112,7 @@ struct Home: View {
             if player.playing && !player.readerVisible { MiniPlayer().padding(.bottom,58) }
         }
         .sheet(isPresented:$player.presented) { PlayerPage() }
+        .environment(\.locale,Locale(identifier:"zh-Hans"))
         .environmentObject(job)
         .environmentObject(player)
         .environmentObject(personal)
@@ -183,6 +184,7 @@ struct OpenEntry: View {
         }
         .task(id: retry) {
             failed = false
+            guard book == nil else { return }
             do { book = try await Library.resolve(entry) }
             catch { if !Task.isCancelled { failed = true } }
         }

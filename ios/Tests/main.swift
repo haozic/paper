@@ -4,6 +4,8 @@ func json<T: Decodable>(_ path: String) throws -> T {
     try JSONDecoder().decode(T.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
 }
 
+let starter = URL(fileURLWithPath:"ios/build/Starter",isDirectory:true)
+try FileManager.default.createDirectory(at:starter,withIntermediateDirectories:true)
 for source in Publication.allCases {
     let issues: [Issue]
     if source == .studytimes {
@@ -12,6 +14,8 @@ for source in Publication.allCases {
         issues = Library.magazineIssues(source, try json("\(source.root)/meta.json"))
     }
     precondition(!issues.isEmpty)
+    try LocalFiles.write(issues,to:starter.appending(path:source.id+".json"))
+    try Data(contentsOf:URL(fileURLWithPath:source.cover)).write(to:starter.appending(path:source.id+".jpg"))
     for issue in [issues.first!, issues.last!] {
         let edition: Edition
         if source == .studytimes {
@@ -19,6 +23,9 @@ for source in Publication.allCases {
             edition = days[issue.date]!
         } else {
             edition = Edition(articles: issue.articles, bodies: try json(issue.path))
+        }
+        if issue.id == issues.first?.id {
+            try LocalFiles.write(edition,to:starter.appending(path:issue.id+".json"))
         }
         let articles = edition.readable
         precondition(!articles.isEmpty)
@@ -30,6 +37,17 @@ for source in Publication.allCases {
     }
 }
 
+let coldCache = ReadingCache(root:starter.appending(path:"unused"),bundled:starter)
+for source in Publication.allCases {
+    let list = await coldCache.catalog(source)
+    let first = list.first!
+    let local = await coldCache.local(first)
+    precondition(local?.readable.isEmpty == false)
+    let entry = Entry(source:source,article:local!.readable[0])
+    let resolved = try await coldCache.resolve(entry)
+    precondition(resolved.edition.bodies[entry.article.u] != nil)
+    print("Starter offline OK:",source.name,first.label)
+}
 let sample: [Article] = try json("data/qs/meta.json")
 let item = Entry(source: .qs, article: sample[0])
 var records = Records()

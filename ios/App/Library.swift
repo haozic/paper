@@ -73,7 +73,7 @@ struct PaperIndex: Decodable {
     let months: [String: [Day]]
 }
 
-struct Revision: Decodable {
+struct Revision: Codable {
     let latest: [Int]
     let version: String
     let cover: String?
@@ -87,7 +87,7 @@ enum Library {
     }
 
     static func fetch<T: Decodable>(_ path: String, version: String) async throws -> T {
-        let request = URLRequest(url: url(path, version: version), timeoutInterval: 30)
+        let request = URLRequest(url: url(path, version: version), timeoutInterval: 12)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw LibraryError.unavailable }
         return try JSONDecoder().decode(T.self, from: data)

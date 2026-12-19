@@ -18,6 +18,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             ios
+            assets/img
             data/qs
             data/hqwg
             data/issues
