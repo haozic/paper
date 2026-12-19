@@ -23,6 +23,7 @@ struct Reader: View {
     @State private var blocks: [Paragraph] = []
     @State private var editing: Mark?
     @State private var hidden = false
+    @State private var photo: URL?
     @State private var settings = false
     @State private var contents = false
     @State private var speech = false
@@ -50,7 +51,7 @@ struct Reader: View {
     private var entry: Entry { Entry(source:issue.source,article:article) }
     private var favorite: Bool { store.records.favorites.contains { $0.id == entry.id } }
     private var matches: [Int] {
-        query.isEmpty ? [] : blocks.indices.filter { blocks[$0].text.localizedStandardContains(query) }
+        query.isEmpty ? [] : blocks.indices.filter { blocks[$0].text.replacingOccurrences(of:"**",with:"").localizedStandardContains(query) }
     }
 
     var body: some View {
@@ -130,6 +131,9 @@ struct Reader: View {
                 }
             }
         }
+        .fullScreenCover(isPresented:Binding(get:{photo != nil},set:{ if !$0 { photo = nil } })) {
+            if let photo { ImagePreview(url:photo) }
+        }
         .sheet(item:$editing) { NoteEditor(mark:$0) }
         .sheet(isPresented:$tagging) { TagEditor(entry:entry) }
         .sheet(isPresented:$speech) {
@@ -167,8 +171,8 @@ struct Reader: View {
                 HStack {
                     if voice.playing {
                         Button { voice.toggle() } label: { Label(voice.paused ? "继续" : "暂停",systemImage:voice.paused ? "play.fill" : "pause.fill") }
-                        Button("停止") { voice.stop() }
-                        Button("播放队列") { voice.presented = true }
+                        if matches.isEmpty { Button("停止") { voice.stop() } }
+                        Button { voice.presented = true } label: { Image(systemName:"list.bullet") }.accessibilityLabel("播放队列")
                     }
                     Spacer()
                     if !matches.isEmpty {
@@ -200,8 +204,8 @@ struct Reader: View {
             target = parsed.indices.first(where: { i in
                 i == note.paragraph && parsed[i].text.replacingOccurrences(of:"**",with:"").contains(note.quote)
             }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
-        } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.localizedStandardContains(query) }) { target = hit }
-        if follow && listening { target = voice.paragraph }
+        } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.replacingOccurrences(of:"**",with:"").localizedStandardContains(query) }) { target = hit }
+        if follow && listening && query.isEmpty && initialMark == nil { target = voice.paragraph }
         await Task.yield()
         if !Task.isCancelled { proxy.scrollTo(parsed.indices.contains(target) && target > 0 ? target : -1,anchor:.top) }
         while !Task.isCancelled {
@@ -216,7 +220,7 @@ struct Reader: View {
         } else if let url = block.image {
             AsyncImage(url:url) { phase in
                 switch phase {
-                case .success(let image): image.resizable().scaledToFit()
+                case .success(let image): image.resizable().scaledToFit().onTapGesture { photo = url }
                 case .failure: Label("图片暂不可用",systemImage:"photo").foregroundStyle(.secondary)
                 default: ProgressView()
                 }
@@ -284,5 +288,27 @@ struct Reader: View {
             if seconds > 0 { data.visit(tracking,at:now,seconds:seconds) }
             data.remember(tracking.id,position:first,total:blocks.count,percent:progress)
         }
+    }
+}
+
+struct ImagePreview:View {
+    let url:URL
+    @Environment(\.dismiss) private var dismiss
+    @State private var scale = 1.0
+    @State private var saved = 1.0
+    var body:some View {
+        GeometryReader { geo in
+            ScrollView([.horizontal,.vertical]) {
+                AsyncImage(url:url) { result in
+                    if let image = result.image { image.resizable().scaledToFit() }
+                    else if result.error != nil { Text("无法加载图片").foregroundStyle(.white) }
+                    else { ProgressView().tint(.white) }
+                }.frame(width:geo.size.width*scale,height:geo.size.height*scale)
+            }.simultaneousGesture(MagnifyGesture().onChanged { value in
+                scale = min(5,max(1,saved*value.magnification))
+            }.onEnded { _ in saved = scale })
+            .onTapGesture(count:2) { scale = scale > 1 ? 1:2; saved = scale }
+        }.background(Color.black.ignoresSafeArea())
+        .overlay(alignment:.topTrailing) { ClosePanel { dismiss() }.background(.regularMaterial,in:Circle()).padding() }
     }
 }

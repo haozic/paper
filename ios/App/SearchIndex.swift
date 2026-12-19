@@ -41,6 +41,7 @@ struct SearchIndex:Codable {
             try Task.checkCancellation()
             let lines = lines(article,book)
             if old?.modified != date { for line in lines { index.insert(line) } }
+            if term.isEmpty { continue }
             for line in lines {
                 guard let range = line.range(of:term,options:.caseInsensitive) else { continue }
                 let snippet = String(line[..<range.lowerBound].suffix(24)) + line[range] + String(line[range.upperBound...].prefix(54))

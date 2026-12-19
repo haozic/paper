@@ -78,6 +78,16 @@ struct BackupPage: View {
             let prefs = try archive.validated()
             try LocalFiles.write(Archive(store.records),to:Archive.rollback)
             guard store.change({ if rollback { $0 = archive.records } else { $0.merge(archive.records) } }) else { return }
+            let defaults = UserDefaults.standard
+            if let listening = archive.listening {
+                if rollback {
+                    for key in defaults.dictionaryRepresentation().keys where Archive.listeningKey(key) { defaults.removeObject(forKey:key) }
+                }
+                for (key,value) in listening {
+                    if key.hasPrefix("listen.") { defaults.set(max(value,defaults.double(forKey:key)),forKey:key) }
+                    else if defaults.object(forKey:key) == nil { defaults.set(Int(value),forKey:key) }
+                }
+            }
             if restorePrefs {
                 for key in Archive.keys { UserDefaults.standard.set(prefs[key],forKey:key) }
             }

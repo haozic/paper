@@ -10,7 +10,7 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     private var queue = ArraySlice<String>()
     var speed = 1.0
     var finished: (() -> Void)?
-    override init() { super.init(); engine.delegate = self }
+    override init() { super.init(); engine.usesApplicationAudioSession = true; engine.delegate = self }
     func start(_ title: String, blocks: [Paragraph], speed: Double, voiceID: String) {
         voice = Voices.resolve(voiceID)
         stop()
@@ -32,32 +32,6 @@ final class Narrator: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         utterance.postUtteranceDelay = 0.2
         last = utterance
         engine.speak(utterance)
-    }
-    func reconfigure(speed: Double, voiceID: String) {
-        self.speed = speed
-        let next = Voices.resolve(voiceID)
-        guard next?.identifier != voice?.identifier else { return }
-        voice = next
-        if let line = last?.speechString {
-            last = nil
-            engine.stopSpeaking(at:.immediate)
-            queue = ([line] + Array(queue))[...]
-            if !paused { advance() }
-        }
-    }
-    func pauseForPreview() {
-        guard playing && !paused else { return }
-        paused = true
-        if let line = last?.speechString {
-            last = nil
-            queue = ([line] + Array(queue))[...]
-        }
-        engine.stopSpeaking(at:.immediate)
-    }
-    func toggle() {
-        if paused && last == nil { paused = false; advance() }
-        else if paused { if engine.continueSpeaking() { paused = false } }
-        else if engine.pauseSpeaking(at:.immediate) { paused = true }
     }
     func stop() {
         last = nil

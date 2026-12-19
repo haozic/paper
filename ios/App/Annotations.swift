@@ -108,8 +108,14 @@ struct Selectable: UIViewRepresentable {
             .foregroundColor:block.caption ? Palette.detail : (block.primaryHeading ? Palette.heading : Palette.text)
         ])
         if !hit.isEmpty {
-            let range = (plain as NSString).range(of:hit,options:.caseInsensitive)
-            if range.location != NSNotFound { content.addAttribute(.backgroundColor,value:UIColor.systemYellow.withAlphaComponent(0.35),range:range) }
+            let value = plain as NSString
+            var start = 0
+            while start < value.length {
+                let range = value.range(of:hit,options:.caseInsensitive,range:NSRange(location:start,length:value.length-start))
+                if range.location == NSNotFound || range.length == 0 { break }
+                content.addAttribute(.backgroundColor,value:UIColor.systemYellow.withAlphaComponent(0.35),range:range)
+                start = NSMaxRange(range)
+            }
         }
         for mark in marks {
             guard let range = mark.range(in:plain) else { continue }

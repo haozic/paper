@@ -64,7 +64,14 @@ precondition(reopened.progress?[item.id] == 100 && reopened.positions[item.id] =
 precondition(reopened.notes.first?.note == "重读")
 let headings = Paragraph.parse("**一、标题**\n**（一）小节**\n正文", article:item.article)
 precondition(headings.map(\.primaryHeading) == [true,false,false])
-let archive = try Archive(reopened)
+let suite = "ZhigengTest-" + UUID().uuidString
+let isolated = UserDefaults(suiteName:suite)!
+isolated.set(150.5,forKey:"listen.2026-12-01")
+isolated.set(4,forKey:"speech.https://example.org/sample")
+let archive = try Archive(reopened,defaults:isolated)
+precondition(archive.listening?["listen.2026-12-01"] == 150.5)
+precondition(archive.listening?["speech.https://example.org/sample"] == 4)
+isolated.removePersistentDomain(forName:suite)
 let decoded = try JSONDecoder().decode(Archive.self,from:JSONEncoder().encode(archive))
 _ = try decoded.validated()
 var merged = Records()

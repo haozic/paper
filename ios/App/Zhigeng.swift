@@ -324,6 +324,7 @@ struct Contents: View {
     let issue: Issue
     let version: String
     var loaded: ((Edition)->Void)? = nil
+    var visiblePlate: ((String)->Void)? = nil
     @State private var edition: Edition?
     @State private var failed = false
     @State private var retry = 0
@@ -366,6 +367,12 @@ struct Contents: View {
                                     .background(Color.selectionFill,in:Capsule()).fixedSize()
                             }
                             }
+                        }
+                        .onGeometryChange(for:Bool.self) { geo in
+                            let frame = geo.frame(in:.named("paperRows"))
+                            return frame.minY <= 28 && frame.maxY > 28
+                        } action:{ visible in
+                            if visible && !item.section.isEmpty { visiblePlate?(item.section) }
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 5) {
@@ -434,16 +441,25 @@ struct PaperPage: View {
                         HStack { Text(current.isEmpty ? "选版" : current).lineLimit(1); Image(systemName:"chevron.down") }
                     }.disabled(plates.isEmpty)
                 }.font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:46)
+                if let i = days.firstIndex(where:{ $0.id == selected }) {
+                    HStack {
+                        Button("上一期") { if days.indices.contains(i+1) { selected = days[i+1].id } }.disabled(i+1 == days.count)
+                        Spacer()
+                        Text("\(day.count) 篇").foregroundStyle(Color.detailText)
+                        Spacer()
+                        Button("下一期") { if i > 0 { selected = days[i-1].id } }.disabled(i == 0)
+                    }.padding(.horizontal,20).font(.subheadline).frame(minHeight:44)
+                }
                 List {
-                    Contents(issue:day,version:version) { edition in
+                    Contents(issue:day,version:version,loaded:{ edition in
                         let rows = edition.articles
                         plates = [:]
                         for i in rows.indices where !rows[i].section.isEmpty && (i == 0 || rows[i].section != rows[i-1].section) {
                             plates[i] = rows[i].section
                         }
                         current = rows.first?.section ?? ""
-                    }.id(day.id+version)
-                }.id(day.id)
+                    },visiblePlate:{ current = $0 }).id(day.id+version)
+                }.coordinateSpace(name:"paperRows").id(day.id)
             }
         }
     }

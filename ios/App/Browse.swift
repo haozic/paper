@@ -69,7 +69,7 @@ struct FindPage: View {
                     Section(source.name + " · \(rows.count) 篇") {
                         let limit = limits[source] ?? 15
                         ForEach(Array(rows.prefix(limit))) { row in
-                            ArticleLink(entry:row,query:scope == 4 ? term : "",snippet:snippets[row.id] ?? "")
+                            ArticleLink(entry:row,query:term,snippet:snippets[row.id] ?? "")
                                 .onAppear { if rows.count > limit && row.id == rows[limit-1].id { limits[source] = limit + 20 } }
                         }
                         if rows.count > limit {

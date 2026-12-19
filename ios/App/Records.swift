@@ -106,7 +106,7 @@ enum LocalFiles {
 extension Library {
     static var stamp: String { String(Int(Date().timeIntervalSince1970) / 300) }
     static func resolve(_ entry: Entry) async throws -> Download {
-        if let local = try? LocalFiles.read(entry.issue) { return local }
+        if let local = try? LocalFiles.read(entry.issue),local.edition.readable.contains(where:{ $0.id == entry.article.id }) { return local }
         let source = entry.source
         let issue: Issue
         if source == .studytimes { issue = entry.issue }
@@ -140,18 +140,5 @@ extension Library {
             append(rows)
         }
         return results.sorted { ($0.article.y,$0.article.i) > ($1.article.y,$1.article.i) }
-    }
-
-    static func localSearch(_ issues: [Issue], query: String) async -> [Entry] {
-        var matches = [Entry]()
-        for issue in issues {
-            if Task.isCancelled { break }
-            guard let book = try? LocalFiles.read(issue) else { continue }
-            for article in book.edition.readable {
-                let e = Entry(source: issue.source, article: article)
-                if e.matches(query) || book.edition.bodies[article.u]?.localizedStandardContains(query) == true { matches.append(e) }
-            }
-        }
-        return matches
     }
 }

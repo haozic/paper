@@ -41,6 +41,11 @@ final class Player: ObservableObject {
             }
         })
     }
+    deinit {
+        for token in observers { NotificationCenter.default.removeObserver(token) }
+        for (command,token) in commands { command.removeTarget(token) }
+        timer?.cancel()
+    }
     private func register() {
         guard commands.isEmpty else { return }
         let remote = MPRemoteCommandCenter.shared()
@@ -192,6 +197,13 @@ struct PlayerPage:View {
             List {
                 Section {
                     VStack(spacing:18) {
+                        if let issue = player.issue {
+                            AsyncImage(url:Library.url(issue.source.cover,version:Library.stamp)) { image in
+                                image.resizable().scaledToFit().shadow(radius:4,y:3)
+                            } placeholder: { Image(systemName:"headphones").font(.largeTitle) }
+                            .frame(height:116).accessibilityLabel("刊物最新封面")
+                            Text(issue.source.name + " · " + issue.label).font(.caption).foregroundStyle(Color.detailText)
+                        }
                         Text(player.current?.t ?? "").font(.title3.bold()).multilineTextAlignment(.center)
                         Text(player.currentLine).lineLimit(4).foregroundStyle(Color.detailText).lineSpacing(5)
                         ProgressView(value:Double(player.paragraph+1),total:Double(max(1,player.blocks.count)))

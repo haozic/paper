@@ -50,6 +50,7 @@ final class Downloads:ObservableObject {
                         let book = Download(issue:issue,edition:edition)
                         try await Task.detached { try LocalFiles.write(book,to:LocalFiles.path(issue)) }.value
                         store.register(issue)
+                        _ = try? await Task.detached(priority:.utility) { try SearchIndex.search(issue,"") }.value
                     }
                 } catch { failures += 1 }
                 completed += 1

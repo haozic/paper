@@ -5,6 +5,7 @@ struct Archive: Codable {
     let created: Date
     let records: Records
     let preferences: Data
+    let listening: [String:Double]?
     static let keys = ["font","size","spacing","margin","indent","paper","appearance","sources","speed","voiceID","autoplay","followVoice","collapseIssues","newBadges","shelfOrder"]
     static let rollback = LocalFiles.root.appending(path:"before-restore.json")
 
@@ -12,12 +13,19 @@ struct Archive: Codable {
         version = 1
         created = Date()
         records = data
+        listening = defaults.dictionaryRepresentation().reduce(into:[String:Double]()) { result,pair in
+            if Self.listeningKey(pair.key),let value = pair.value as? Double { result[pair.key] = value }
+        }
         var prefs = [String:Any]()
         for key in Self.keys { prefs[key] = defaults.object(forKey:key) }
         preferences = try PropertyListSerialization.data(fromPropertyList:prefs,format:.binary,options:0)
     }
+    static func listeningKey(_ key:String) -> Bool {
+        key.range(of:#"^(listen\.[0-9]{4}-[0-9]{2}-[0-9]{2}|speech\.https?://.+)$"#,options:.regularExpression) != nil
+    }
     func validated() throws -> [String:Any] {
         guard version == 1,
+              listening?.allSatisfy({ Self.listeningKey($0.key) && (-1...10000000).contains($0.value) }) ?? true,
               let prefs = try PropertyListSerialization.propertyList(from:preferences,format:nil) as? [String:Any],
               Set(prefs.keys).isSubset(of:Set(Self.keys)),
               records.notes.allSatisfy({ (0...3).contains($0.color) && $0.offset >= 0 && $0.offset < 10_000_000 && $0.paragraph >= 0 && !$0.quote.isEmpty }),

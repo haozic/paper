@@ -153,7 +153,7 @@ struct ArticleLink: View {
                 if let mark {
                     NotePreview(mark:mark)
                 }
-                Text(entry.article.t).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true)
+                Text(highlighted(entry.article.t,query)).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true)
                 if !snippet.isEmpty {
                     let value = highlighted(snippet,query)
                     Text(value).font(.subheadline).lineLimit(3).foregroundStyle(Color.detailText)
