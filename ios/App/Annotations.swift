@@ -11,6 +11,7 @@ struct NoteEditor: View {
     @EnvironmentObject private var store: Personal
     @Environment(\.dismiss) private var dismiss
     @FocusState private var writing: Bool
+    @State private var share = false
     @State private var confirm = false
     var body: some View {
         NavigationStack {
@@ -30,27 +31,31 @@ struct NoteEditor: View {
                 Section("我的想法") {
                     TextEditor(text: $mark.note).focused($writing).frame(minHeight:110)
                 }
+                Button("预览分享卡片",systemImage:"square.and.arrow.up") { share = true }
                 if store.records.notes.contains(where: { $0.id == mark.id }) {
                     Button("删除划线与想法",role:.destructive) { confirm = true }
                         .confirmationDialog("删除这条笔记？",isPresented:$confirm) {
                             Button("删除",role:.destructive) {
-                                if store.change({ $0.notes.removeAll { $0.id == mark.id } }) { dismiss() }
+                                if store.delete(mark) { clearDraft(); dismiss() }
                             }
                         }
                 }
             }.navigationTitle("笔记").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement:.cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement:.cancellationAction) { Button("取消") { clearDraft(); dismiss() } }
                 ToolbarItem(placement:.confirmationAction) {
                     Button("保存") {
                         mark.note = mark.note.trimmingCharacters(in:.whitespacesAndNewlines)
-                        if store.change({ $0.update(mark) }) { dismiss() }
+                        if store.change({ $0.update(mark) }) { clearDraft(); dismiss() }
                     }
                 }
             }
+            .sheet(isPresented:$share) { QuoteCard(mark:mark) }
+            .onChange(of:mark.note) { _,_ in store.draft = mark }
             .onAppear { writing = !store.records.notes.contains { $0.id == mark.id } }
         }.presentationDetents([.medium,.large]).interactiveDismissDisabled()
     }
+    private func clearDraft() { if store.draft?.id == mark.id { store.draft = nil } }
 }
 
 struct Selectable: UIViewRepresentable {
@@ -141,10 +146,15 @@ struct Selectable: UIViewRepresentable {
                 actions.insert(UIAction(title:"编辑笔记") { _ in value.edit(existing) },at:0)
             } else {
                 actions.insert(UIAction(title:"写想法") { _ in value.edit(draft) },at:0)
-                actions.insert(UIAction(title:"划线") { [weak textView] _ in
-                    textView?.selectedRange = NSRange(location:0,length:0)
-                    value.save(draft)
-                },at:0)
+                let colors = Ink.names.indices.map { index in
+                    UIAction(title:Ink.names[index],image:UIImage(systemName:"circle.fill")?.withTintColor(UIColor(Ink.colors[index]),renderingMode:.alwaysOriginal)) { [weak textView] _ in
+                        textView?.selectedRange = NSRange(location:0,length:0)
+                        var mark = draft
+                        mark.color = index
+                        value.save(mark)
+                    }
+                }
+                actions.insert(UIMenu(title:"划线",image:UIImage(systemName:"highlighter"),children:colors),at:0)
             }
             return UIMenu(children:actions)
         }

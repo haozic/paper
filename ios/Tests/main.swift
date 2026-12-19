@@ -64,4 +64,14 @@ precondition(reopened.progress?[item.id] == 100 && reopened.positions[item.id] =
 precondition(reopened.notes.first?.note == "重读")
 let headings = Paragraph.parse("**一、标题**\n**（一）小节**\n正文", article:item.article)
 precondition(headings.map(\.primaryHeading) == [true,false,false])
-print("Records and offline tests passed")
+let archive = try Archive(reopened)
+let decoded = try JSONDecoder().decode(Archive.self,from:JSONEncoder().encode(archive))
+_ = try decoded.validated()
+var merged = Records()
+merged.merge(decoded.records)
+merged.merge(decoded.records)
+precondition(merged.notes.count == 1 && merged.favorites.count == 1 && merged.tags[item.id] == ["学习"])
+var corrupt = merged
+corrupt.notes[0].color = 42
+precondition((try? Archive(corrupt).validated()) == nil)
+print("Archive, records and offline tests passed")

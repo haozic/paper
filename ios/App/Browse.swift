@@ -190,13 +190,7 @@ struct SettingsPage: View {
                     Label("离线阅读",systemImage:"arrow.down.circle")
                         .badge(store.downloads.count)
                 }
-                if !store.records.notes.isEmpty {
-                    ShareLink(item:store.records.notes.map { mark in
-                        [mark.note,"「"+mark.quote+"」",mark.entry.article.t,mark.entry.subtitle].filter { !$0.isEmpty }.joined(separator:"\n")
-                    }.joined(separator:"\n\n"),subject:Text("知更助手 · 读书笔记")) {
-                        Label("导出读书笔记",systemImage:"square.and.arrow.up")
-                    }
-                }
+                NavigationLink { BackupPage() } label: { Label("备份与恢复",systemImage:"externaldrive") }
             }
             Section {
                 NavigationLink("字体许可") { List(ReaderFont.all,id:\.name) { face in

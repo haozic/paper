@@ -6,9 +6,27 @@ final class Personal: ObservableObject {
     @Published private(set) var records = Records()
     @Published private(set) var downloads = [Issue]()
     @Published var problem: String?
+    @Published var removed: Mark?
+    @Published var draft: Mark? {
+        didSet {
+            if let draft { try? LocalFiles.write(draft,to:Self.draftURL) }
+            else { try? FileManager.default.removeItem(at:Self.draftURL) }
+        }
+    }
+    static let draftURL = LocalFiles.root.appending(path:"note-draft.json")
+    func delete(_ mark:Mark) -> Bool {
+        guard change({ $0.notes.removeAll { $0.id == mark.id } }) else { return false }
+        removed = mark
+        Task {
+            try? await Task.sleep(for:.seconds(7))
+            if removed?.id == mark.id { removed = nil }
+        }
+        return true
+    }
     private var locked = false
 
     init() {
+        draft = try? JSONDecoder().decode(Mark.self,from:Data(contentsOf:Self.draftURL))
         for file in ["sans.otf","round.ttf","serif.otf","kai.ttf"] {
             if let url = Bundle.main.url(forResource:file,withExtension:nil) {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
@@ -74,6 +92,16 @@ struct Home: View {
                 }
             }
         }
+        .overlay(alignment:.top) {
+            if let removed = personal.removed {
+                HStack {
+                    Text("笔记已删除")
+                    Button("撤销") {
+                        if personal.change({ $0.update(removed) }) { personal.removed = nil }
+                    }
+                }.padding().floatingSurface(Capsule()).padding(.top,6)
+            }
+        }
         .environmentObject(personal)
         .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
         .task { await personal.reload() }
@@ -135,6 +163,11 @@ struct CollectionPage: View {
     @State private var tag = ""
     @State private var editing: Entry?
     @State private var note: Mark?
+    @State private var sharing: Mark?
+    @State private var source = ""
+    @State private var recentOnly = false
+    @State private var articleID = ""
+    @State private var untagged = false
     var body: some View {
         VStack(spacing: 0) {
             Picker("内容", selection: $selection) {
@@ -151,14 +184,31 @@ struct CollectionPage: View {
         .background(Color.pageBase)
         .navigationTitle("收藏")
         .searchable(text: $text, prompt: "搜索收藏")
-        .onChange(of: selection) { _,_ in text = "" }
+        .toolbar {
+            if selection != 2 {
+                Menu {
+                    Picker("刊物",selection:$source) {
+                        Text("全部刊物").tag("")
+                        ForEach(Publication.allCases) { Text($0.name).tag($0.id) }
+                    }
+                    if selection == 1 {
+                        Toggle("近 30 天",isOn:$recentOnly)
+                        if !articleID.isEmpty { Button("取消本篇筛选") { articleID = "" } }
+                        Button("随机回顾",systemImage:"shuffle") { note = store.records.notes.randomElement() }
+                    } else { Toggle("仅未加标签",isOn:$untagged) }
+                } label: { Label("筛选",systemImage:source.isEmpty && !recentOnly && articleID.isEmpty && !untagged ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") }
+            }
+        }
+        .onChange(of: selection) { _,_ in text = ""; articleID = ""; recentOnly = false; untagged = false }
+        .onChange(of:untagged) { _,value in if value { tag = "" } }
+        .sheet(item:$sharing) { QuoteCard(mark:$0) }
         .sheet(item: $editing, onDismiss: { tag = "" }) { TagEditor(entry: $0) }
         .sheet(item: $note) { NoteEditor(mark: $0) }
     }
     @ViewBuilder private var favorites: some View {
         let records = store.records
         let names = Set(records.tags.values.flatMap { $0 }).sorted()
-        if !names.isEmpty || !tag.isEmpty {
+        if !untagged && (!names.isEmpty || !tag.isEmpty) {
             Picker("标签", selection: $tag) {
                 Text("全部").tag("")
                 ForEach(names, id: \.self) { Text($0).tag($0) }
@@ -166,7 +216,7 @@ struct CollectionPage: View {
         }
         let rows = records.favorites.filter { entry in
             let labels = records.tags[entry.id] ?? []
-            return (tag.isEmpty || labels.contains(tag)) && (text.isEmpty || entry.matches(text) || labels.joined().contains(text))
+            return (source.isEmpty || source == entry.source.id) && (!untagged || labels.isEmpty) && (tag.isEmpty || labels.contains(tag)) && (text.isEmpty || entry.matches(text) || labels.joined().contains(text))
         }
         if rows.isEmpty { ContentUnavailableView("暂无收藏文章",systemImage:"bookmark",description:Text("在正文页轻点书签即可收藏。")) }
         ForEach(rows) { entry in
@@ -182,16 +232,27 @@ struct CollectionPage: View {
         }
     }
     @ViewBuilder private var notes: some View {
-        let rows = store.records.notes.filter { text.isEmpty || $0.note.contains(text) || $0.quote.contains(text) || $0.entry.matches(text) }
+        if let draft = store.draft {
+            Button("继续上次草稿",systemImage:"pencil") { note = draft }
+        }
+        if !articleID.isEmpty { Button("取消本篇筛选") { articleID = "" } }
+        let rows = store.records.notes.filter { item in
+            (source.isEmpty || item.entry.source.id == source) &&
+            (articleID.isEmpty || articleID == item.entry.id) &&
+            (!recentOnly || Date().timeIntervalSince(item.created) <= 30*86400) &&
+            (text.isEmpty || item.note.contains(text) || item.quote.contains(text) || item.entry.matches(text))
+        }
         if rows.isEmpty { ContentUnavailableView("暂无笔记",systemImage:"pencil.line",description:Text("长按正文，划线或写想法。")) }
         ForEach(rows) { item in
             ArticleLink(entry: item.entry, mark: item)
                 .swipeActions {
-                    Button("删除", role: .destructive) { store.change { $0.notes.removeAll { $0.id == item.id } } }
+                    Button("删除", role: .destructive) { _ = store.delete(item) }
                     Button("编辑") { note = item }.tint(.indigo)
                 }
                 .contextMenu {
                     Button("编辑笔记") { note = item }
+                    Button("只看本篇") { articleID = item.entry.id }
+                    Button("分享摘录") { sharing = item }
                     Button("复制摘录") { UIPasteboard.general.string = item.quote }
                 }
         }
