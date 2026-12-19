@@ -111,6 +111,7 @@ struct Home: View {
         }
         .onChange(of:player.returnToText) { _,_ in
             guard !player.readerVisible || player.readerIssue != player.issue?.id else { return }
+            UserDefaults.standard.set(true,forKey:"followVoice")
             Task {
                 try? await Task.sleep(for:.milliseconds(480))
                 showingReader = player.playing && (!player.readerVisible || player.readerIssue != player.issue?.id)
@@ -185,12 +186,13 @@ struct OpenEntry: View {
     let entry: Entry
     let mark: Mark?
     let query: String
+    var available: Download? = nil
     @State private var book: Download?
     @State private var failed = false
     @State private var retry = 0
     var body: some View {
         Group {
-            if let book, let i = book.edition.readable.firstIndex(where: { $0.u == entry.article.u }) {
+            if let book = book ?? available, let i = book.edition.readable.firstIndex(where: { $0.u == entry.article.u }) {
                 Reader(issue: book.issue, edition: book.edition, articles: book.edition.readable, index: i,
                        initialMark: mark, query: query)
             } else if failed || book != nil {
@@ -200,6 +202,7 @@ struct OpenEntry: View {
         .task(id: retry) {
             failed = false
             guard book == nil else { return }
+            if let available { book = available; return }
             do { book = try await Library.resolve(entry) }
             catch { if !Task.isCancelled { failed = true } }
         }

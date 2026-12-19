@@ -252,7 +252,6 @@ struct Catalog: View {
     @State private var selected = ""
     @State private var revision = ""
     @State private var retry = 0
-    private var years: [Int] { Array(Set(issues.map(\.year))).sorted(by: >) }
     @AppStorage("collapseIssues") private var continuous = false
     @EnvironmentObject private var store:Personal
     @Environment(\.horizontalSizeClass) private var width
@@ -370,11 +369,11 @@ struct Contents: View {
 
     var body: some View {
         Group {
-            if let edition {
+            if edition != nil || !issue.articles.isEmpty {
                 if continuous && issue.source != .studytimes { IssueBar(issue:issue,choose:nil) }
-                let articles = edition.articles
-                let readable = edition.readable
-                if !readable.isEmpty && issue.source == .studytimes {
+                let articles = issue.articles.isEmpty ? (edition?.articles ?? []) : issue.articles
+                let readable = edition?.readable ?? []
+                if let edition,!readable.isEmpty && issue.source == .studytimes {
                     if store.downloads.contains(where: { $0.id == issue.id }) {
                         Label("正文已下载",systemImage:"checkmark.circle").foregroundStyle(Color.detailText)
                     } else {
@@ -388,9 +387,9 @@ struct Contents: View {
                     if !item.section.isEmpty && (index == 0 || item.section != articles[index-1].section) {
                         Text(item.section).font(.subheadline.bold()).foregroundStyle(Color.detailText).padding(.top,6).id("plate-\(index)")
                     }
-                    if let position = readable.firstIndex(where: { $0.id == item.id }) {
+                    if edition == nil ? item.h != .missing : readable.contains(where: { $0.id == item.id }) {
                         NavigationLink {
-                            Reader(issue: issue, edition: edition, articles: readable, index: position)
+                            OpenEntry(entry:Entry(source:issue.source,article:item),mark:nil,query:"",available:edition.map { Download(issue:issue,edition:$0) })
                         } label: {
                             HStack {
                             VStack(alignment: .leading, spacing: 5) {
@@ -417,10 +416,7 @@ struct Contents: View {
                         }.foregroundStyle(Color.detailText)
                     }
                 }
-            } else if !issue.articles.isEmpty && !failed {
-                ForEach(issue.articles) { row in
-                    ArticleLink(entry:Entry(source:issue.source,article:row)).disabled(row.h == .missing)
-                }
+                if failed { Retry(message:"正文未加载，点击篇名可重试") { retry += 1 } }
             } else if failed {
                 Retry(message: "本期内容暂不可用") { retry += 1 }
             } else {

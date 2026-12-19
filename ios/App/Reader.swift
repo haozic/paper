@@ -17,7 +17,10 @@ struct Reader: View {
     @State private var focusID = UUID()
     @State private var focusTarget:Int?
     @State private var restoreOffset:CGFloat = 0
-    @State private var visibleOffset:CGFloat = 0
+    private final class ScrollSample {
+        var offset:CGFloat = 0
+    }
+    @State private var sample = ScrollSample()
     @State private var dragStarted = false
     private var hit:(Int,NSRange)? { !dismissedSearch && matches.indices.contains(match) ? matches[match] : nil }
     private var listening:Bool { voice.current?.u == article.u }
@@ -66,7 +69,7 @@ struct Reader: View {
                     Text(article.t).font(.system(size:titleSize,weight:.bold)).foregroundStyle(Color.pageText).lineSpacing(6).multilineTextAlignment(.center)
                         .frame(maxWidth:.infinity).padding(.top,18).id(-1)
                         .onGeometryChange(for:Bool.self) { $0.frame(in:.named("readerViewport")).maxY > 0 } action:{ visible in
-                            if visible { position = -1; visibleOffset = 0 }
+                            if visible { position = -1; sample.offset = 0 }
                         }
                     Text([article.author,issue.source.name,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
                         .font(.subheadline).foregroundStyle(Color.detailText)
@@ -77,7 +80,7 @@ struct Reader: View {
                                 let rect = geo.frame(in:.named("readerViewport"))
                                 return rect.minY <= 0 && rect.maxY > 0 ? -rect.minY : -1
                             } action: { distance in
-                                if distance >= 0 { visibleOffset = distance; if position != i { position = i } }
+                                if distance >= 0 { sample.offset = distance; if position != i { position = i } }
                             }
 
                     }
@@ -89,10 +92,10 @@ struct Reader: View {
                     let frame = geometry.frame(in:.named("readerViewport"))
                     guard viewportHeight > 0 else { return 0 }
                     return Records.percent(offset:Double(-frame.minY),height:Double(max(0,frame.height-120)),viewport:Double(viewportHeight))
-                } action: { value in progress = value; if value == 0 && !dragStarted { position = -1; visibleOffset = 0 } }
+                } action: { value in progress = value; if value == 0 && !dragStarted { position = -1; sample.offset = 0 } }
             }
             .simultaneousGesture(DragGesture(minimumDistance:8).onChanged { drag in
-                lastTouch = Date()
+                if Date().timeIntervalSince(lastTouch) > 1 { lastTouch = Date() }
                 dragStarted = true
                 focusTarget = nil
                 if listening { detached = true }
@@ -126,6 +129,8 @@ struct Reader: View {
             }
             .onChange(of:voice.returnToText) { _,_ in
                 detached = false
+                guard voice.issue?.id == issue.id else { return }
+                follow = true
                 if listening { dismissedSearch = true; locate(voice.paragraph,proxy) }
                 else if let i = articles.firstIndex(where:{ $0.u == voice.current?.u }) { move(i) }
             }
@@ -341,7 +346,7 @@ struct Reader: View {
         match = 0
         matches = []
         focusTarget = nil
-        visibleOffset = 0
+        sample.offset = 0
         detached = false
         hidden = false
         blocks = []
@@ -357,7 +362,7 @@ struct Reader: View {
         store.change { data in
             if seconds > 0 { data.visit(tracking,at:now,seconds:seconds) }
             if data.offsets == nil { data.offsets = [:] }
-            data.offsets?[tracking.id] = Double(visibleOffset)
+            data.offsets?[tracking.id] = Double(sample.offset)
             data.remember(tracking.id,position:first,total:blocks.count,percent:progress)
         }
     }
