@@ -110,10 +110,10 @@ struct Home: View {
             }
         }
         .onChange(of:player.returnToText) { _,_ in
-            guard !player.readerVisible else { return }
+            guard !player.readerVisible || player.readerIssue != player.issue?.id else { return }
             Task {
                 try? await Task.sleep(for:.milliseconds(480))
-                showingReader = player.playing && !player.readerVisible
+                showingReader = player.playing && (!player.readerVisible || player.readerIssue != player.issue?.id)
             }
         }
         .fullScreenCover(isPresented:$showingReader) {
@@ -160,6 +160,7 @@ struct ArticleLink: View {
     var query = ""
     var extra = ""
     var snippet = ""
+    var compact = false
     var body: some View {
         NavigationLink {
             OpenEntry(entry: entry, mark: mark, query: query)
@@ -168,7 +169,7 @@ struct ArticleLink: View {
                 if let mark {
                     NotePreview(mark:mark)
                 }
-                Text(highlighted(entry.article.t,query)).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true)
+                if !compact { Text(highlighted(entry.article.t,query)).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true) }
                 if !snippet.isEmpty {
                     let value = highlighted(snippet,query)
                     Text(value).font(.subheadline).lineLimit(3).foregroundStyle(Color.detailText)
@@ -216,6 +217,12 @@ struct CollectionPage: View {
     @State private var source = ""
     @State private var recentOnly = false
     @State private var articleID = ""
+    @AppStorage("byArticle") private var byArticle = false
+    @State private var rename = false
+    @State private var newTag = ""
+    @State private var removed:Entry?
+    @State private var oldTags:[String] = []
+    @State private var wasPinned = false
     @State private var untagged = false
     var body: some View {
         VStack(spacing: 0) {
@@ -232,6 +239,32 @@ struct CollectionPage: View {
         }
         .background(Color.pageBase)
         .navigationTitle("收藏")
+        .safeAreaInset(edge:.bottom) {
+            if let removed {
+                HStack {
+                    Text("已移除收藏")
+                    Button("撤销") {
+                        if store.change({ data in
+                            guard !data.favorites.contains(where:{ $0.id == removed.id }) else { return }
+                            data.favorites.insert(removed,at:0)
+                            data.tags[removed.id] = oldTags
+                            if wasPinned { data.pinned?.insert(removed.id) }
+                        }) { self.removed = nil }
+                    }
+                }.padding().floatingSurface(Capsule())
+                    .task(id:removed.id) {
+                        do { try await Task.sleep(for:.seconds(7)); self.removed = nil } catch {}
+                    }
+            }
+        }
+        .alert("重命名标签",isPresented:$rename) {
+            TextField("标签名称",text:$newTag)
+            Button("取消",role:.cancel) {}
+            Button("保存") {
+                let value = String(newTag.trimmingCharacters(in:.whitespacesAndNewlines).prefix(30))
+                if !value.isEmpty && store.change({ $0.renameTag(tag,to:value) }) { tag = value }
+            }
+        } message:{ Text("使用已有的标签名称会合并两个标签。") }
         .searchable(text: $text, prompt: "搜索收藏")
         .toolbar {
             if selection != 2 {
@@ -241,6 +274,7 @@ struct CollectionPage: View {
                         ForEach(Publication.allCases) { Text($0.name).tag($0.id) }
                     }
                     if selection == 1 {
+                        Toggle("按文章分组",isOn:$byArticle)
                         Toggle("近 30 天",isOn:$recentOnly)
                         if !articleID.isEmpty { Button("取消本篇筛选") { articleID = "" } }
                         Button("随机回顾",systemImage:"shuffle") { note = store.records.notes.randomElement() }
@@ -258,26 +292,55 @@ struct CollectionPage: View {
         let records = store.records
         let names = Set(records.tags.values.flatMap { $0 }).sorted()
         if !untagged && (!names.isEmpty || !tag.isEmpty) {
-            Picker("标签", selection: $tag) {
-                Text("全部").tag("")
-                ForEach(names, id: \.self) { Text($0).tag($0) }
-            }
+            HStack {
+                ScrollView(.horizontal) {
+                    HStack {
+                        ForEach([""]+names,id:\.self) { name in
+                            Button(name.isEmpty ? "全部" : name) { tag = name }
+                                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                                .tint(tag == name ? Color.readerAccent : Color.secondary)
+                        }
+                    }
+                }.scrollIndicators(.hidden)
+                if !tag.isEmpty {
+                    Menu {
+                        Button("重命名或合并",systemImage:"pencil") { newTag = tag; rename = true }
+                        Button("删除此标签",systemImage:"trash",role:.destructive) {
+                            if store.change({ $0.renameTag(tag,to:"") }) { tag = "" }
+                        }
+                    } label: { Image(systemName:"ellipsis.circle").frame(width:44,height:44) }
+                }
+            }.buttonStyle(.borderless)
         }
         let rows = records.favorites.filter { entry in
             let labels = records.tags[entry.id] ?? []
             return (source.isEmpty || source == entry.source.id) && (!untagged || labels.isEmpty) && (tag.isEmpty || labels.contains(tag)) && (text.isEmpty || entry.matches(text) || labels.joined().contains(text))
         }
         if rows.isEmpty { ContentUnavailableView("暂无收藏文章",systemImage:"bookmark",description:Text("在正文页轻点书签即可收藏。")) }
-        ForEach(rows) { entry in
-            ArticleLink(entry: entry, extra: (records.tags[entry.id] ?? []).joined(separator: " · "))
+        let pins = records.pinned ?? []
+        ForEach(rows.filter { pins.contains($0.id) } + rows.filter { !pins.contains($0.id) }) { entry in
+            ArticleLink(entry: entry, extra: (pins.contains(entry.id) ? "置顶 · " : "") + (records.tags[entry.id] ?? []).joined(separator: " · "))
                 .swipeActions {
                     Button("移除", role: .destructive) {
-                        store.change { $0.favorites.removeAll { $0.id == entry.id }; $0.tags[entry.id] = nil }
+                        if store.change({ $0.favorites.removeAll { $0.id == entry.id }; $0.tags[entry.id] = nil; $0.pinned?.remove(entry.id) }) {
+                            removed = entry
+                            oldTags = records.tags[entry.id] ?? []
+                            wasPinned = pins.contains(entry.id)
+                        }
                         tag = ""
                     }
                     Button("标签") { editing = entry }.tint(.indigo)
                 }
-                .contextMenu { Button("编辑标签") { editing = entry } }
+                .contextMenu {
+                    Button("编辑标签",systemImage:"tag") { editing = entry }
+                    Button(pins.contains(entry.id) ? "取消置顶":"置顶",systemImage:"pin") {
+                        store.change { data in
+                            var next = pins
+                            if !next.insert(entry.id).inserted { next.remove(entry.id) }
+                            data.pinned = next
+                        }
+                    }
+                }
         }
     }
     @ViewBuilder private var notes: some View {
@@ -292,8 +355,30 @@ struct CollectionPage: View {
             (text.isEmpty || item.note.contains(text) || item.quote.contains(text) || item.entry.matches(text))
         }
         if rows.isEmpty { ContentUnavailableView("暂无笔记",systemImage:"pencil.line",description:Text("长按正文，划线或写想法。")) }
-        ForEach(rows) { item in
-            ArticleLink(entry: item.entry, mark: item)
+        Picker("排列",selection:$byArticle) {
+            Text("按时间").tag(false)
+            Text("按文章").tag(true)
+        }.pickerStyle(.segmented)
+        if byArticle {
+            let groups = Dictionary(grouping:rows,by:{ $0.entry.id })
+            let ids = groups.keys.sorted { (groups[$0]?.first?.created ?? .distantPast) > (groups[$1]?.first?.created ?? .distantPast) }
+            ForEach(ids,id:\.self) { id in
+                if let group = groups[id],let first = group.first {
+                    Section {
+                        ForEach(group.sorted { ($0.paragraph,$0.offset) < ($1.paragraph,$1.offset) }) { item in noteRow(item) }
+                    } header:{
+                        HStack {
+                            Text(first.entry.article.t).font(.headline).foregroundStyle(Color.pageText).textCase(nil)
+                            Spacer()
+                            ShareLink(item:group.map(\.markdown).joined(separator:"\n\n")) { Image(systemName:"square.and.arrow.up").frame(width:44,height:44) }
+                        }
+                    }
+                }
+            }
+        } else { ForEach(rows.sorted { $0.created > $1.created }) { item in noteRow(item) } }
+    }
+    private func noteRow(_ item:Mark) -> some View {
+            ArticleLink(entry: item.entry, mark: item,compact:byArticle)
                 .swipeActions {
                     Button("删除", role: .destructive) { _ = store.delete(item) }
                     Button("编辑") { note = item }.tint(.indigo)
@@ -301,10 +386,10 @@ struct CollectionPage: View {
                 .contextMenu {
                     Button("编辑笔记") { note = item }
                     Button("只看本篇") { articleID = item.entry.id }
+                    ShareLink(item:store.records.notes.filter { $0.entry.id == item.entry.id }.map(\.markdown).joined(separator:"\n\n")) { Label("分享本篇 Markdown",systemImage:"doc.text") }
                     Button("分享摘录") { sharing = item }
                     Button("复制摘录") { UIPasteboard.general.string = item.quote }
                 }
-        }
     }
 }
 

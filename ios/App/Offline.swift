@@ -75,7 +75,9 @@ struct OfflinePage:View {
     @State private var year = 0
     @State private var source = ""
     @State private var confirm = false
-    @State private var bytes:Int64 = 0
+    @State private var sizes = [Int64](repeating:0,count:4)
+    @State private var clearing = false
+    private func bytes(_ i:Int) -> String { ByteCountFormatter.string(fromByteCount:sizes[i],countStyle:.file) }
     var body:some View {
         List {
             Section {
@@ -97,7 +99,25 @@ struct OfflinePage:View {
                 }
                 if !job.status.isEmpty { Text(job.status).font(.caption).foregroundStyle(Color.detailText) }
             } footer:{ Text("自动下载仅针对书架最新一期。下载可能使用移动数据，建议连接 Wi-Fi。已下载的期次可从书架直接打开，插图仍需联网。") }
-            Section("已下载 \(store.downloads.count) 期 · " + ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)) {
+            Section {
+                LabeledContent("随包目录和正文",value:bytes(2))
+                LabeledContent("主动下载",value:bytes(3))
+                LabeledContent("临时目录和正文",value:bytes(0))
+                LabeledContent("搜索索引",value:bytes(1))
+                Button("清理临时文件",role:.destructive) { clearing = true }
+                    .disabled(job.running || sizes[0]+sizes[1] == 0)
+                    .confirmationDialog("清除临时正文、目录和搜索索引？",isPresented:$clearing,titleVisibility:.visible) {
+                        Button("清理",role:.destructive) {
+                            Task {
+                                do { sizes = try await ReadingCache.shared.storage(clear:true) }
+                                catch { store.problem = "部分缓存未能清除" }
+                            }
+                        }
+                    }
+            } header: { Text("存储空间") } footer: {
+                Text("清理后可重新联网获取。保留随包内容、主动下载、收藏、笔记及阅读记录。")
+            }
+            Section("已下载 \(store.downloads.count) 期") {
                 DownloadList(query:"")
             }
         }.navigationTitle("下载与存储")
@@ -109,10 +129,7 @@ struct OfflinePage:View {
         }
         .task(id:"\(job.running)-\(store.downloads.count)") {
             guard !job.running else { return }
-            bytes = await Task.detached {
-                let urls = (try? FileManager.default.contentsOfDirectory(at:LocalFiles.offline,includingPropertiesForKeys:[.fileSizeKey])) ?? []
-                return urls.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0) }
-            }.value
+            if let values = try? await ReadingCache.shared.storage(clear:false) { sizes = values }
         }
     }
 }

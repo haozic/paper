@@ -16,7 +16,8 @@ struct FindPage: View {
     @State private var history:[String] = UserDefaults.standard.stringArray(forKey:"queries") ?? []
     @State private var scanned = 0
     private var term:String { query.trimmingCharacters(in:.whitespacesAndNewlines) }
-    private var eligible:[Issue] { store.downloads.filter { (year == 0 || year == $0.year) && (filter.isEmpty || filter == $0.source.id) } }
+    @State private var local:[Issue] = []
+    private var eligible:[Issue] { local.filter { (year == 0 || year == $0.year) && (filter.isEmpty || filter == $0.source.id) } }
     private var signature:String { [query,String(scope),String(year),filter,sources,token.uuidString,String(store.downloads.count)].joined(separator:"|") }
     @State private var hits: [Publication: [Entry]] = [:]
     @State private var failed = [String]()
@@ -41,7 +42,7 @@ struct FindPage: View {
                 Label([["篇名、作者及栏目","篇名","作者","栏目","离线全文","收藏文章","笔记"][scope],
                        Publication(rawValue:filter)?.name ?? "全部刊物",year == 0 ? "" : String(year)].filter { !$0.isEmpty }.joined(separator:" · "),systemImage:"slider.horizontal.3")
             }
-            if scope == 4 { NavigationLink("管理全文下载 · 已选 \(eligible.count) 期") { OfflinePage() } }
+            if scope == 4 { NavigationLink("本地全文 · 可查 \(eligible.count) 期") { OfflinePage() } }
             if term.isEmpty && !history.isEmpty {
                 Section("最近搜索") {
                     ForEach(history,id:\.self) { value in Button(value) { query = value } }
@@ -53,7 +54,7 @@ struct FindPage: View {
                 Button("重试 · " + failed.joined(separator: "、")) { token = UUID() }
             }
             if !busy && hits.isEmpty && scope != 6 {
-                Text(query.isEmpty ? (scope == 4 ? "搜索已下载期刊的全文" : "输入关键词") : "没有找到匹配文章")
+                Text(query.isEmpty ? (scope == 4 ? "搜索随包、缓存和已下载的正文" : "输入关键词") : "没有找到匹配文章")
                     .foregroundStyle(Color.detailText)
             }
             if scope == 6 && !term.isEmpty {
@@ -80,7 +81,7 @@ struct FindPage: View {
             }
         }.navigationTitle("搜索")
         .onChange(of:sources) { _,_ in filter = "" }
-        .searchable(text:$query,prompt:scope == 4 ? "搜索已下载的正文" : "输入关键词")
+        .searchable(text:$query,prompt:scope == 4 ? "搜索本地正文" : "输入关键词")
         .onSubmit(of:.search) {
             guard !term.isEmpty else { return }
             history = Array(([term]+history.filter { $0 != term }).prefix(10))
@@ -91,6 +92,11 @@ struct FindPage: View {
     private func run() async {
             let term = self.term
             hits = [:]; failed = []; limits = [:]; snippets = [:]; scanned = 0
+            if scope == 4 {
+                let list = await ReadingCache.shared.searchable(store.downloads)
+                guard !Task.isCancelled else { return }
+                local = list
+            }
             busy = !term.isEmpty && scope != 6
             guard busy else { return }
             do { try await Task.sleep(for:.milliseconds(350)) } catch { return }
@@ -112,9 +118,10 @@ struct FindPage: View {
                 let favorites = store.records.favorites.filter { (filter.isEmpty || filter == $0.source.id) && (year == 0 || $0.article.y == year) && $0.matches(term) }
                 hits = Dictionary(grouping:favorites,by:\.source)
             } else {
+                let selectedYear = year
                 await withTaskGroup(of: (Publication, [Entry]?).self) { group in
                     for source in Publication.allCases where enabled(sources,source) && (filter.isEmpty || source.id == filter) {
-                        group.addTask { (source, try? await Library.search(source, query: term)) }
+                        group.addTask { (source, try? await Library.search(source, query: term,year:selectedYear)) }
                     }
                     for await (source, rows) in group {
                         if Task.isCancelled { return }
@@ -210,6 +217,8 @@ struct HistoryPage: View {
 }
 
 struct SettingsPage: View {
+    @AppStorage("lastBackup") private var backup = 0.0
+    private var version:String { Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "" }
     @AppStorage("collapseIssues") private var continuous = false
     @AppStorage("newBadges") private var badges = true
     @AppStorage("appearance") private var appearance = 0
@@ -257,26 +266,31 @@ struct SettingsPage: View {
                     Label("下载与存储",systemImage:"arrow.down.circle")
                         .badge(store.downloads.count)
                 }
-                NavigationLink { BackupPage() } label: { Label("备份与恢复",systemImage:"externaldrive") }
+                NavigationLink { BackupPage() } label: {
+                    LabeledContent {
+                        if backup > 0 { Text(Date(timeIntervalSince1970:backup),style:.date) }
+                        else { Text("尚未导出") }
+                    } label: { Label("备份与恢复",systemImage:"externaldrive") }
+                }
             }
             Section {
                 NavigationLink {
                     List {
-                        Section("知更助手 · 2.4") { Text("个人阅读器，支持本机笔记、离线阅读与系统朗读。") }
+                        Section("知更助手 · " + version) { Text("个人阅读器，支持本机笔记、离线阅读与系统朗读。") }
                         Section("内容来源") {
                             Link("求是 · 求是网",destination:URL(string:"https://www.qstheory.cn/qs/mulu.htm")!)
                             Link("红旗文稿 · 求是网",destination:URL(string:"https://www.qstheory.cn/hqwglist/mulu.htm")!)
                             Link("党建研究 · 共产党员网",destination:URL(string:"https://djyj.12371.cn/01")!)
                             Link("学习时报",destination:URL(string:"https://paper.studytimes.cn/")!)
                         }
-                        Section("版权说明") { Text("文章与图片版权归原作者及出版机构所有。") }
-                    }.navigationTitle("关于")
-                } label: { Label("关于知更助手",systemImage:"info.circle") }
                 NavigationLink { List(ReaderFont.all,id:\.name) { face in
                     NavigationLink(face.name) {
                         ScrollView { Text(face.license).font(.footnote).textSelection(.enabled).padding() }
                     }
                 }.navigationTitle("字体许可") } label: { Label("字体许可",systemImage:"doc.text") }
+                        Section("版权说明") { Text("文章与图片版权归原作者及出版机构所有。") }
+                    }.navigationTitle("关于")
+                } label: { Label("关于知更助手",systemImage:"info.circle") }
             } footer: { Text("收藏、笔记和记录仅保存在本机。删除应用前请注意保留数据。") }
         }.labelStyle(SettingsLabel()).navigationTitle("设置")
     }

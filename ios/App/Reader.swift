@@ -65,6 +65,9 @@ struct Reader: View {
                 LazyVStack(alignment:.leading,spacing:15) {
                     Text(article.t).font(.system(size:titleSize,weight:.bold)).foregroundStyle(Color.pageText).lineSpacing(6).multilineTextAlignment(.center)
                         .frame(maxWidth:.infinity).padding(.top,18).id(-1)
+                        .onGeometryChange(for:Bool.self) { $0.frame(in:.named("readerViewport")).maxY > 0 } action:{ visible in
+                            if visible { position = -1; visibleOffset = 0 }
+                        }
                     Text([article.author,issue.source.name,issue.label].filter { !$0.isEmpty }.joined(separator:" · "))
                         .font(.subheadline).foregroundStyle(Color.detailText)
                         .multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.bottom,12)
@@ -74,7 +77,7 @@ struct Reader: View {
                                 let rect = geo.frame(in:.named("readerViewport"))
                                 return rect.minY <= 0 && rect.maxY > 0 ? -rect.minY : -1
                             } action: { distance in
-                                if distance >= 0 { visibleOffset = distance; position = i }
+                                if distance >= 0 { visibleOffset = distance; if position != i { position = i } }
                             }
 
                     }
@@ -86,7 +89,7 @@ struct Reader: View {
                     let frame = geometry.frame(in:.named("readerViewport"))
                     guard viewportHeight > 0 else { return 0 }
                     return Records.percent(offset:Double(-frame.minY),height:Double(max(0,frame.height-120)),viewport:Double(viewportHeight))
-                } action: { value in progress = value; if value == 0 { position = -1; visibleOffset = 0 } }
+                } action: { value in progress = value; if value == 0 && !dragStarted { position = -1; visibleOffset = 0 } }
             }
             .simultaneousGesture(DragGesture(minimumDistance:8).onChanged { drag in
                 lastTouch = Date()
@@ -123,7 +126,7 @@ struct Reader: View {
             }
             .onChange(of:voice.returnToText) { _,_ in
                 detached = false
-                if listening { locate(voice.paragraph,proxy) }
+                if listening { dismissedSearch = true; locate(voice.paragraph,proxy) }
                 else if let i = articles.firstIndex(where:{ $0.u == voice.current?.u }) { move(i) }
             }
             .onChange(of:voice.sentence) { _,_ in
@@ -183,8 +186,8 @@ struct Reader: View {
             if next == .active { since = Date() }
             else { flush(); since = nil }
         }
-        .onAppear { voice.readerVisible = true }
-        .onDisappear { flush(); since = nil; voice.readerVisible = false }
+        .onAppear { voice.readerVisible = true; voice.readerIssue = issue.id }
+        .onDisappear { flush(); since = nil; voice.readerVisible = false; voice.readerIssue = nil }
     }
 
     private func toggleChrome() {
@@ -297,7 +300,7 @@ struct Reader: View {
     private func bookmark() {
         let current = entry
         if favorite {
-            store.change { r in r.favorites.removeAll { $0.id == current.id }; r.tags[current.id] = nil }
+            store.change { r in r.favorites.removeAll { $0.id == current.id }; r.tags[current.id] = nil; r.pinned?.remove(current.id) }
         } else if store.change({ $0.favorites.insert(current,at:0) }) { tagging = true }
     }
     private func showVoice() { speech = true }

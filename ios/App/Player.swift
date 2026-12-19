@@ -10,6 +10,7 @@ final class Player: ObservableObject {
     @Published private(set) var paused = false
     @Published var presented = false
     @Published var readerVisible = false
+    var readerIssue:String?
     @Published var deadline:Date?
     @Published var endAfterArticle = false
     @Published var error:String?
@@ -139,9 +140,9 @@ final class Player: ObservableObject {
         let key = "speech." + rows[index].u
         let saved = prefs.object(forKey:key) as? Int
         register()
-        select(index,from:from ?? saved ?? -1)
+        select(index,from:from ?? saved ?? -1,restore:from == nil)
     }
-    func select(_ i:Int,from:Int = -1) {
+    func select(_ i:Int,from:Int = -1,restore:Bool = false) {
         guard articles.indices.contains(i),let edition else { return }
         engine.stop()
         index = i
@@ -155,7 +156,7 @@ final class Player: ObservableObject {
         }
         paragraph = blocks.indices.contains(from) ? from : -1
         let offset = prefs.integer(forKey:"sentence." + row.u)
-        play(at:prefs.object(forKey:"speech." + row.u) as? Int == from && from >= 0 ? offset : 0)
+        play(at:restore && from >= 0 ? offset : 0)
     }
     func step(_ delta:Int) {
         guard playing else { return }

@@ -72,6 +72,14 @@ struct Records: Codable {
         v.seconds += seconds
         days[key, default: [:]][entry.id] = v
     }
+    mutating func renameTag(_ old:String,to new:String) {
+        for (id,labels) in tags where labels.contains(old) {
+            var names = Set(labels)
+            names.remove(old)
+            if !new.isEmpty { names.insert(new) }
+            tags[id] = names.sorted()
+        }
+    }
     mutating func update(_ mark: Mark) {
         notes.removeAll { $0.id == mark.id }
         notes.insert(mark, at: 0)
@@ -111,7 +119,7 @@ extension Library {
         try await ReadingCache.shared.resolve(entry)
     }
 
-    static func search(_ source: Publication, query: String) async throws -> [Entry] {
+    static func search(_ source: Publication, query: String, year selectedYear:Int = 0) async throws -> [Entry] {
         var results: [Entry] = []
         func append(_ rows: [Article]) {
             for article in rows where article.h != .missing {
@@ -122,11 +130,20 @@ extension Library {
         if source == .studytimes {
             let list = await ReadingCache.shared.catalog(source)
             let years = Set(list.map { String($0.year) })
-            for year in years.sorted(by: >) {
+            var missing = false
+            for year in years.sorted(by: >) where selectedYear == 0 || year == String(selectedYear) {
                 try Task.checkCancellation()
-                let rows: [Article] = try await fetch("data/studytimes/years/\(year).json", version: stamp)
-                append(rows)
+                let key = list.first(where:{ String($0.year) == year })?.date ?? stamp
+                do { append(try await ReadingCache.shared.paperYear(year,revision:key)) }
+                catch {
+                    missing = true
+                    let files = await ReadingCache.shared.searchable(LocalFiles.list())
+                    for issue in files where issue.source == source && String(issue.year) == year {
+                        if let edition = await ReadingCache.shared.local(issue) { append(edition.articles) }
+                    }
+                }
             }
+            if missing && results.isEmpty { throw LibraryError.unavailable }
         } else {
             let list = await ReadingCache.shared.catalog(source)
             for issue in list { append(issue.articles) }

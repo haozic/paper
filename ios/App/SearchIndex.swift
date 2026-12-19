@@ -4,6 +4,7 @@ import Foundation
 // the original paragraph so collisions never produce incorrect search results.
 struct SearchIndex:Codable {
     let modified:Date
+    var origin:String? = nil
     var bits = Data(repeating:0,count:16384)
     static func pairs(_ text:String,_ visit:(Int)->Bool) -> Bool {
         var previous:UInt32?
@@ -30,12 +31,24 @@ struct SearchIndex:Codable {
         Paragraph.parse(book.edition.bodies[article.u] ?? "",article:article).filter { $0.image == nil }.map { $0.text.replacingOccurrences(of:"**",with:"") }
     }
     static func search(_ issue:Issue,_ term:String) throws -> [TextHit] {
-        let date = try LocalFiles.path(issue).resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate ?? .distantPast
+        let file = issue.id+".json"
+        let offline = LocalFiles.path(issue)
+        let temporary = URL.cachesDirectory.appending(path:"Reader").appending(path:file)
+        let seed = ReadingCache.starter.appending(path:file)
+        func modified(_ url:URL) -> Date? { try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate }
+        let disk = modified(offline)
+        let cache = modified(temporary)
+        let source = (cache ?? .distantPast) > (disk ?? .distantPast) ? temporary : (disk == nil ? seed:offline)
+        guard let date = modified(source) else { throw LibraryError.unavailable }
         let url = path(issue)
-        let old = try? JSONDecoder().decode(Self.self,from:Data(contentsOf:url))
+        var old = try? JSONDecoder().decode(Self.self,from:Data(contentsOf:url))
+        if old?.origin != source.path { old = nil }
         if let old,old.modified == date,!old.possible(term) { return [] }
-        let book = try LocalFiles.read(issue)
+        let book:Download
+        if source == offline { book = try LocalFiles.read(issue) }
+        else { book = Download(issue:issue,edition:try JSONDecoder().decode(Edition.self,from:Data(contentsOf:source))) }
         var index = Self(modified:date)
+        index.origin = source.path
         var results = [TextHit]()
         for article in book.edition.readable {
             try Task.checkCancellation()

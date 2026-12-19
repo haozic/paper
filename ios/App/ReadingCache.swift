@@ -84,6 +84,51 @@ actor ReadingCache {
         let value = try await edition(issue,version:Library.stamp,force:saved != nil)
         return Download(issue:issue,edition:value)
     }
+    func searchable(_ downloads:[Issue]) -> [Issue] {
+        var list = downloads
+        var known = Set(downloads.map(\.id))
+        let fm = FileManager.default
+        let files = Set([root,bundled].flatMap { (try? fm.contentsOfDirectory(atPath:$0.path)) ?? [] })
+        for source in Publication.allCases {
+            for issue in catalog(source) where files.contains(issue.id+".json") && known.insert(issue.id).inserted {
+                list.append(issue)
+            }
+        }
+        return list.sorted { ($0.year,$0.number) > ($1.year,$1.number) }
+    }
+
+    func paperYear(_ year:String,revision:String) async throws -> [Article] {
+        let file = root.appending(path:"year"+year+".json")
+        struct Saved:Codable { let revision:String; let rows:[Article] }
+        let old = decode(Saved.self,file)
+        if let old,old.revision == revision { return old.rows }
+        do {
+            let rows:[Article] = try await Library.fetch("data/studytimes/years/\(year).json",version:revision)
+            try? LocalFiles.write(Saved(revision:revision,rows:rows),to:file)
+            return rows
+        } catch {
+            if let old { return old.rows }
+            throw error
+        }
+    }
+
+    func storage(clear:Bool) throws -> [Int64] {
+        let fm = FileManager.default
+        let folders = [root,URL.cachesDirectory.appending(path:"TextIndex"),bundled,LocalFiles.offline]
+        var counts:[Int64] = []
+        for (index,folder) in folders.enumerated() {
+            let files = (try? fm.contentsOfDirectory(at:folder,includingPropertiesForKeys:[.fileSizeKey])) ?? []
+            var bytes:Int64 = 0
+            for file in files where file.pathExtension == "json" {
+                if clear && index < 2 { try fm.removeItem(at:file) }
+                else { bytes += Int64((try? file.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0) }
+            }
+            counts.append(bytes)
+        }
+        if clear { catalogs.removeAll(); lastCheck.removeAll() }
+        return counts
+    }
+
     private func prune() {
         let fm = FileManager.default
         let urls = (try? fm.contentsOfDirectory(at:root,includingPropertiesForKeys:[.contentModificationDateKey])) ?? []

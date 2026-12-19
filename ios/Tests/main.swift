@@ -103,4 +103,26 @@ var searchIndex = SearchIndex(modified:now)
 searchIndex.insert("现代化产业体系 ABC 📖学习")
 precondition(searchIndex.possible("产业体系") && searchIndex.possible("abc") && searchIndex.possible("📖学习"))
 precondition(!searchIndex.possible("数据库检索"))
-print("Archive, text index, records and offline tests passed")
+let pieces = "“中文📖。”第二句！最后一句"
+let ranges = TextMap.sentences(pieces)
+precondition(ranges.count == 3)
+precondition(ranges.map { (pieces as NSString).substring(with:$0) }.joined() == pieces)
+precondition(TextMap.hits("📖读书读书","读书").map(\.location) == [2,4])
+let bundledIssues = await coldCache.searchable([])
+precondition(bundledIssues.count == 4)
+let unique = await coldCache.searchable(bundledIssues)
+precondition(unique.count == 4)
+var next = merged
+next.tags[item.id] = ["学习","工作"]
+next.renameTag("学习",to:"工作")
+precondition(next.tags[item.id] == ["工作"])
+next.pinned = [item.id]
+next.offsets = [item.id:155.5]
+isolated.set(1.75,forKey:"speed")
+let newArchive = try Archive(next,defaults:isolated)
+_ = try newArchive.validated()
+isolated.removePersistentDomain(forName:suite)
+var destination = Records()
+destination.merge(next)
+precondition(destination.offsets?[item.id] == 155.5 && destination.pinned?.contains(item.id) == true)
+print("Archive, text index, records, sentence ranges, tags and offline tests passed")
