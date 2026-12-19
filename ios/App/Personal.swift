@@ -57,11 +57,22 @@ struct Home: View {
     @StateObject private var personal = Personal()
     @AppStorage("appearance") private var appearance = 0
     var body: some View {
-        TabView {
-            NavigationStack { Shelf() }.tabItem { Label("书架", systemImage: "books.vertical") }
-            NavigationStack { CollectionPage() }.tabItem { Label("收藏", systemImage: "bookmark") }
-            NavigationStack { SettingsPage() }.tabItem { Label("设置", systemImage: "gearshape") }
-            NavigationStack { FindPage() }.tabItem { Label("搜索", systemImage: "magnifyingglass") }
+        Group {
+            if #available(iOS 18.0, *) {
+                TabView {
+                    Tab("书架",systemImage:"books.vertical") { NavigationStack { Shelf() } }
+                    Tab("收藏",systemImage:"bookmark") { NavigationStack { CollectionPage() } }
+                    Tab("设置",systemImage:"gearshape") { NavigationStack { SettingsPage() } }
+                    Tab(role:.search) { NavigationStack { FindPage() } }
+                }
+            } else {
+                TabView {
+                    NavigationStack { Shelf() }.tabItem { Label("书架",systemImage:"books.vertical") }
+                    NavigationStack { CollectionPage() }.tabItem { Label("收藏",systemImage:"bookmark") }
+                    NavigationStack { SettingsPage() }.tabItem { Label("设置",systemImage:"gearshape") }
+                    NavigationStack { FindPage() }.tabItem { Label("搜索",systemImage:"magnifyingglass") }
+                }
+            }
         }
         .environmentObject(personal)
         .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
@@ -87,7 +98,7 @@ struct ArticleLink: View {
                 }
                 Text(entry.article.t).font(mark == nil ? .headline : .subheadline).fixedSize(horizontal: false, vertical: true)
                 Text([entry.subtitle, extra].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Color.detailText)
             }.padding(.vertical, 5)
         }
     }
@@ -137,6 +148,7 @@ struct CollectionPage: View {
                 if selection == 2 { DownloadList(query: text) }
             }
         }
+        .background(Color.pageBase)
         .navigationTitle("收藏")
         .searchable(text: $text, prompt: "搜索收藏")
         .onChange(of: selection) { _,_ in text = "" }
@@ -164,7 +176,7 @@ struct CollectionPage: View {
                         store.change { $0.favorites.removeAll { $0.id == entry.id }; $0.tags[entry.id] = nil }
                         tag = ""
                     }
-                    Button("标签") { editing = entry }.tint(.blue)
+                    Button("标签") { editing = entry }.tint(.indigo)
                 }
                 .contextMenu { Button("编辑标签") { editing = entry } }
         }
@@ -176,7 +188,7 @@ struct CollectionPage: View {
             ArticleLink(entry: item.entry, mark: item)
                 .swipeActions {
                     Button("删除", role: .destructive) { store.change { $0.notes.removeAll { $0.id == item.id } } }
-                    Button("编辑") { note = item }.tint(.blue)
+                    Button("编辑") { note = item }.tint(.indigo)
                 }
                 .contextMenu {
                     Button("编辑笔记") { note = item }
@@ -190,7 +202,7 @@ struct DownloadList: View {
     @EnvironmentObject private var store: Personal
     let query: String
     var body: some View {
-        if store.downloads.isEmpty { Text("在期刊目录中选择「下载本期」").foregroundStyle(.secondary) }
+        if store.downloads.isEmpty { Text("在期刊目录中选择「下载本期」").foregroundStyle(Color.detailText) }
         ForEach(store.downloads.filter { query.isEmpty || ($0.source.name + $0.label).contains(query) }) { issue in
             NavigationLink {
                 List { Contents(issue: issue, version: "offline") }.navigationTitle(issue.label)

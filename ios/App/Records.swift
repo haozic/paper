@@ -45,6 +45,13 @@ struct Records: Codable {
     var days: [String: [String: Visit]] = [:]
     var positions: [String: Int] = [:]
 
+    var progress: [String:Int]? = nil
+    mutating func remember(_ id:String, position:Int, total:Int, finished:Bool = false) {
+        guard total > 0 else { return }
+        positions[id] = min(position,total-1)
+        if progress == nil { progress = [:] }
+        progress?[id] = finished ? 100 : max(0,min(99,Int(Double(position + 1) * 100 / Double(total))))
+    }
     static func key(_ date: Date) -> String {
         let p = Calendar.current.dateComponents([.year,.month,.day], from: date)
         return String(format: "%04d-%02d-%02d", p.year!, p.month!, p.day!)

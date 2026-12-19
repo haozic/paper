@@ -51,4 +51,15 @@ precondition(restored.tags[item.id] == ["学习"] && restored.favorites.first?.i
 let local = Download(issue: item.issue, edition: Edition(articles: [item.article], bodies: [item.article.u:"离线正文"]))
 let copy = try JSONDecoder().decode(Download.self, from: JSONEncoder().encode(local))
 precondition(copy.edition.readable.first?.id == item.article.u)
+// A 1.x backup has positions but no progress key.
+var upgraded = restored
+precondition(upgraded.progress == nil)
+upgraded.remember(item.id,position:8,total:25)
+precondition(upgraded.progress?[item.id] == 36)
+upgraded.remember(item.id,position:21,total:25,finished:true)
+let reopened = try JSONDecoder().decode(Records.self,from:JSONEncoder().encode(upgraded))
+precondition(reopened.progress?[item.id] == 100 && reopened.positions[item.id] == 21)
+precondition(reopened.notes.first?.note == "重读")
+let headings = Paragraph.parse("**一、标题**\n**（一）小节**\n正文", article:item.article)
+precondition(headings.map(\.primaryHeading) == [true,false,false])
 print("Records and offline tests passed")

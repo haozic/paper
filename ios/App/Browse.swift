@@ -1,6 +1,11 @@
 import SwiftUI
 
 struct FindPage: View {
+    let initialSource: Publication?
+    init(source:Publication? = nil) {
+        initialSource = source
+        _filter = State(initialValue:source?.id ?? "")
+    }
     @EnvironmentObject private var store: Personal
     @State private var query = ""
     @AppStorage("sources") private var sources = allSources
@@ -27,7 +32,7 @@ struct FindPage: View {
             }
             if !busy && hits.isEmpty {
                 Text(query.isEmpty ? (offline ? "搜索已下载期刊的全文" : "搜索篇名、栏目和作者") : "没有找到匹配文章")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.detailText)
             }
             ForEach(Publication.allCases) { source in
                 if let rows = hits[source], !rows.isEmpty {
@@ -43,7 +48,7 @@ struct FindPage: View {
                 }
             }
         }.navigationTitle("搜索")
-        .onChange(of:offline) { _,_ in filter = "" }
+        .onChange(of:offline) { _,_ in filter = initialSource?.id ?? "" }
         .onChange(of:sources) { _,_ in filter = "" }
         .searchable(text: $query, prompt: offline ? "搜索正文" : "篇名、栏目或作者")
         .task(id: "\(query)|\(offline)|\(token)|\(filter)|\(sources)") {
@@ -139,7 +144,7 @@ struct HistoryPage: View {
         }.navigationTitle("阅读记录")
     }
     private func metric(_ value: String,_ title: String) -> some View {
-        VStack { Text(value).font(.title2.bold()); Text(title).font(.caption).foregroundStyle(.secondary) }.frame(maxWidth: .infinity)
+        VStack { Text(value).font(.title2.bold()); Text(title).font(.caption).foregroundStyle(Color.detailText) }.frame(maxWidth: .infinity)
     }
 }
 
@@ -149,7 +154,7 @@ struct SettingsPage: View {
     @AppStorage("size") private var size = 19.0
     @AppStorage("spacing") private var spacing = 0.42
     @AppStorage("voiceID") private var voiceID = ""
-    @AppStorage("paper") private var paper = 1
+    @AppStorage("paper") private var paper = 4
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var store: Personal
     var body: some View {
@@ -162,7 +167,7 @@ struct SettingsPage: View {
                             Text("读书之法，在循序而渐进，熟读而精思。")
                                 .font(font.isEmpty ? .system(size:size) : .custom(font,size:size)).lineSpacing(size*spacing)
                                 .padding(.vertical,12)
-                        }.listRowBackground(scheme == .dark ? Color(white:0.105) : Color.papers[paper])
+                        }.listRowBackground(Color.paper(paper,scheme))
                         ReadingControls()
                     }.navigationTitle("阅读设置").navigationBarTitleDisplayMode(.inline)
                 } label: { Label("阅读设置",systemImage:"textformat.size") }
@@ -170,7 +175,7 @@ struct SettingsPage: View {
                     HStack {
                         Label("朗读设置",systemImage:"waveform")
                         Spacer()
-                        Text(voiceID.isEmpty ? "系统默认" : (Voices.resolve(voiceID)?.name ?? "系统默认")).foregroundStyle(.secondary)
+                        Text(voiceID.isEmpty ? "系统默认" : (Voices.resolve(voiceID)?.name ?? "系统默认")).foregroundStyle(Color.detailText)
                     }
                 }
                 Picker(selection:$appearance) {

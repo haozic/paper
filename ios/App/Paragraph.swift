@@ -6,6 +6,11 @@ struct Paragraph {
     var centered = false
     var heading = false
     var caption = false
+    var primaryHeading: Bool {
+        guard heading && !caption else { return false }
+        let plain = text.replacingOccurrences(of:"**",with:"")
+        return plain.range(of:#"^(?:[（(]|[0-9]+[.、])"#, options:.regularExpression) == nil
+    }
 
     static func parse(_ body: String, article: Article) -> [Paragraph] {
         var result: [Paragraph] = []

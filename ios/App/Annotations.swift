@@ -63,7 +63,6 @@ struct Selectable: UIViewRepresentable {
     let spacing: CGFloat
     let hit: String
     let indent: Bool
-    let dark: Bool
     let edit: (Mark) -> Void
     let save: (Mark) -> Void
 
@@ -95,7 +94,7 @@ struct Selectable: UIViewRepresentable {
         let plain = block.text.replacingOccurrences(of:"**",with:"")
         let content = NSMutableAttributedString(string:plain, attributes:[
             .font:font, .paragraphStyle:style,
-            .foregroundColor:block.caption ? UIColor.secondaryLabel : (block.heading ? (dark ? UIColor.systemOrange : UIColor(red:0.61,green:0.17,blue:0.14,alpha:1)) : UIColor(white:dark ? 0.77 : 0.16, alpha:1))
+            .foregroundColor:block.caption ? Palette.detail : (block.primaryHeading ? Palette.heading : Palette.text)
         ])
         if !hit.isEmpty {
             let range = (plain as NSString).range(of:hit,options:.caseInsensitive)

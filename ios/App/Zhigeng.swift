@@ -15,7 +15,7 @@ struct Retry: View {
     let action: () -> Void
     var body: some View {
         VStack(spacing: 12) {
-            Text(message).foregroundStyle(.secondary)
+            Text(message).foregroundStyle(Color.detailText)
             Button("重新加载", action: action)
         }.frame(maxWidth: .infinity).padding()
     }
@@ -65,18 +65,21 @@ struct Shelf: View {
             }
             if let recent {
                 NavigationLink { OpenEntry(entry:recent,mark:nil,query:"") } label: {
-                    HStack(spacing:14) {
-                        Image(systemName:"book.pages").font(.title2).foregroundStyle(Color.readerAccent)
-                        VStack(alignment:.leading,spacing:6) {
-                            Text("继续阅读 · " + recent.source.name).font(.caption).foregroundStyle(.secondary)
-                            Text(recent.article.t).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                    HStack(spacing:12) {
+                        VStack(alignment:.leading,spacing:7) {
+                            HStack(spacing:6) {
+                                Image(systemName:"book").foregroundStyle(Color.readerAccent)
+                                Text("继续阅读 · " + recent.source.name).foregroundStyle(Color.detailText)
+                            }.font(.subheadline)
+                            Text(recent.article.t).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
                         }
-                        Spacer()
-                        Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
-                    }.padding(16).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:20))
-                }.buttonStyle(.plain).padding(.horizontal,20).padding(.top,8).frame(maxWidth:850)
+                        Spacer(minLength:0)
+                        if let progress = store.records.progress?[recent.id] { ReadingRing(percent:progress) }
+                        else { Image(systemName:"chevron.right").foregroundStyle(.tertiary) }
+                    }.padding(.vertical,14).overlay(alignment:.bottom) { Divider() }.contentShape(Rectangle())
+                }.buttonStyle(.plain).padding(.horizontal,24).frame(maxWidth:850)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 205), spacing: 26)], spacing: 32) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 205), spacing: 32)], spacing: 24) {
                 ForEach(Publication.allCases.filter { enabled(sources,$0) }) { source in
                     NavigationLink {
                         Catalog(source: source, version: versions[source.id]?.version ?? stamp)
@@ -88,8 +91,8 @@ struct Shelf: View {
             .padding(.horizontal, 24).padding(.vertical, 22)
             .frame(maxWidth: 850).frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("知更助手")
+        .background(Color.pageBase)
+        .navigationTitle("书架")
         .toolbar {
             NavigationLink { SourcesPage() } label: { Label("管理阅读源",systemImage:"plus") }
             NavigationLink { HistoryPage() } label: { Label("阅读记录",systemImage:"clock") } }
@@ -110,6 +113,7 @@ struct Shelf: View {
 }
 
 struct Book: View {
+    @Environment(\.colorScheme) private var scheme
     let source: Publication
     let revision: Revision?
     let paperDate: String
@@ -124,11 +128,11 @@ struct Book: View {
             Color.clear.aspectRatio(0.71, contentMode: .fit)
                 .overlay {
                     AsyncImage(url: stamp.isEmpty ? nil : Library.url(source.cover, version: revision?.cover ?? stamp)) { image in
-                        image.resizable().scaledToFit()
+                        image.resizable().scaledToFit().brightness(scheme == .dark ? -0.17 : 0)
                     } placeholder: {
                         ZStack {
                             Color(uiColor: .secondarySystemGroupedBackground)
-                            Text(source.name).font(.title3.bold()).foregroundStyle(.secondary)
+                            Text(source.name).font(.title3.bold()).foregroundStyle(Color.detailText)
                         }
                     }
                     .overlay {
@@ -139,7 +143,7 @@ struct Book: View {
                     .shadow(color:.black.opacity(0.13),radius:9,x:3,y:8)
                 }
             Text(source.name).font(.headline).padding(.top, 16)
-            Text(subtitle).font(.caption).foregroundStyle(.secondary).padding(.top, 4)
+            Text(subtitle).font(.caption).foregroundStyle(Color.detailText).padding(.top, 4)
         }.contentShape(Rectangle())
     }
 }
@@ -149,39 +153,39 @@ struct Catalog: View {
     let version: String
     @State private var issues: [Issue] = []
     @State private var failed = false
-    @State private var year = 0
     @State private var selected = ""
     @State private var revision = ""
     @State private var retry = 0
     private var years: [Int] { Array(Set(issues.map(\.year))).sorted(by: >) }
-    private var visible: [Issue] { issues.filter { $0.year == year } }
+    @State private var choosing = false
+    @State private var searching = false
 
     var body: some View {
         Group {
-            if source == .studytimes, let day = issues.first(where:{ $0.id == selected }) {
-                PaperPage(days:issues,day:day,version:revision,selected:$selected).id(day.id + revision)
-            } else {
-                List {
-                    ForEach(visible) { issue in
-                        Section {
-                            Button {
-                                withAnimation(.snappy) { selected = selected == issue.id ? "" : issue.id }
-                            } label: {
-                                HStack(spacing:10) {
-                                    Text("第 \(issue.number) 期").font(.headline)
-                                    Spacer()
-                                    Text("\(issue.count) 篇").font(.subheadline).foregroundStyle(.secondary)
-                                    Image(systemName:"chevron.right").font(.caption.bold())
-                                        .rotationEffect(.degrees(selected == issue.id ? 90 : 0))
-                                }.frame(minHeight:34).contentShape(Rectangle())
-                            }.buttonStyle(.plain).foregroundStyle(selected == issue.id ? Color.readerAccent : Color.primary)
-                            if selected == issue.id {
-                                Contents(issue:issue,version:revision).id(issue.id+revision)
+            if let day = issues.first(where:{ $0.id == selected }) {
+                if source == .studytimes {
+                    PaperPage(days:issues,day:day,version:revision,selected:$selected).id(day.id + revision)
+                } else {
+                    List {
+                        HStack {
+                            VStack(alignment:.leading,spacing:6) {
+                                Text(day.label).font(.title3.bold())
+                                Text("\(day.count) 篇 · 本期目录").font(.subheadline).foregroundStyle(Color.detailText)
                             }
-                        }
-                    }
-                }.listSectionSpacing(12).id(year)
-            }
+                            Spacer()
+                            Button { choosing = true } label: {
+                                HStack(spacing:4) {
+                                    Text("往期")
+                                    Image(systemName:"chevron.down").font(.caption)
+                                }.font(.subheadline.weight(.medium)).foregroundStyle(Color.selectedInk)
+                                    .padding(.horizontal,12).padding(.vertical,8).background(Color.selectionFill,in:Capsule())
+                                    .frame(minHeight:44)
+                            }.buttonStyle(.plain)
+                        }.listRowSeparator(.hidden)
+                        Contents(issue:day,version:revision).id(day.id + revision)
+                    }.listStyle(.plain).id(day.id)
+                }
+            } else { Color.clear }
         }
         .overlay {
             if failed {
@@ -191,18 +195,29 @@ struct Catalog: View {
         .navigationTitle(source.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if year > 0 && source != .studytimes {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        ForEach(years, id: \.self) { value in
-                            Button(String(value) + " 年") {
-                                year = value
-                                selected = visible.first?.id ?? ""
+            Button { searching = true } label: { Label("搜索本刊",systemImage:"magnifyingglass") }
+        }
+        .navigationDestination(isPresented:$searching) { FindPage(source:source) }
+        .sheet(isPresented:$choosing) {
+            NavigationStack {
+                List {
+                    ForEach(years,id:\.self) { year in
+                        Section(String(year)+" 年") {
+                            ForEach(issues.filter { $0.year == year }) { item in
+                                Button { selected = item.id; choosing = false } label: {
+                                    HStack {
+                                        Text("第 \(item.number) 期").foregroundStyle(Color.pageText)
+                                        Spacer()
+                                        Text("\(item.count) 篇").foregroundStyle(Color.detailText)
+                                        if selected == item.id { Image(systemName:"checkmark") }
+                                    }.contentShape(Rectangle())
+                                }
                             }
                         }
-                    } label: { HStack { Text(String(year)+" 年"); Image(systemName:"chevron.down").font(.caption) } }
-                }
-            }
+                    }
+                }.navigationTitle("往期").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ClosePanel { choosing = false } }
+            }.presentationDetents([.medium,.large])
         }
         .task(id: retry) { await load(version.isEmpty ? String(Int(Date().timeIntervalSince1970)) : version) }
         .refreshable { await load(String(Int(Date().timeIntervalSince1970))) }
@@ -216,8 +231,7 @@ struct Catalog: View {
             try Task.checkCancellation()
             revision = key
             issues = list
-            year = newest.year
-            selected = newest.id
+            if !list.contains(where:{ $0.id == selected }) { selected = newest.id }
         } catch {
             if !Task.isCancelled { failed = true }
         }
@@ -240,7 +254,7 @@ struct Contents: View {
                 let readable = edition.readable
                 if !readable.isEmpty {
                     if store.downloads.contains(where: { $0.id == issue.id }) {
-                        Label("正文已下载",systemImage:"checkmark.circle").foregroundStyle(.secondary)
+                        Label("正文已下载",systemImage:"checkmark.circle").foregroundStyle(Color.detailText)
                     } else {
                         Button("下载本期正文",systemImage:"arrow.down.circle") {
                             store.save(Download(issue:issue,edition:edition))
@@ -250,24 +264,33 @@ struct Contents: View {
                 ForEach(articles.indices, id: \.self) { index in
                     let item = articles[index]
                     if !item.section.isEmpty && (index == 0 || item.section != articles[index-1].section) {
-                        Text(item.section).font(.subheadline.bold()).foregroundStyle(Color.readerAccent).padding(.top,6).id("plate-\(index)")
+                        Text(item.section).font(.subheadline.bold()).foregroundStyle(Color.detailText).padding(.top,6).id("plate-\(index)")
                     }
                     if let position = readable.firstIndex(where: { $0.id == item.id }) {
                         NavigationLink {
                             Reader(issue: issue, edition: edition, articles: readable, index: position)
                         } label: {
+                            HStack {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(item.t).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+                                Text(item.t).foregroundStyle(Color.pageText).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                                 if !item.author.isEmpty {
-                                    Text(item.author).font(.caption).foregroundStyle(.secondary)
+                                    Text(item.author).font(.caption).foregroundStyle(Color.detailText)
                                 }
                             }.padding(.vertical, 4)
+                            Spacer(minLength:0)
+                            let key = Entry(source:issue.source,article:item).id
+                            if let percent = store.records.progress?[key], percent > 0 {
+                                Text(percent == 100 ? "已读" : "在读").font(.caption.weight(.medium))
+                                    .foregroundStyle(Color.selectedInk).padding(.horizontal,8).padding(.vertical,4)
+                                    .background(Color.selectionFill,in:Capsule()).fixedSize()
+                            }
+                            }
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(item.t)
                             Text("暂无正文").font(.caption)
-                        }.foregroundStyle(.secondary)
+                        }.foregroundStyle(Color.detailText)
                     }
                 }
             } else if failed {
@@ -362,7 +385,7 @@ struct PaperDates: View {
                 Button { month = months[idx-1] } label: { Image(systemName:"chevron.right").frame(width:44,height:44) }.disabled(idx == 0)
             }
             LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:0),count:7),spacing:3) {
-                ForEach(["一","二","三","四","五","六","日"],id:\.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                ForEach(["一","二","三","四","五","六","日"],id:\.self) { Text($0).font(.caption).foregroundStyle(Color.detailText) }
                 ForEach(0..<offset,id:\.self) { _ in Color.clear.frame(height:42) }
                 ForEach(1...count,id:\.self) { d in
                     let issue = rows.first { $0.number % 100 == d }

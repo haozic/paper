@@ -1,19 +1,12 @@
 import SwiftUI
 
-extension Color {
-    static let readerAccent = Color(uiColor:UIColor { mode in
-        mode.userInterfaceStyle == .dark ? UIColor(red:0.51,green:0.81,blue:0.74,alpha:1) : UIColor(red:0.03,green:0.41,blue:0.37,alpha:1)
-    })
-    static let papers = [Color.white,Color(red:0.973,green:0.949,blue:0.886),Color(red:0.894,green:0.937,blue:0.898),Color(red:0.93,green:0.94,blue:0.95)]
-}
-
 struct ReadingControls: View {
     @AppStorage("appearance") private var appearance = 0
     @AppStorage("font") private var font = ""
     @AppStorage("size") private var size = 19.0
     @AppStorage("spacing") private var spacing = 0.42
     @AppStorage("indent") private var indent = true
-    @AppStorage("paper") private var paper = 1
+    @AppStorage("paper") private var paper = 4
     @AppStorage("margin") private var margin = 22
     var body: some View {
         VStack(spacing:14) {
@@ -62,8 +55,8 @@ struct ReadingControls: View {
                         Circle().fill(Color.papers[i]).frame(width:30,height:30)
                             .overlay { Circle().stroke(.black.opacity(0.12)) }
                             .overlay { if paper == i { Image(systemName:"checkmark").foregroundStyle(.black.opacity(0.7)) } }
-                            .frame(width:44,height:44)
-                    }.accessibilityLabel(["纯白","米纸","青绿","雾灰"][i])
+                            .frame(maxWidth:.infinity,minHeight:44)
+                    }.buttonStyle(.plain).accessibilityLabel(["纯白","米纸","青绿","雾灰","暖白"][i])
                 }
                 Spacer()
                 Menu {
@@ -104,17 +97,17 @@ struct ArticlePanel: View {
                             ForEach(articles.indices,id:\.self) { i in
                                 let item = articles[i]
                                 if !item.section.isEmpty && (i == 0 || item.section != articles[i-1].section) {
-                                    Text(item.section).font(.subheadline.bold()).foregroundStyle(.secondary).padding(.leading,12).padding(.top,16).padding(.bottom,6)
+                                    Text(item.section).font(.subheadline.bold()).foregroundStyle(Color.detailText).padding(.leading,12).padding(.top,16).padding(.bottom,6)
                                 }
                                 Button { select(i) } label: {
                                     HStack(alignment:.firstTextBaseline) {
-                                        Text(String(format:"%02d",i+1)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                        Text(String(format:"%02d",i+1)).font(.caption.monospacedDigit()).foregroundStyle(Color.detailText)
                                         Text(item.t).multilineTextAlignment(.leading).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
                                         Spacer(minLength:0)
                                     }.padding(12).frame(minHeight:48).contentShape(Rectangle())
                                 }.buttonStyle(.plain)
-                                    .foregroundStyle(i == index ? Color.readerAccent : Color.primary)
-                                    .background(i == index ? Color.readerAccent.opacity(0.11) : .clear,in:RoundedRectangle(cornerRadius:14))
+                                    .foregroundStyle(i == index ? Color.selectedInk : Color.pageText)
+                                    .background(i == index ? Color.selectionFill : .clear,in:RoundedRectangle(cornerRadius:14))
                                     .id(i)
                             }
                         }.padding(.horizontal).padding(.bottom)
@@ -135,7 +128,7 @@ struct ClosePanel: View {
     let close:()->Void
     var body: some View {
         Button(action:close) {
-            Image(systemName:"xmark").font(.subheadline.bold()).foregroundStyle(.secondary)
+            Image(systemName:"xmark").font(.subheadline.bold()).foregroundStyle(Color.detailText)
                 .frame(width:32,height:32).background(.quaternary,in:Circle()).frame(width:44,height:44)
         }.buttonStyle(.plain).accessibilityLabel("关闭")
     }
@@ -147,9 +140,9 @@ struct NotePreview: View {
         VStack(alignment:.leading,spacing:10) {
             HStack {
                 Label(mark.note.isEmpty ? "划线" : "我的想法",systemImage:mark.note.isEmpty ? "highlighter" : "text.bubble")
-                    .foregroundStyle(Color.readerAccent)
+                    .foregroundStyle(Color.selectedInk)
                 Spacer()
-                Text(mark.created,format:.dateTime.year().month().day()).foregroundStyle(.secondary)
+                Text(mark.created,format:.dateTime.year().month().day()).foregroundStyle(Color.detailText)
             }.font(.caption)
             if !mark.note.isEmpty { Text(mark.note).lineSpacing(5) }
             Text(mark.quote).font(mark.note.isEmpty ? .body : .subheadline).lineSpacing(4).lineLimit(3)
