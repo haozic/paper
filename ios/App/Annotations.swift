@@ -69,6 +69,7 @@ struct Selectable: UIViewRepresentable {
     let hit: String
     let indent: Bool
     let tap: () -> Void
+    let listen: () -> Void
     let edit: (Mark) -> Void
     let save: (Mark) -> Void
 
@@ -142,6 +143,10 @@ struct Selectable: UIViewRepresentable {
                 return NSIntersectionRange(old,range).length > 0
             }
             var actions = suggestedActions
+            actions.insert(UIAction(title:"从本段朗读",image:UIImage(systemName:"headphones")) { [weak textView] _ in
+                textView?.selectedRange = NSRange(location:0,length:0)
+                value.listen()
+            },at:0)
             if let existing {
                 actions.insert(UIAction(title:"编辑笔记") { _ in value.edit(existing) },at:0)
             } else {

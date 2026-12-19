@@ -5,13 +5,19 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1.0"
+    MARKETING_VERSION: "2.2.0"
     CURRENT_PROJECT_VERSION: 1
 targets:
   Zhigeng:
     type: application
     platform: iOS
     sources: [App]
+    info:
+      path: build/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
+        CFBundleDisplayName: 知更助手
+        UILaunchScreen: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cn.zhouhao.paper.zhigeng

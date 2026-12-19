@@ -19,6 +19,8 @@ struct VoicePanel: View {
     @AppStorage("autoplay") private var autoplay = true
     @Environment(\.scenePhase) private var phase
     @State private var voices: [AVSpeechSynthesisVoice] = []
+    @EnvironmentObject private var player: Player
+    @State private var resumePlayback = false
     @StateObject private var preview = Narrator()
     @State private var previewID = ""
     @State private var all = false
@@ -58,7 +60,14 @@ struct VoicePanel: View {
             voices = AVSpeechSynthesisVoice.speechVoices().sorted { ($0.language,$0.name) < ($1.language,$1.name) }
             if !voices.isEmpty && !voices.contains(where:{ $0.identifier == id }) { id = "" }
         }
-        .onDisappear { preview.stop() }
+        .onAppear {
+            resumePlayback = player.playing && !player.paused
+            if resumePlayback { player.pause() }
+        }
+        .onDisappear {
+            preview.stop()
+            if resumePlayback { player.resume() }
+        }
     }
     private func row(_ key:String,_ name:String,_ detail:String) -> some View {
         let active = preview.playing && previewID == key

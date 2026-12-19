@@ -9,7 +9,9 @@ struct Reader: View {
     var query = ""
     @EnvironmentObject private var store: Personal
     @Environment(\.scenePhase) private var phase
-    @StateObject private var voice = Narrator()
+    @EnvironmentObject private var voice:Player
+    @AppStorage("followVoice") private var follow = true
+    private var listening:Bool { voice.current?.u == article.u }
     init(issue: Issue, edition: Edition, articles: [Article], index: Int, initialMark: Mark? = nil, query: String = "") {
         self.issue = issue
         self.edition = edition
@@ -24,18 +26,15 @@ struct Reader: View {
     @State private var settings = false
     @State private var contents = false
     @State private var speech = false
-    @State private var resumeSpeech = false
     @Environment(\.colorScheme) private var scheme
     @AppStorage("paper") private var paper = 4
     @AppStorage("margin") private var margin = 22
     @AppStorage("indent") private var indent = true
-    @AppStorage("voiceID") private var voiceID = ""
     private var sheetColor:Color { Color.paper(paper,scheme) }
     private var notes:[Mark] {
         store.records.notes.filter { $0.entry.id == entry.id }.sorted { ($0.paragraph,$0.offset) < ($1.paragraph,$1.offset) }
     }
     @State private var tagging = false
-    @State private var pendingPlay = false
     @State private var position: Int?
     @State private var progress = 0
     @State private var viewportHeight: CGFloat = 0
@@ -46,8 +45,6 @@ struct Reader: View {
     @AppStorage("font") private var face = ""
     @AppStorage("size") private var size = 19.0
     @AppStorage("spacing") private var spacing = 0.42
-    @AppStorage("speed") private var speed = 1.0
-    @AppStorage("autoplay") private var autoplay = true
     private var article: Article { articles[index] }
     private var entry: Entry { Entry(source:issue.source,article:article) }
     private var favorite: Bool { store.records.favorites.contains { $0.id == entry.id } }
@@ -104,6 +101,12 @@ struct Reader: View {
                     proxy.scrollTo(mark.paragraph,anchor:.center)
                 })
             }
+            .onChange(of:voice.paragraph) { _,value in
+                if follow && listening && value >= 0 { withAnimation { proxy.scrollTo(value,anchor:.center) } }
+            }
+            .onChange(of:voice.current?.u) { old,next in
+                if follow && old == article.u, let i = articles.firstIndex(where: { $0.u == next }) { move(i) }
+            }
             .task(id:article.u) { await openArticle(proxy) }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
@@ -127,14 +130,8 @@ struct Reader: View {
         }
         .sheet(item:$editing) { NoteEditor(mark:$0) }
         .sheet(isPresented:$tagging) { TagEditor(entry:entry) }
-        .onChange(of:speed) { _,_ in voice.speed = speed }
-        .sheet(isPresented:$speech,onDismiss:{
-            voice.reconfigure(speed:speed,voiceID:voiceID)
-            if resumeSpeech && voice.paused { voice.toggle() }
-            resumeSpeech = false
-        }) {
+        .sheet(isPresented:$speech) {
             NavigationStack { VoicePanel().toolbar { ClosePanel { speech = false } } }
-                .presentationDetents([.fraction(0.7),.large])
         }
         .sheet(isPresented:$settings) {
             ScrollView {
@@ -153,7 +150,8 @@ struct Reader: View {
             if next == .active { since = Date() }
             else { flush(); since = nil }
         }
-        .onDisappear { flush(); since = nil; voice.finished = nil; voice.stop() }
+        .onAppear { voice.readerVisible = true }
+        .onDisappear { flush(); since = nil; voice.readerVisible = false }
     }
 
     private func toggleChrome() {
@@ -168,7 +166,7 @@ struct Reader: View {
                     if voice.playing {
                         Button { voice.toggle() } label: { Label(voice.paused ? "继续" : "暂停",systemImage:voice.paused ? "play.fill" : "pause.fill") }
                         Button("停止") { voice.stop() }
-                        Button(String(format:"%g×",speed)) { showVoice() }
+                        Button("播放队列") { voice.presented = true }
                     }
                     Spacer()
                     if !matches.isEmpty {
@@ -199,7 +197,7 @@ struct Reader: View {
                 i == note.paragraph && parsed[i].text.replacingOccurrences(of:"**",with:"").contains(note.quote)
             }) ?? parsed.firstIndex(where: { $0.text.contains(note.quote) }) ?? target
         } else if let hit = parsed.firstIndex(where: { !query.isEmpty && $0.text.localizedStandardContains(query) }) { target = hit }
-        if pendingPlay { pendingPlay = false; play() }
+        if follow && listening { target = voice.paragraph }
         await Task.yield()
         if !Task.isCancelled { proxy.scrollTo(parsed.indices.contains(target) && target > 0 ? target : -1,anchor:.top) }
         while !Task.isCancelled {
@@ -221,8 +219,9 @@ struct Reader: View {
             }.frame(maxWidth:.infinity)
         } else {
             let notes = store.records.notes.filter { $0.entry.id == entry.id && $0.paragraph == i }
-            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,indent:indent,tap:toggleChrome,
+            Selectable(block:block,entry:entry,number:i,marks:notes,face:face,size:size,spacing:spacing,hit:query,indent:indent,tap:toggleChrome,listen:{ play(i) },
                        edit:{ editing = $0 }, save:{ mark in store.change { $0.update(mark) } })
+                .background(listening && voice.paragraph == i ? Color.selectionFill : .clear,in:RoundedRectangle(cornerRadius:6))
         }
     }
 
@@ -232,17 +231,13 @@ struct Reader: View {
             store.change { r in r.favorites.removeAll { $0.id == current.id }; r.tags[current.id] = nil }
         } else if store.change({ $0.favorites.insert(current,at:0) }) { tagging = true }
     }
-    private func showVoice() {
-        resumeSpeech = voice.playing && !voice.paused
-        if resumeSpeech { voice.pauseForPreview() }
-        speech = true
-    }
+    private func showVoice() { speech = true }
     private var controls: some View {
         HStack(spacing:0) {
             tool("目录","list.bullet") { contents = true }
             tool("阅读设置","textformat.size") { settings = true }
-            tool(voice.playing ? "声音" : "朗读",voice.playing ? "waveform" : "headphones") {
-                if voice.playing { showVoice() } else { play() }
+            tool(listening ? "播放器" : "朗读",listening ? "waveform" : "headphones") {
+                if listening { voice.presented = true } else { play() }
             }.disabled(blocks.isEmpty)
             if index+1 == articles.count {
                 tool("本期完","checkmark.circle") { contents = true }
@@ -260,23 +255,18 @@ struct Reader: View {
         }.buttonStyle(.plain).foregroundStyle(voice.playing && icon == "waveform" ? Color.selectedInk : Color.pageText)
     }
 
-    private func play() {
-        voice.finished = {
-            if autoplay && index+1 < articles.count { move(index+1,continuing:true) }
-        }
-        voice.start(article.t,blocks:blocks,speed:speed,voiceID:voiceID)
+    private func play(_ paragraph:Int? = nil) {
+        voice.start(issue,edition,index:index,from:paragraph)
     }
 
-    private func move(_ next: Int, continuing: Bool = false) {
+    private func move(_ next: Int) {
         guard articles.indices.contains(next), next != index else { return }
         flush()
         tracking = nil
-        voice.stop()
         position = nil
         progress = 0
         match = 0
         blocks = []
-        pendingPlay = continuing
         index = next
     }
 

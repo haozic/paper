@@ -72,6 +72,7 @@ final class Personal: ObservableObject {
 }
 
 struct Home: View {
+    @StateObject private var player = Player()
     @StateObject private var personal = Personal()
     @AppStorage("appearance") private var appearance = 0
     var body: some View {
@@ -102,7 +103,13 @@ struct Home: View {
                 }.padding().floatingSurface(Capsule()).padding(.top,6)
             }
         }
+        .safeAreaInset(edge:.bottom) {
+            if player.playing && !player.readerVisible { MiniPlayer().padding(.bottom,58) }
+        }
+        .sheet(isPresented:$player.presented) { PlayerPage() }
+        .environmentObject(player)
         .environmentObject(personal)
+        .onChange(of:player.error) { _,error in if let error { personal.problem = error; player.error = nil } }
         .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
         .task { await personal.reload() }
         .alert("知更助手", isPresented: Binding(get: { personal.problem != nil }, set: { if !$0 { personal.problem = nil } })) {
